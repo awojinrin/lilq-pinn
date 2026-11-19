@@ -199,3 +199,56 @@ def test_nil_q_safeguard_keeps_the_best_outer_iterate():
     params, full, relin, lin = _quasilinear(2)
     res = ls.run_nil_q(params, full, relin, lin, inner_cap=1, deadline=time.perf_counter() - 1.0)
     assert res['exit'] == 'budget' and res['outer_iterations'] == 0
+
+
+# ---------------------------------------------------------------- MINPACK Levenberg-Marquardt (2.4)
+
+def _residual_problem(seed=0, n=4, m=12):
+    """r(x) = A tanh(B x) - b, with its Jacobian, as NumPy functions."""
+    import numpy as np
+    rng = np.random.default_rng(seed)
+    A, B, b = rng.standard_normal((m, n)), rng.standard_normal((n, n)), rng.standard_normal(m)
+    fun = lambda x: A @ np.tanh(B @ x) - b
+    jac = lambda x: (A * (1 - np.tanh(B @ x) ** 2)) @ B
+    return fun, jac, 0.1 * rng.standard_normal(n)
+
+
+def test_minpack_ends_by_its_test_and_equals_scipy_used_directly():
+    import numpy as np
+    from scipy.optimize import least_squares
+    fun, jac, x0 = _residual_problem()
+    res = ls.run_minpack_lm(fun, jac, x0)
+    ref = least_squares(fun, x0, jac=jac, method='lm', x_scale='jac')
+    assert res['exit'] == 'test' and res['status'] in ls.MINPACK_TESTS and res['test'] == ref.message
+    assert np.array_equal(res['x'], ref.x) and (res['nfev'], res['njev']) == (ref.nfev, ref.njev)
+    assert res['start_loss'] == float(fun(x0) @ fun(x0)) and res['exit_loss'] == float(ref.fun @ ref.fun)
+    assert res['evaluations'] >= res['nfev'] and res['jacobians'] >= res['njev']   # SciPy's own extra calls
+
+
+def test_minpack_safeguard_ends_at_the_last_jacobian_point():
+    import numpy as np
+    fun, jac, x0 = _residual_problem(1)
+    jac_points = []
+
+    def counted_jac(x):                          # the clock passes the deadline during the fourth Jacobian
+        if len(jac_points) == 3:
+            raise ls.Safeguard
+        jac_points.append(np.array(x, copy=True))
+        return jac(x)
+    res = ls.run_minpack_lm(fun, counted_jac, x0)
+    assert res['exit'] == 'budget' and res['status'] is None and res['jacobians'] == 3
+    assert np.array_equal(res['x'], jac_points[-1])
+
+
+def test_minpack_deadline_in_the_past_and_non_finite():
+    import numpy as np
+    fun, jac, x0 = _residual_problem(2)
+    res = ls.run_minpack_lm(fun, jac, x0, deadline=time.perf_counter() - 1.0)
+    assert res['exit'] == 'budget' and res['evaluations'] == 0 and np.array_equal(res['x'], x0)
+    n = [0]
+
+    def blows_up(x):
+        n[0] += 1
+        return fun(x) * (np.nan if n[0] == 4 else 1.0)
+    res = ls.run_minpack_lm(blows_up, jac, x0)
+    assert res['exit'] == 'failure' and res['evaluations'] == 4 and res['jacobians'] >= 1

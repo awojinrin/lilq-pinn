@@ -122,3 +122,31 @@ def test_the_record_and_its_clock():
     assert rec['lbfgs_settings'] == ls.LBFGS_SETTINGS and rec['collocation_seed'] == 42
     with pytest.raises(ValueError):
         a3.solve('burgers', 100, 'adam', 0)
+
+
+# ---------------------------------------------------------------- Levenberg-Marquardt (2.4) and S3
+
+def test_lm_starts_where_package_1_starts_and_its_fun_is_the_lbfgs_loss():
+    ref, _ = _package_1_start('burgers', 100, seed=4)
+    seen = {}
+    real = ls.run_minpack_lm
+
+    def spy(fun, jac, theta0, deadline=None):
+        seen.update(x=torch.from_numpy(theta0.copy()), r=fun(theta0))
+        return real(fun, jac, theta0, deadline=-1.0)
+    with mock.patch.object(ls, 'run_minpack_lm', spy):
+        _, rec = a3.solve('burgers', 100, 'lm', 4)
+    assert torch.equal(seen['x'], ref['x'])
+    assert float(seen['r'] @ seen['r']) == pytest.approx(ref['loss'], rel=a3.S3_LOSS_TOL)
+    assert rec['exit'] == 'budget' and rec['evaluations'] == 0 and rec['n_points'] == ref['points']
+    assert rec['lbfgs_start_loss'] == pytest.approx(ref['loss'], rel=1e-9) and rec['lbfgs_settings'] is None
+    assert rec['s3_rel_diff'] <= a3.S3_LOSS_TOL and rec['start_loss'] is None   # no evaluation on the clock
+    assert rec['solver'] == "scipy.optimize.least_squares(method='lm')"
+    with pytest.raises(ValueError):
+        a3.solve('burgers', 100, 'lm', 0, device='cuda')
+
+
+@pytest.mark.parametrize('bench, P', [('burgers', 100), ('bl', 64)])
+def test_s3_passes(bench, P):
+    out = a3.s3_check(bench, P)
+    assert out['passed'] and out['loss_rel_diff'] <= a3.S3_LOSS_TOL and out['jac_rel_diff'] <= a3.S3_JAC_TOL

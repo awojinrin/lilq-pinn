@@ -17,6 +17,61 @@ v3-dev three-way comparison run.
 
 ---
 
+## 2026-11-18 -- Package 5, Addendum 3, batch 2: MINPACK Levenberg-Marquardt for the networks, and check S3
+
+**The driver** (`lilq.library_stopping.run_minpack_lm`, 2.4): `scipy.optimize.least_squares(fun, theta0, jac=jac,
+method='lm', x_scale='jac')`, every other argument at its default. `fun` and `jac` are item 3's
+`p2_8_lm_networks.Residual.vector` / `.jacobian` as float64 NumPy arrays (`a3_networks._numpy_pair`). A test checks
+that the driver equals `least_squares` used directly: the same `x`, `nfev` and `njev`.
+- **The clock** is read before every `fun` and `jac` evaluation (Section 4: "the closure (or `fun`) raises"). A
+  budget or failure exit ends at the point of the last completed Jacobian evaluation. **A budget run can pass the
+  safeguard by up to one iteration**, because MINPACK's QR runs between evaluations and cannot be interrupted.
+  Burgers P = 2,500 on the laptop with a 240 s safeguard stopped at 297 s (74 s per iteration).
+- **SciPy 1.17 evaluates `fun` and `jac` once at the start before MINPACK, and `jac` once more at the end.**
+  These calls belong to the library call and stay on the clock. Our own counts (`evaluations`, `lm_jacobians`)
+  include them, and `lm_nfev` / `lm_njev` are MINPACK's. `iterations` is the Jacobian count.
+- **Building the residual is setup** (`setup_s`). `solver_s` is the `least_squares` call alone.
+- **NumPy is imported inside the driver**, not at the top of `lilq.library_stopping`, so that `lilq.blas_threads`
+  still loads first from any entry point.
+- **SciPy's status 0** ("The maximum number of function evaluations is exceeded.") is recorded as exit `limit`,
+  with the message, so it is not counted with the tolerance tests (statuses 1 to 4, exit `test`). Whether `max_nfev`
+  stays at the default (100 times the number of parameters) is OPEN: see below.
+
+**Check S3** (`a3_networks.s3_check`, and in every LM run's record as `s3_rel_diff`). At the start, `fun . fun`
+is compared with the L-BFGS loss (relative, limit 1e-12). `jac` is compared with central differences of `fun`:
+relative Frobenius norm, limit 1e-6, step `eps**(1/3) * max(1, |theta_j|)` for each parameter (truncation error
+about 1e-11, rounding about 1e-11, both far below the limit). Laptop, seed 0:
+
+| problem | P | parameters | fun . fun vs L-BFGS loss | jac vs central differences (worst column) |
+|---|---|---|---|---|
+| Burgers | 100 | 105 | 1.6e-16 | 2.2e-11 (3.4e-9) |
+| BL | 64 | 67 | 1.9e-16 | 2.2e-10 (3.2e-9) |
+
+Every LM run also records its own `fun . fun` against the L-BFGS loss at the start, off the clock (Burgers 25, 100,
+625, 2,500 and BL 64, 1,024: all at most 2.3e-16). Poisson-Boltzmann's S3 comes with its networks (batch 3).
+
+**What the first LM runs showed** (laptop, seed 0; the addendum's runs are on Grace):
+
+| problem | P | exit | evaluations / Jacobians | solver s | loss at exit |
+|---|---|---|---|---|---|
+| Burgers | 25 | `limit` (status 0) | 3,700 / 3,586 | 21.9 | 7.3e-3 |
+| Burgers | 100 | `limit` (status 0) | 10,500 / 9,694 | 133.8 | 6.8e-7 |
+| BL | 64 | `test` (`ftol`, status 2) | 6,310 / 5,663 | 62.3 | 3.1e-5 |
+| Burgers | 625 | `budget` at 240 s | 298 / 274 | 237 | 3.3e-9 |
+| BL | 1,024 | `budget` at 240 s | 69 / 54 | 240 | 4.0e-4 |
+| Burgers | 2,500 | `budget` at 240 s | 7 / 4 | 297 | 3.3 |
+
+Time per Jacobian on the laptop: 0.9 s at P = 625, 4.5 s at P = 1,024 and 74 s at P = 2,500. The cost grows with
+the cube of the size: MINPACK's own single-threaded QR. At P = 4,900 and on the deep network (3,021 parameters), a
+run gets only a few iterations in 3,600 s, so those runs will very likely end at the safeguard. This goes into the
+seed-0 estimate.
+
+**OPEN, the user's decision: `max_nfev`.** 2.4 says "All other arguments stay at their defaults", and SciPy's
+default caps the evaluations at 100 times the number of parameters. 2.1 removes the caps for L-BFGS ("The only
+safeguard is the clock"). Two of the three small runs ended at that cap, not at a tolerance.
+
+---
+
 ## 2026-11-18 -- Package 5, Addendum 3, batch 1: the library-stopped network solvers (`lilq.library_stopping`, `experiments/a3_networks.py`)
 
 **What the addendum asks** (Post-JCP/advisor/package5/Package5_Addendum_3_standard_stopping_tests.md, Sections 2 and 4):

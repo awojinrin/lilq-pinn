@@ -17,7 +17,13 @@ replacement solvers are :mod:`lilq.library_stopping`'s:
 - ``nil_q``: Package 1's outer loop with one L-BFGS call per linearization, its
   inner cap (``max_inner_iters_nn``) as ``max_iter``, and the outer change test
   (2.3). ``fresh`` gives each linearization a new optimizer (the question put to
-  the advisor; default: one optimizer, as Package 1).
+  the advisor; default: one optimizer, as Package 1);
+- ``lm``: MINPACK Levenberg-Marquardt through SciPy (2.4), on item 3's residual
+  and Jacobian (``p2_8_lm_networks.Residual``); CPU only. Building the residual
+  is setup; ``solver_s`` is the ``least_squares`` call.
+
+Check S3 (:func:`s3_check`): at the start, ``fun . fun`` equals the L-BFGS loss
+and ``jac`` agrees with central differences of ``fun``.
 
 The deep network (3.2) is ``deep=True``: 8 hidden layers of width 20
 (``nn_hidden_layers``, ``nn_hidden_dim``), at the point counts of P = 3,025.
@@ -35,6 +41,8 @@ import sys
 import time
 from unittest import mock
 
+import numpy as np
+
 _proj = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if _proj not in sys.path:
     sys.path.insert(0, _proj)
@@ -48,9 +56,15 @@ from lilq import library_stopping as ls
 from lilq.metrics import _synchronize
 from lilq.provenance import capture_blas_thread_env
 from lilq.solvers import weighted_loss
+from torch.nn.utils import parameters_to_vector, vector_to_parameters
 
-METHODS = ('nil_n', 'nil_n_adam', 'nil_q')
-LABELS = {'nil_n': 'NiL-N (L-BFGS)', 'nil_n_adam': 'NiL-N (Adam, then L-BFGS)', 'nil_q': 'NiL-Q (L-BFGS)'}
+METHODS = ('nil_n', 'nil_n_adam', 'nil_q', 'lm')
+LABELS = {'nil_n': 'NiL-N (L-BFGS)', 'nil_n_adam': 'NiL-N (Adam, then L-BFGS)', 'nil_q': 'NiL-Q (L-BFGS)',
+          'lm': 'NiL-N (Levenberg-Marquardt)'}
+SOLVERS = {'nil_n': 'torch.optim.LBFGS', 'nil_n_adam': 'torch.optim.LBFGS after torch.optim.Adam',
+           'nil_q': 'torch.optim.LBFGS', 'lm': "scipy.optimize.least_squares(method='lm')"}
+S3_LOSS_TOL = 1e-12                 # S3: fun . fun against the L-BFGS loss, relative
+S3_JAC_TOL = 1e-6                   # S3: jac against central differences, relative (Frobenius)
 DEEP = {'nn_hidden_layers': 8, 'nn_hidden_dim': 20}
 DEEP_P = 3025                       # the deep network's point counts: those of P = 3,025 (n = 55)
 
@@ -64,6 +78,8 @@ def solve(bench, P, method, seed, device='cpu', deep=False, safeguard_s=ls.SAFEG
     """One run. Returns ``(model, record)``; the model holds the exit parameters."""
     if method not in METHODS:
         raise ValueError(f'method must be one of {METHODS}')
+    if method == 'lm' and device != 'cpu':
+        raise ValueError('Levenberg-Marquardt runs on the CPU (2.4)')
     torch.set_default_dtype(torch.float64)
     mod, config, opt = p28.setup(bench, DEEP_P if deep else P)
     config = dataclasses.replace(config, init_seed=seed)
@@ -111,8 +127,29 @@ def solve(bench, P, method, seed, device='cpu', deep=False, safeguard_s=ls.SAFEG
                                      deadline=got['deadline'], fresh_per_linearization=fresh)
         return model, None, {}
 
-    name, solver, runner = (('solve_nil_q', nil_q, mod.run_nil_q) if method == 'nil_q'
-                            else ('solve_nil_n', nil_n, mod.run_nil_n))
+    def lm(pde_fn, bc_fn, model, x_pde, y_pde, bc_data, lambda_pde=1.0, lambda_bc=10.0, lambda_ic=10.0, **_):
+        got['n_points'] = _count_points(x_pde, bc_data)
+        res = _residual(bench, config, model, x_pde, y_pde, bc_data, (lambda_pde, lambda_bc, lambda_ic))
+        theta0 = parameters_to_vector(model.parameters()).detach().clone()
+        got['solver_start'] = time.perf_counter()        # building the residual is setup
+        fun, jac = _numpy_pair(res, dev)
+        out = ls.run_minpack_lm(fun, jac, theta0.cpu().numpy(), deadline=got['deadline'])
+        # off the clock: S3's L-BFGS loss at the start (not under no_grad: the residual differentiates
+        # the network), then the exit parameters
+        with torch.no_grad():
+            vector_to_parameters(theta0, model.parameters())
+        lbfgs_start = weighted_loss(pde_fn(model, x_pde, y_pde), bc_fn, model, bc_data,
+                                    lambda_pde, lambda_bc, lambda_ic)[0].item()
+        with torch.no_grad():
+            vector_to_parameters(torch.from_numpy(out.pop('x')).to(dev), model.parameters())
+        r0 = fun(theta0.cpu().numpy())
+        out['lbfgs_start_loss'], out['fun_dot_fun_start'] = lbfgs_start, float(r0 @ r0)
+        out['s3_rel_diff'] = abs(out['fun_dot_fun_start'] - lbfgs_start) / abs(lbfgs_start)
+        got['result'] = out
+        return model, None, {}
+
+    name, solver, runner = {'nil_q': ('solve_nil_q', nil_q, mod.run_nil_q),
+                            'lm': ('solve_nil_n', lm, mod.run_nil_n)}.get(method, ('solve_nil_n', nil_n, mod.run_nil_n))
     _synchronize()
     t0 = time.perf_counter()
     got['deadline'] = t0 + safeguard_s
@@ -122,8 +159,7 @@ def solve(bench, P, method, seed, device='cpu', deep=False, safeguard_s=ls.SAFEG
     setup_s = got['solver_start'] - t0 - record.get('pretrain_s', 0.0)
     record.update({
         'benchmark': bench, 'P': P if not deep else DEEP_P, 'size': size_label(P, deep), 'deep': bool(deep),
-        'method': LABELS[method], 'method_key': method, 'solver': 'torch.optim.LBFGS' + (
-            ' after torch.optim.Adam' if method == 'nil_n_adam' else ''),
+        'method': LABELS[method], 'method_key': method, 'solver': SOLVERS[method],
         'seed': seed, 'collocation_seed': config.seed, 'device': device,
         'n_params': int(sum(p.numel() for p in model.parameters())),
         'n_points': got['n_points'],
@@ -134,7 +170,11 @@ def solve(bench, P, method, seed, device='cpu', deep=False, safeguard_s=ls.SAFEG
         'adam_steps': res.get('adam_steps'), 'nil_q_outer_iterations': res.get('outer_iterations'),
         'nil_q_inner_cap': got.get('inner_cap'), 'nil_q_fresh_per_linearization': res.get('fresh_per_linearization'),
         'nil_q_full_loss_evaluations': res.get('full_loss_evaluations'),
-        'lbfgs_settings': ls.LBFGS_SETTINGS, 'thread_env': capture_blas_thread_env(),
+        'lm_status': res.get('status'), 'lm_message': res.get('message'), 'lm_nfev': res.get('nfev'),
+        'lm_njev': res.get('njev'), 'lm_jacobians': res.get('jacobians'), 'lm_optimality': res.get('optimality'),
+        'lbfgs_start_loss': res.get('lbfgs_start_loss'), 'fun_dot_fun_start': res.get('fun_dot_fun_start'),
+        's3_rel_diff': res.get('s3_rel_diff'),
+        'lbfgs_settings': None if method == 'lm' else ls.LBFGS_SETTINGS, 'thread_env': capture_blas_thread_env(),
         'torch_threads': torch.get_num_threads(),
     })
     return model, record
@@ -145,3 +185,63 @@ def _count_points(x_pde, bc_data):
     (``bc_data``'s ``x_*`` tensors)."""
     return int(x_pde.shape[0]) + sum(int(v.shape[0]) for k, v in bc_data.items()
                                      if k.startswith('x_') and torch.is_tensor(v))
+
+
+def _residual(bench, config, model, x_pde, y_pde, bc_data, lambdas):
+    """Item 3's residual of the NiL-N loss (``r . r``), built from what the runner hands its solver."""
+    X = torch.cat([x_pde.reshape(-1, 1), y_pde.reshape(-1, 1)], 1).detach()
+    return p28.Residual(p28.Net(model), p28.pde_function(bench, config), X, p28.boundary_blocks(bench, bc_data), lambdas)
+
+
+def _numpy_pair(res, dev):
+    """``fun`` and ``jac`` of 2.4: the residual vector and its Jacobian as float64 NumPy arrays."""
+    def fun(x):
+        return res.vector(torch.from_numpy(np.asarray(x, dtype=np.float64)).to(dev)).detach().cpu().numpy()
+
+    def jac(x):
+        return res.jacobian(torch.from_numpy(np.asarray(x, dtype=np.float64)).to(dev)).detach().cpu().numpy()
+    return fun, jac
+
+
+class _Start(Exception):
+    pass
+
+
+def s3_check(bench, P, seed=0, deep=False):
+    """Check S3 at the start of one run: ``fun . fun`` against the L-BFGS loss (relative,
+    at most ``S3_LOSS_TOL``), and ``jac`` against central differences of ``fun`` (relative
+    Frobenius norm, at most ``S3_JAC_TOL``; step ``eps**(1/3) * max(1, |theta_j|)`` per
+    parameter). Off the clock; no solver runs."""
+    torch.set_default_dtype(torch.float64)
+    mod, config, opt = p28.setup(bench, DEEP_P if deep else P)
+    config = dataclasses.replace(config, init_seed=seed)
+    if deep:
+        opt = dataclasses.replace(opt, **DEEP)
+    out = {}
+
+    def catch(pde_fn, bc_fn, model, x_pde, y_pde, bc_data, lambda_pde=1.0, lambda_bc=10.0, lambda_ic=10.0, **_):
+        lambdas = (lambda_pde, lambda_bc, lambda_ic)
+        lbfgs = weighted_loss(pde_fn(model, x_pde, y_pde), bc_fn, model, bc_data, *lambdas)[0].item()
+        fun, jac = _numpy_pair(_residual(bench, config, model, x_pde, y_pde, bc_data, lambdas), torch.device('cpu'))
+        x0 = parameters_to_vector(model.parameters()).detach().cpu().numpy().copy()
+        r0, J = fun(x0), jac(x0)
+        h = np.finfo(np.float64).eps ** (1 / 3) * np.maximum(1.0, np.abs(x0))
+        fd = np.empty_like(J)
+        for j in range(x0.size):
+            e = np.zeros_like(x0)
+            e[j] = h[j]
+            fd[:, j] = (fun(x0 + e) - fun(x0 - e)) / (2 * h[j])
+        col = np.linalg.norm(J - fd, axis=0) / np.maximum(np.linalg.norm(J, axis=0), np.finfo(np.float64).tiny)
+        out.update(benchmark=bench, P=DEEP_P if deep else P, size=size_label(P, deep), seed=seed,
+                   n_params=int(x0.size), n_rows=int(r0.size), lbfgs_loss=lbfgs, fun_dot_fun=float(r0 @ r0),
+                   loss_rel_diff=abs(float(r0 @ r0) - lbfgs) / abs(lbfgs),
+                   jac_rel_diff=float(np.linalg.norm(J - fd) / np.linalg.norm(J)), jac_worst_column=float(col.max()))
+        out['passed'] = bool(out['loss_rel_diff'] <= S3_LOSS_TOL and out['jac_rel_diff'] <= S3_JAC_TOL)
+        raise _Start
+
+    with mock.patch.object(mod, 'solve_nil_n', catch):
+        try:
+            mod.run_nil_n(config, opt, device=torch.device('cpu'), verbose=False)
+        except _Start:
+            pass
+    return out

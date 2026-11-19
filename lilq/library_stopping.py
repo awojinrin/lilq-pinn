@@ -32,6 +32,17 @@ first one changes no run that could have gone on.
 **Adam then L-BFGS** (2.2): ``torch.optim.Adam(lr=1e-3)``, 10,000 full-batch
 steps, then the L-BFGS call from the parameters Adam ends with.
 
+**MINPACK Levenberg-Marquardt** (2.4): ``scipy.optimize.least_squares(fun,
+theta0, jac=jac, method='lm', x_scale='jac')``, every other argument at its
+default (``ftol = xtol = gtol = 1e-8``; ``max_nfev`` = 100 times the number of
+parameters). ``fun`` and ``jac`` are wrapped to read the clock before each
+evaluation, to count them and to remember the point of the last completed
+Jacobian evaluation: a budget or failure exit ends there (Section 4). SciPy
+1.17 evaluates ``fun`` and ``jac`` at the start before calling MINPACK, and
+``jac`` once more at the returned point; both belong to the library's call and
+stay on the clock. The exit loss is ``r . r`` at the exit point, evaluated off
+the clock.
+
 **NiL-Q** (2.3): the outer loop relinearizes, then makes one L-BFGS call on the
 linearized loss with Package 1's inner cap as ``max_iter``. It ends when the
 nonlinear loss changes by less than ``tolerance_change`` between two
@@ -56,6 +67,7 @@ ADAM_STEPS = 10_000
 ADAM_LR = 1e-3
 SAFEGUARD_S = 3600.0
 EXITS = ('test', 'budget', 'failure')
+MINPACK_TESTS = (1, 2, 3, 4)       # SciPy's statuses for gtol, ftol, xtol, ftol and xtol
 
 
 class Safeguard(Exception):
@@ -246,3 +258,58 @@ def run_nil_q(params, full_loss_fn, relinearize, linearized_loss_fn, inner_cap, 
     return _result(exit_, tracker, iterations, solver_s, exit_loss=exit_loss, grad_max=None, start_loss=start,
                    test='change' if exit_ == 'test' else None, outer_iterations=outer,
                    full_loss_evaluations=full_evals, fresh_per_linearization=bool(fresh_per_linearization))
+
+
+def run_minpack_lm(fun, jac, theta0, deadline=None):
+    """Network Levenberg-Marquardt by MINPACK (2.4). ``fun(x)`` returns the residual
+    vector and ``jac(x)`` its Jacobian, both float64 NumPy arrays; ``x`` is a NumPy
+    vector. Returns the exit record with ``x``, the exit parameters."""
+    import numpy as np                     # here, not at the top: lilq.blas_threads must load first
+    from scipy.optimize import least_squares
+    theta0 = np.asarray(theta0, dtype=np.float64)
+    seen = {'evaluations': 0, 'jacobians': 0, 'first': None, 'last_jac_x': None}
+
+    def clock():
+        if deadline is not None and time.perf_counter() > deadline:
+            raise Safeguard
+
+    def f(x):
+        clock()
+        r = fun(x)
+        seen['evaluations'] += 1
+        value = float(r @ r)
+        if seen['first'] is None:
+            seen['first'] = value
+        if not math.isfinite(value):
+            raise NonFinite
+        return r
+
+    def J(x):
+        clock()
+        out = jac(x)
+        seen['jacobians'] += 1
+        seen['last_jac_x'] = np.array(x, dtype=np.float64, copy=True)
+        return out
+
+    t0 = time.perf_counter()
+    res, status, message = None, None, None
+    try:
+        res = least_squares(f, theta0, jac=J, method='lm', x_scale='jac')
+        status, message = int(res.status), str(res.message)
+        exit_ = 'test' if status in MINPACK_TESTS else 'limit'
+        x = np.array(res.x, dtype=np.float64, copy=True)
+    except Safeguard:
+        exit_ = 'budget'
+    except NonFinite:
+        exit_ = 'failure'
+    solver_s = time.perf_counter() - t0
+    if res is None:
+        x = seen['last_jac_x'] if seen['last_jac_x'] is not None else theta0.copy()
+    r = fun(x)
+    return {'exit': exit_, 'test': message if exit_ in ('test', 'limit') else None, 'status': status,
+            'message': message, 'nfev': None if res is None else int(res.nfev),
+            'njev': None if res is None or res.njev is None else int(res.njev),
+            'iterations': int(seen['jacobians']), 'evaluations': int(seen['evaluations']),
+            'jacobians': int(seen['jacobians']), 'solver_s': solver_s, 'start_loss': seen['first'],
+            'first_loss': seen['first'], 'exit_loss': float(r @ r), 'grad_max': None,
+            'optimality': None if res is None else float(res.optimality), 'x': x}
