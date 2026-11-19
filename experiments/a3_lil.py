@@ -5,13 +5,16 @@ Package 5, Addendum 3: the LiL runs, each solver ended by its own test (Section 
 The systems are item 3's (``p5_3_lil.Problem``): Burgers on Package 4's sine x
 Chebyshev Gauss-Legendre set; Buckley-Leverett, viscous, on Package 3's lifted
 sine x Chebyshev set with the weight 10^4; Poisson-Boltzmann around three
-inclusions on item 2's set (seed 0, Package 4's shipped Halton points). All
-on the CPU.
+inclusions on item 2's set (seed 0, Package 4's shipped Halton points: the
+seed-0 set of Package 4 item 2a). All on the CPU.
 
 **Methods** (Section 2):
 - ``lilq``: Algorithm 1 to its rule, timed by item 3's protocol
-  (``p5_3_lil.run_lilq``). Run only at the new sizes (``NEW_LILQ``); the other
-  sizes reuse the rows of items 2 and 3 (check S6, in the assembly);
+  (``p5_3_lil.run_lilq``). Run only at Buckley-Leverett's new sizes
+  (``NEW_LILQ``); Burgers and Buckley-Leverett's other sizes reuse item 3
+  (check S6, in the assembly). Poisson-Boltzmann reuses Package 4 item 2a
+  (p = 10 to 30, three seeds, timed) and Package 5 item 4a (p = 34, 38, 42):
+  no new runs (3.1 as updated on 19 November 2026);
 - ``trf``: ``scipy.optimize.least_squares(method='trf')`` at its defaults
   (:func:`lilq.library_stopping.run_trf`), with item 3's analytic Jacobian,
   the linearized collocation matrix A(beta);
@@ -59,8 +62,8 @@ from lilq.source_lock import current_commit
 ITEM = 'A3'
 SIZES = {'burgers': p53.SIZES['burgers'],                       # item 3's seven, p = 6 to 30
          'bl': (64, 256, 576, 1024, 1600, 2304),                # item 3's, and p = 40, 48
-         'pb': tuple(p * p for p in (10, 18, 22, 26, 30))}      # item 2's, and p = 26, 30
-NEW_LILQ = {'burgers': (), 'bl': (1600, 2304), 'pb': (676, 900)}
+         'pb': tuple(p * p for p in (10, 14, 18, 22, 26, 30))}  # Package 4 item 2a's (the updated addendum)
+NEW_LILQ = {'burgers': (), 'bl': (1600, 2304), 'pb': ()}       # PB: LiL-Q reuses P4 2a and P5 4a, no new runs
 METHODS = ('lilq', 'trf', 'lbfgs')
 LABELS = {'lilq': 'LiL-Q', 'trf': 'LiL-Q, library solver (trf)', 'lbfgs': 'LiL-N (L-BFGS)'}
 SOLVERS = {'lilq': 'Algorithm 1 (rule: tau_chi 0.1, tau_r 0.01, n_s 2)',

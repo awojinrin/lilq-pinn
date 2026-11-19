@@ -32,12 +32,17 @@ def ref(tmp_path):
 def test_the_sizes_are_the_addendums():
     assert a3l.SIZES['burgers'] == (36, 100, 196, 324, 484, 676, 900)
     assert a3l.SIZES['bl'] == (64, 256, 576, 1024, 40 ** 2, 48 ** 2)
-    assert a3l.SIZES['pb'] == tuple(p * p for p in (10, 18, 22, 26, 30))
-    assert a3l.NEW_LILQ == {'burgers': (), 'bl': (1600, 2304), 'pb': (676, 900)}
+    assert a3l.SIZES['pb'] == tuple(p * p for p in (10, 14, 18, 22, 26, 30))
+    assert a3l.NEW_LILQ == {'burgers': (), 'bl': (1600, 2304), 'pb': ()}
 
 
-def test_poisson_boltzmann_is_item_2s_system():
+def test_poisson_boltzmann_is_item_2s_system_and_package_4s_seed_0_set():
+    from experiments import p4_2_pb_inclusions as p42
     from experiments import p5_2_nlls as p52
+    for p in (14, 30):                                   # the seed-0 set of Package 4 item 2a, p = 14 and 30
+        S = p42.lilq_set(p42.Halton(p53.PB_POINTS), p, 0)
+        b = np.random.default_rng(p).standard_normal(p * p) * 0.1
+        assert np.array_equal(p53.Problem('pb', p * p, None).residual(b), S.residual(b))
     prob = p53.Problem('pb', 324, None)
     item2 = p52.poisson_boltzmann(18, p53.PB_POINTS)
     b = np.random.default_rng(0).standard_normal(324) * 0.1

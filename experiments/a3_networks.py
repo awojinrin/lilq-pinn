@@ -14,10 +14,12 @@ replacement solvers are :mod:`lilq.library_stopping`'s:
 
 - ``nil_n``: PyTorch L-BFGS, one ``step`` call (2.1);
 - ``nil_n_adam``: 10,000 Adam steps, then that call (2.2);
-- ``nil_q``: Package 1's outer loop with one L-BFGS call per linearization, its
-  inner cap (``max_inner_iters_nn``) as ``max_iter``, and the outer change test
-  (2.3). ``fresh`` gives each linearization a new optimizer (the question put to
-  the advisor; default: one optimizer, as Package 1);
+- ``nil_q``: Package 1's outer loop with one L-BFGS call per linearization, the
+  inner cap of item 3 (``max_inner_iters_nn``) as ``max_iter``, ended by
+  Algorithm 1's rule on the outer iteration (2.3 as updated on 19 November
+  2026; r and N are item 3's weighted residual vectors). ``fresh`` gives each
+  linearization a new optimizer (the question put to the advisor; default: one
+  optimizer, as Package 1);
 - ``lm``: MINPACK Levenberg-Marquardt through SciPy (2.4), on item 3's residual
   and Jacobian (``p2_8_lm_networks.Residual``); CPU only. Building the residual
   is setup; ``solver_s`` is the ``least_squares`` call.
@@ -111,22 +113,33 @@ def solve(bench, P, method, seed, device='cpu', deep=False, safeguard_s=ls.SAFEG
 
     def nil_q(pde_fn, lin_fn, bc_fn, model, x_pde, y_pde, bc_data, lambda_pde=1.0, lambda_bc=10.0, lambda_ic=10.0,
               max_inner_iters=None, **_):
-        got['solver_start'] = time.perf_counter()
         got['n_points'] = _count_points(x_pde, bc_data)
+        lambdas = (lambda_pde, lambda_bc, lambda_ic)
+        res = _residual(bench, config, model, x_pde, y_pde, bc_data, lambdas)   # the rule's N: setup, as LM's
+        n_int = int(x_pde.shape[0])
         frozen = {}
+        got['solver_start'] = time.perf_counter()
 
         def relinearize():                       # Package 1's: the frozen data at the current iterate
             model.eval()
             frozen['data'] = lin_fn(model, x_pde, y_pde, None)
             model.train()
-        full = lambda: weighted_loss(pde_fn(model, x_pde, y_pde), bc_fn, model, bc_data,
-                                     lambda_pde, lambda_bc, lambda_ic)[0]
-        lin = lambda: weighted_loss(lin_fn(model, x_pde, y_pde, frozen['data']), bc_fn, model, bc_data,
-                                    lambda_pde, lambda_bc, lambda_ic)[0]
+
+        def theta():
+            return parameters_to_vector(model.parameters()).detach()
+
+        def full_residual():                     # N: item 3's weighted residual vector (check S3)
+            return res.vector(theta())
+
+        def outer_residuals():                   # (r, N): r is N with the linearized interior rows
+            N = full_residual()
+            r_int = res.w_pde * lin_fn(model, x_pde, y_pde, frozen['data']).reshape(-1).detach()
+            return torch.cat([r_int, N[n_int:]]), N
+        lin = lambda: weighted_loss(lin_fn(model, x_pde, y_pde, frozen['data']), bc_fn, model, bc_data, *lambdas)[0]
         model.train()
         got['inner_cap'] = max_inner_iters
-        got['result'] = ls.run_nil_q(model.parameters(), full, relinearize, lin, max_inner_iters,
-                                     deadline=got['deadline'], fresh_per_linearization=fresh)
+        got['result'] = ls.run_nil_q(model.parameters(), relinearize, lin, max_inner_iters, full_residual,
+                                     outer_residuals, deadline=got['deadline'], fresh_per_linearization=fresh)
         return model, None, {}
 
     def lm(pde_fn, bc_fn, model, x_pde, y_pde, bc_data, lambda_pde=1.0, lambda_bc=10.0, lambda_ic=10.0, **_):
@@ -171,7 +184,7 @@ def solve(bench, P, method, seed, device='cpu', deep=False, safeguard_s=ls.SAFEG
         'grad_max': res['grad_max'], 'pretrain_loss': summary.get('pretrain_loss'),
         'adam_steps': res.get('adam_steps'), 'nil_q_outer_iterations': res.get('outer_iterations'),
         'nil_q_inner_cap': got.get('inner_cap'), 'nil_q_fresh_per_linearization': res.get('fresh_per_linearization'),
-        'nil_q_full_loss_evaluations': res.get('full_loss_evaluations'),
+        'nil_q_outer_steps': res.get('outer_steps'), 'nil_q_rule': res.get('rule'),
         'lm_status': res.get('status'), 'lm_message': res.get('message'), 'lm_nfev': res.get('nfev'),
         'lm_njev': res.get('njev'), 'lm_jacobians': res.get('jacobians'), 'lm_optimality': res.get('optimality'),
         'lbfgs_start_loss': res.get('lbfgs_start_loss'), 'fun_dot_fun_start': res.get('fun_dot_fun_start'),

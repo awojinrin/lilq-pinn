@@ -50,16 +50,28 @@ Jacobian evaluation: a budget or failure exit ends there (Section 4). SciPy
 stay on the clock. The exit loss is ``r . r`` at the exit point, evaluated off
 the clock.
 
-**NiL-Q** (2.3): the outer loop relinearizes, then makes one L-BFGS call on the
-linearized loss with Package 1's inner cap as ``max_iter``. It ends when the
-nonlinear loss changes by less than ``tolerance_change`` between two
-successive linearizations. By default ONE optimizer serves the whole run, as in
-Package 1 and item 3 (its curvature pairs carry over); ``fresh_per_linearization``
-gives each linearized problem a new one (the user's decision of 18 November
-2026: A by default, B available, the question put to the advisor). Its
-safeguard exit is the outer iterate with the smallest nonlinear loss: the
-closure evaluates the linearized loss, whose values on different
-linearizations do not compare.
+**NiL-Q** (2.3, the updated addendum of 19 November 2026): the outer loop
+relinearizes, then makes one L-BFGS call on the linearized loss with the inner
+cap of item 3 as ``max_iter``. It ends by the termination rule of the
+manuscript (Algorithm 1), on quantities of the outer iteration only. With
+r^(k) the linearized residual vector after the inner solve and N^(k+1) the
+nonlinear one at the new parameters (both with the loss's row weights, so
+that their squared norms are the losses), and
+chi_k = ||N^(k+1) - r^(k)|| / ||r^(k)|| (``lilq.instrumentation.phase_indicator``):
+- ``converged``, tested first as in Algorithm 1: ||N^(k+1)|| <= sqrt(eps_mach) ||N^(0)||;
+- ``stalled``: the stall detector (``lilq.instrumentation.stall_flag``,
+  tau_chi = 0.1, tau_r = 0.01) holds at n_s = 2 successive steps, the first
+  possible at k = 2 (the LiL-Q runs' ``p4_common.iterate_to_rule``);
+- ``optimizer_stall``: an outer iteration that leaves the parameters unchanged
+  (Package 1's exit, kept).
+chi_k, ||r^(k)|| and ||N^(k+1)|| are recorded at every outer step. By
+default ONE optimizer serves the whole run, as in Package 1 and item 3 (its
+curvature pairs carry over); ``fresh_per_linearization`` gives each
+linearized problem a new one (the user's decision of 18 November 2026: A by
+default, B available, the question put to the advisor). Its safeguard exit
+is the outer iterate with the smallest nonlinear loss: the closure evaluates
+the linearized loss, whose values on different linearizations do not
+compare.
 """
 
 import math
@@ -217,42 +229,60 @@ def run_lbfgs(params, loss_fn, deadline=None, adam_steps=0, adam_lr=ADAM_LR):
     return _finish(exit_, tracker, params, loss_fn, iterations, t0, adam_steps=adam_done, start_loss=tracker.first_loss)
 
 
-def run_nil_q(params, full_loss_fn, relinearize, linearized_loss_fn, inner_cap, deadline=None,
-              fresh_per_linearization=False, tolerance_change=LBFGS_SETTINGS['tolerance_change']):
-    """NiL-Q by the library (2.3). ``relinearize()`` freezes the linearization at the
-    current parameters; ``linearized_loss_fn()`` and ``full_loss_fn()`` return loss
-    tensors. Each outer iteration: relinearize, one L-BFGS call (``max_iter =
-    inner_cap``), the nonlinear loss; the run ends when it changes by less than
-    ``tolerance_change`` from the previous outer iteration."""
+def run_nil_q(params, relinearize, linearized_loss_fn, inner_cap, full_residual_fn, outer_residuals_fn,
+              deadline=None, fresh_per_linearization=False, tau_chi=None, tau_r=None, n_s=None):
+    """NiL-Q by the library, ended by Algorithm 1's rule (2.3). ``relinearize()`` freezes the
+    linearization at the current parameters; ``linearized_loss_fn()`` returns the linearized loss
+    tensor; ``full_residual_fn()`` the weighted nonlinear residual vector N at the current
+    parameters; ``outer_residuals_fn()`` the pair ``(r, N)``, r the weighted linearized residual
+    vector of the current linearization, both at the current parameters."""
+    from lilq.instrumentation import (DEFAULT_N_S, DEFAULT_TAU_CHI, DEFAULT_TAU_R, EPS_MACH, phase_indicator,
+                                      stall_flag)
+    tau_chi = DEFAULT_TAU_CHI if tau_chi is None else tau_chi
+    tau_r = DEFAULT_TAU_R if tau_r is None else tau_r
+    n_s = DEFAULT_N_S if n_s is None else n_s
     params = list(params)
     tracker = Tracker(params, deadline)
     t0 = time.perf_counter()
-    iterations, outer, full_evals = 0, 0, 0
-    opt, start = None, None
-    exit_ = None
+    iterations, outer, steps = 0, 0, []
+    opt, start, exit_, test = None, None, None, None
+    norm = lambda v: float(torch.linalg.vector_norm(v.detach()))      # noqa: E731
     try:
         tracker.check_clock()
-        prev = start = float(full_loss_fn().item())      # not under no_grad: the residual differentiates the network
-        full_evals += 1
-        if not math.isfinite(prev):
+        n0 = norm(full_residual_fn())
+        start = n0 * n0
+        if not math.isfinite(start):
             raise NonFinite
-        tracker.offer(prev)
+        tracker.offer(start)
+        r_prev, run = None, 0
         while True:
             relinearize()
             if opt is None or fresh_per_linearization:
                 opt = lbfgs(params, max_iter=inner_cap)
-            iterations += lbfgs_call(opt, linearized_loss_fn, tracker, keep_best=False)
-            outer += 1
+            before = parameters_to_vector(params).detach().clone()
+            inner = lbfgs_call(opt, linearized_loss_fn, tracker, keep_best=False)
+            iterations += inner
             tracker.check_clock()
-            full = float(full_loss_fn().item())
-            full_evals += 1
-            if not math.isfinite(full):
+            r, N = outer_residuals_fn()
+            rn, Nn = norm(r), norm(N)
+            if not math.isfinite(Nn):
                 raise NonFinite
-            tracker.offer(full)
-            if abs(full - prev) < tolerance_change:
-                exit_ = 'test'
+            chi = phase_indicator(N.detach().cpu().numpy(), r.detach().cpu().numpy())
+            flag = r_prev is not None and stall_flag(chi, rn, r_prev, tau_chi, tau_r)
+            run = run + 1 if flag else 0
+            steps.append({'k': outer, 'chi': chi, 'norm_r': rn, 'norm_N_next': Nn, 'loss': Nn * Nn,
+                          'stall_flag': bool(flag), 'inner_iterations': int(inner)})
+            tracker.offer(Nn * Nn)
+            outer += 1
+            if Nn <= math.sqrt(EPS_MACH) * n0:
+                exit_, test = 'test', 'converged'
+            elif run >= n_s:
+                exit_, test = 'test', 'stalled'
+            elif torch.equal(parameters_to_vector(params).detach(), before):
+                exit_, test = 'test', 'optimizer_stall'
+            if exit_:
                 break
-            prev = full
+            r_prev = rn
     except Safeguard:
         exit_ = 'budget'
     except NonFinite:
@@ -261,10 +291,11 @@ def run_nil_q(params, full_loss_fn, relinearize, linearized_loss_fn, inner_cap, 
     solver_s = time.perf_counter() - t0
     if exit_ != 'test':
         tracker.restore_best()
-    exit_loss = float(full_loss_fn().item())
-    return _result(exit_, tracker, iterations, solver_s, exit_loss=exit_loss, grad_max=None, start_loss=start,
-                   test='change' if exit_ == 'test' else None, outer_iterations=outer,
-                   full_loss_evaluations=full_evals, fresh_per_linearization=bool(fresh_per_linearization))
+    nx = norm(full_residual_fn())
+    return _result(exit_, tracker, iterations, solver_s, exit_loss=nx * nx, grad_max=None, start_loss=start,
+                   test=test, outer_iterations=outer, outer_steps=steps,
+                   rule={'tau_chi': tau_chi, 'tau_r': tau_r, 'n_s': n_s, 'converged': 'sqrt(eps_mach) ||N^(0)||'},
+                   fresh_per_linearization=bool(fresh_per_linearization))
 
 
 def run_minpack_lm(fun, jac, theta0, deadline=None):

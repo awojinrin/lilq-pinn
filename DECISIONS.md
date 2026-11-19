@@ -17,6 +17,60 @@ v3-dev three-way comparison run.
 
 ---
 
+## 2026-11-19 -- Package 5, Addendum 3, updated (19 November): NiL-Q ends by Algorithm 1's rule; Poisson-Boltzmann's LiL-Q reused
+
+**The update** (`Post-JCP/advisor/package5/Package5_Addendum_3_standard_stopping_tests_updated.md`; a line-by-line
+diff against the 18 November text) changes four things:
+1. NiL-Q's outer loop ends by the manuscript's termination rule, not by a loss-change test (2.3).
+2. NiL-Q's inner cap is "the inner cap of item 3" (2.3).
+3. Poisson-Boltzmann's LiL-Q reuses Package 4 item 2a (p = 10 to 30, three seeds) and Package 5 item 4a (p = 34,
+   38, 42) with no new runs. trf and LiL-N run at p = 10, 14, ..., 30 on seed 0 of the same point sets (3.1).
+4. The cap is 12,000 SU (Section 7).
+Everything else is unchanged word for word, so batches 2 and 3 (LM, S3, PB networks, S4) stand as built.
+
+**NiL-Q's rule** (`lilq.library_stopping.run_nil_q`; it replaces the loss-change test of batch 1):
+- **The two vectors:** N^(k+1) is item 3's weighted residual vector, `p2_8_lm_networks.Residual.vector`, whose
+  squared norm is the nonlinear loss (check S3). r^(k) is N with its interior rows replaced by the problem's
+  linearized residual (`lin_fn`, frozen at the step's start) times the same weight. The boundary and initial rows are
+  linear, so they are the same in both. Tests: ||N||^2 is Package 1's loss at the start, ||r||^2 is the linearized
+  loss, and r = N at the frozen network (to 1e-12 relative), on Burgers, BL and PB. Building `Residual` is setup,
+  as for LM.
+- **The rule** reuses `lilq.instrumentation` (`phase_indicator`, `stall_flag`, `EPS_MACH`, `DEFAULT_TAU_CHI`,
+  `DEFAULT_TAU_R`, `DEFAULT_N_S`). The tests run in Algorithm 1's order: `converged` first
+  (||N^(k+1)|| <= sqrt(eps_mach) ||N^(0)||), then `stalled` (the detector at two successive steps, the first
+  possible at k = 2, as `p4_common.iterate_to_rule`), then `optimizer_stall` (an outer step that leaves the
+  parameters bitwise unchanged). Each step records chi_k, ||r^(k)||, ||N^(k+1)||, the flag and the inner iterations
+  (`nil_q_outer_steps` in the run record).
+- **The inner cap** is what Package 1's runner passes, which at item 3's sizes is item 3's (read from its records:
+  Burgers 100, 250, 375, 500, 750 at P = 25 to 625; BL 100, 200, 300, 400 at P = 64 to 1,024). Item 3 has no cap at
+  P = 2,500, 4,900, the deep network or Poisson-Boltzmann, so the question to the advisor stands for those.
+
+**A finding: with L-BFGS's default tolerances, `converged` is out of reach at unit scale.** On the test problem
+(start loss about 1.6), the inner solves stop moving once the loss is near 1e-12: its gradient is then below
+`tolerance_grad = 1e-7`, so L-BFGS's first test ends the inner call before any step. The run then ends by
+`optimizer_stall`. `converged` would need a loss near 2e-16 times the start. A test keeps both cases: a problem
+scaled by 1e6 ends `converged`, the unit-scale one ends `optimizer_stall`.
+
+**One optimizer (A) or one per linearization (B), under the rule** (laptop, seed 0, safeguard 600 s). This replaces
+the batch 1 table, which was under the old change test:
+
+| problem | P | A: exit, outer, inner at the cap, solver s, loss at exit | B: the same |
+|---|---|---|---|
+| Burgers | 100 | stalled, 20, 18 of 20, 14.6, 2.62e-4 | stalled, 12, 10 of 12, 8.6, 1.63e-4 |
+| Burgers | 225 | stalled, 13, 10 of 13, 16.1, 4.40e-5 | stalled, 8, 6 of 8, 9.1, 1.20e-4 |
+| BL | 64 | stalled, 28, 27 of 28, 7.9, 1.03e-3 | stalled, 29, 29 of 29, 6.3, 1.94e-3 |
+| BL | 256 | stalled, 38, 38 of 38, 33.5, 2.97e-4 | stalled, 17, 14 of 17, 11.8, 5.82e-4 |
+| PB | 100 | stalled, 15, 13 of 15, 15.8, 1.93e-3 | stalled, 16, 14 of 16, 16.6, 2.12e-3 |
+
+Every run ended `stalled`. A ended at the lower loss in four of five, and B was faster in four of five. **Most inner
+solves end at the inner cap, not at L-BFGS's own test**, so the cap shapes NiL-Q's time and loss. That is why the
+cap at the sizes item 3 never ran (the open question) matters.
+
+**Poisson-Boltzmann's LiL runs** (`experiments/a3_lil.py`): sizes p = 10, 14, 18, 22, 26, 30; no new LiL-Q runs.
+A test checks that the system is the seed-0 set of Package 4 item 2a, at p = 14 and 30.
+
+---
+
 ## 2026-11-19 -- Package 5, Addendum 3, batch 4: the LiL runs (`experiments/a3_lil.py`)
 
 **The systems are item 3's** (`p5_3_lil.Problem`): Burgers (Package 4's Gauss-Legendre set) and
@@ -230,6 +284,8 @@ happen. Every run ended by the outer change test:
 
 A ended at a lower loss in all four and took longer in three. The losses are the training losses, not errors.
 The question to the advisor stands, with this table as the evidence.
+**Superseded on 19 November 2026:** the updated addendum replaces this outer test with Algorithm 1's rule; the
+comparison under the rule is in the entry "Addendum 3, updated".
 
 **How to revisit:** `fresh=True` in `a3_networks.solve`; `ls.LBFGS_SETTINGS` holds the settings.
 

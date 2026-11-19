@@ -150,33 +150,79 @@ def test_adam_then_lbfgs_equals_adam_then_the_library():
     assert res['evaluations'] == 25 + opt.state[opt._params[0]]['func_evals']
 
 
-def _quasilinear(seed=0, n=5):
-    """mean((A u + u*u - b)^2), linearized at u0 as mean((A u + 2 u0 u - u0^2 - b)^2) (Newton's)."""
+def _quasilinear(seed=0, n=5, offset=0.0, scale=1.0):
+    """N(u) = (A u + u*u - b) / sqrt(n), linearized at u0 as (A u + 2 u0 u - u0^2 - b) / sqrt(n) (Newton's),
+    so that ||N||^2 is the mean squared residual. ``offset``: n more rows, constant, that no u can reduce
+    (a residual floor: the stalled exit). ``scale`` multiplies every row."""
     g = torch.Generator().manual_seed(seed)
     A = torch.eye(n) * 3 + 0.3 * torch.randn(n, n, generator=g)
     b = torch.randn(n, generator=g)
     u = torch.nn.Parameter(torch.zeros(n))
     frozen = {}
-    full = lambda: ((A @ u + u * u - b) ** 2).mean()
+    floor = torch.full((n if offset else 0,), offset)
+    w = scale / math.sqrt(n)
 
     def relinearize():
         frozen['u0'] = u.detach().clone()
-    lin = lambda: ((A @ u + 2 * frozen['u0'] * u - frozen['u0'] ** 2 - b) ** 2).mean()
-    return [u], full, relinearize, lin
+
+    def full_residual():
+        return torch.cat([w * (A @ u + u * u - b), floor]).detach()
+
+    def lin_vec():
+        return torch.cat([w * (A @ u + 2 * frozen['u0'] * u - frozen['u0'] ** 2 - b), floor])
+
+    def outer():
+        return lin_vec().detach(), full_residual()
+    lin = lambda: (lin_vec() ** 2).sum()
+    return [u], relinearize, lin, full_residual, outer
 
 
 @pytest.mark.parametrize('fresh', [False, True])
-def test_nil_q_ends_by_the_outer_change_test(fresh):
-    params, full, relin, lin = _quasilinear()
-    full_at_start = full().item()
-    res = ls.run_nil_q(params, full, relin, lin, inner_cap=100, fresh_per_linearization=fresh)
-    assert res['exit'] == 'test' and res['test'] == 'change' and res['fresh_per_linearization'] is fresh
-    assert res['outer_iterations'] >= 2 and res['exit_loss'] < full_at_start
-    assert res['full_loss_evaluations'] == res['outer_iterations'] + 1
+def test_nil_q_converges_by_algorithm_1s_first_exit(fresh):
+    """Rows scaled by 1e6, so that L-BFGS's gradient test (1e-7, absolute) still lets the inner solves
+    move when ||N|| reaches sqrt(eps) ||N^(0)||. At scale 1 it stops them first: the run then ends by
+    ``optimizer_stall`` (the next test)."""
+    params, relin, lin, full, outer = _quasilinear(scale=1e6)
+    n0 = float(torch.linalg.vector_norm(full()))
+    res = ls.run_nil_q(params, relin, lin, 100, full, outer, fresh_per_linearization=fresh)
+    assert res['exit'] == 'test' and res['test'] == 'converged' and res['fresh_per_linearization'] is fresh
+    last = res['outer_steps'][-1]
+    assert last['norm_N_next'] <= math.sqrt(torch.finfo(torch.float64).eps) * n0
+    assert res['start_loss'] == pytest.approx(n0 ** 2, rel=1e-15) and len(res['outer_steps']) == res['outer_iterations']
+    assert all({'chi', 'norm_r', 'norm_N_next', 'stall_flag', 'inner_iterations'} <= set(st) for st in res['outer_steps'])
+
+
+def test_nil_q_stalls_on_a_residual_floor_at_the_detectors_thresholds():
+    from lilq.instrumentation import stall_flag
+    params, relin, lin, full, outer = _quasilinear(1, offset=0.5)
+    res = ls.run_nil_q(params, relin, lin, 100, full, outer)
+    assert res['exit'] == 'test' and res['test'] == 'stalled'
+    st = res['outer_steps']
+    assert len(st) >= 3 and st[-1]['stall_flag'] and st[-2]['stall_flag'] and not st[0]['stall_flag']
+    for j in (-1, -2):                                    # the detector's conditions, read from the record
+        assert stall_flag(st[j]['chi'], st[j]['norm_r'], st[j - 1]['norm_r'], 0.1, 0.01)
+    assert st[-1]['norm_N_next'] == pytest.approx(0.5 * math.sqrt(5), rel=1e-6)   # the floor
+
+
+def test_at_unit_scale_the_gradient_test_ends_the_inner_solves_first():
+    params, relin, lin, full, outer = _quasilinear()
+    res = ls.run_nil_q(params, relin, lin, 100, full, outer)
+    assert res['exit'] == 'test' and res['test'] == 'optimizer_stall'
+    assert res['outer_steps'][-1]['loss'] < 1e-10                     # far below the start, above sqrt(eps)^2
+
+
+def test_nil_q_optimizer_stall_when_an_outer_step_does_not_move():
+    params, relin, lin, full, outer = _quasilinear(2)
+    real = ls.lbfgs_call
+    ls.lbfgs_call = lambda *a, **k: 0                     # an inner solve that leaves the parameters as they are
+    try:
+        res = ls.run_nil_q(params, relin, lin, 100, full, outer)
+    finally:
+        ls.lbfgs_call = real
+    assert res['exit'] == 'test' and res['test'] == 'optimizer_stall' and res['outer_iterations'] == 1
 
 
 def test_nil_q_inner_cap_is_max_iter_and_one_optimizer_serves_the_run():
-    params, full, relin, lin = _quasilinear(1)
     made = []
     real = ls.lbfgs
 
@@ -185,20 +231,21 @@ def test_nil_q_inner_cap_is_max_iter_and_one_optimizer_serves_the_run():
         return real(p, max_iter=max_iter)
     ls.lbfgs = spy
     try:
-        res = ls.run_nil_q(params, full, relin, lin, inner_cap=2)
-        assert made == [2] and res['outer_iterations'] > 1          # A: one optimizer, Package 1's inner cap
+        params, relin, lin, full, outer = _quasilinear(1)
+        res = ls.run_nil_q(params, relin, lin, 2, full, outer)
+        assert made == [2] and res['outer_iterations'] > 1          # A: one optimizer, the inner cap
         made.clear()
-        params, full, relin, lin = _quasilinear(1)
-        res = ls.run_nil_q(params, full, relin, lin, inner_cap=2, fresh_per_linearization=True)
+        params, relin, lin, full, outer = _quasilinear(1)
+        res = ls.run_nil_q(params, relin, lin, 2, full, outer, fresh_per_linearization=True)
         assert made == [2] * res['outer_iterations']                 # B: one per linearization
     finally:
         ls.lbfgs = real
 
 
 def test_nil_q_safeguard_keeps_the_best_outer_iterate():
-    params, full, relin, lin = _quasilinear(2)
-    res = ls.run_nil_q(params, full, relin, lin, inner_cap=1, deadline=time.perf_counter() - 1.0)
-    assert res['exit'] == 'budget' and res['outer_iterations'] == 0
+    params, relin, lin, full, outer = _quasilinear(2)
+    res = ls.run_nil_q(params, relin, lin, 1, full, outer, deadline=time.perf_counter() - 1.0)
+    assert res['exit'] == 'budget' and res['outer_iterations'] == 0 and res['test'] is None
 
 
 # ---------------------------------------------------------------- MINPACK Levenberg-Marquardt (2.4)
