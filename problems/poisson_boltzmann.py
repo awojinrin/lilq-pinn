@@ -221,6 +221,10 @@ class Norms:
             self._p, self._bb = p, space_basis(self.X, self.Y, p)
         return self._bb
 
+    def values(self, beta, p):
+        """The solution of coefficients ``beta`` (space p) at the quadrature nodes ``(X, Y)``."""
+        return self._b(p)['v'] @ beta
+
     def errors(self, beta, p):
         b = self._b(p)
         e0 = np.linalg.norm((b['v'] @ beta - self.ref[0]) * self.sw) / self.den0

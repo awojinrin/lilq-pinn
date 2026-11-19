@@ -37,12 +37,29 @@ pretraining, the Adam steps and the solver. ``time_s`` is all of it;
 ``solver_s`` the solver alone; ``setup_s`` and ``pretrain_s`` beside them. The
 safeguard is measured on the same clock (``safeguard_s`` after the run's
 start). No error is computed during a run.
+
+**Output** (Section 8) under
+``<out>/A3/networks/<bench>_P<P or 8x20>/<method>_s<seed>_<device>/`` (NiL-Q
+with ``fresh``: ``nil_q_fresh_...``): ``run.json`` (written last; a
+resubmitted job skips the runs it holds, ``p5_3_networks.finished``), the
+network at the exit (``network.pt``, ``lilq.saved_models.save_network``) and
+its solution on the problem's test grid (``solution.npz``,
+:mod:`experiments.a3_grid`), both evaluated after the clock stops. The errors
+are computed afterwards from ``solution.npz``.
+
+Usage::
+
+    python experiments/a3_networks.py run --bench burgers --out <root> --reference-dir <dir> \
+        [--P 25 100] [--deep] [--methods nil_n lm] [--seeds 0 1 2 3 4] [--device cpu|cuda] [--fresh]
 """
 
+import argparse
 import dataclasses
+import json
 import os
 import sys
 import time
+from pathlib import Path
 from unittest import mock
 
 import numpy as np
@@ -55,10 +72,13 @@ import lilq.blas_threads  # noqa: F401  (must import before numpy)
 import numpy  # noqa: F401  (before torch, as Package 1 and item 3: the GCC module's OpenMP library)
 import torch
 
+from experiments import a3_grid
 from experiments import p2_8_lm_networks as p28
+from experiments.p5_3_networks import finished
 from lilq import library_stopping as ls
 from lilq.metrics import _synchronize
 from lilq.provenance import capture_blas_thread_env
+from lilq.source_lock import current_commit
 from lilq.solvers import weighted_loss
 from torch.nn.utils import parameters_to_vector, vector_to_parameters
 
@@ -74,6 +94,12 @@ DEEP = {'nn_hidden_layers': 8, 'nn_hidden_dim': 20}
 DEEP_P = 3025                       # the deep network's point counts: those of P = 3,025 (n = 55)
 POINTS_DIR = os.path.join(_proj, 'data', 'addendum3')   # Poisson-Boltzmann: the shipped Halton draw (seed 42)
 HALTON_N = 10 * 4900                # interior points of the largest size, k_ratio P at P = 4,900
+ITEM = 'A3'
+SIZES = {'burgers': (25, 100, 225, 400, 625, 2500, 4900),       # Section 3.2's table
+         'bl': (64, 256, 576, 1024, 2500, 4900),
+         'pb': (100, 225, 400, 625, 2500, 4900)}
+SEEDS = (0, 1, 2, 3, 4)
+WARMUP_S = 2.0                      # the warm-up's safeguard: every method once, untimed, at the smallest size
 
 
 def size_label(P, deep):
@@ -195,6 +221,94 @@ def solve(bench, P, method, seed, device='cpu', deep=False, safeguard_s=ls.SAFEG
     return model, record
 
 
+def run_dir_of(out_root, bench, P, method, seed, device, deep=False, fresh=False):
+    key = method + ('_fresh' if fresh else '')
+    return Path(out_root) / ITEM / 'networks' / f'{bench}_P{size_label(P, deep)}' / f'{key}_s{seed}_{device}'
+
+
+def network_values(model, points, device):
+    """The network's values at ``points`` (N, 2), off the clock, as float64 NumPy."""
+    model.eval()
+    with torch.no_grad():
+        u = model(torch.as_tensor(points, dtype=torch.float64, device=torch.device(device)))
+    return u.reshape(-1).cpu().numpy()
+
+
+def run(bench, P, method, seed, out_root, reference_dir=None, device='cpu', deep=False,
+        safeguard_s=ls.SAFEGUARD_S, fresh=False, tag='', grid=None):
+    """One run into its folder; returns its record. A run this commit already finished (same
+    safeguard) is not run again. ``grid``: the problem's :class:`a3_grid.Grid` (built if None)."""
+    d = run_dir_of(out_root, bench, P, method, seed, device, deep, fresh)
+    held = finished(d, safeguard_s=safeguard_s)
+    if held is not None:
+        return held
+    model, record = solve(bench, P, method, seed, device, deep, safeguard_s, fresh)
+    grid = grid or a3_grid.Grid(bench, reference_dir)
+    d.mkdir(parents=True, exist_ok=True)
+    from lilq.saved_models import save_network
+    _, config, opt = _setup(bench, P, seed, deep)
+    save_network(d, model, config, opt)
+    a3_grid.save_solution(d, bench, network_values(model, grid.points, device))
+    record.update(commit=current_commit(), tag=tag, slurm_job_id=os.environ.get('SLURM_JOB_ID'),
+                  versions=_versions())
+    (d / 'run.json').write_text(json.dumps(record, indent=2, default=str))
+    return record
+
+
+def _versions():
+    import scipy
+    return {'python': sys.version.split()[0], 'numpy': np.__version__, 'scipy': scipy.__version__,
+            'torch': torch.__version__, 'cuda': torch.version.cuda}
+
+
+def warm_up(bench, device, methods=METHODS, safeguard_s=WARMUP_S):
+    """Every method once on the device, untimed, at the bench's smallest size and a short safeguard,
+    before the process's first timed run (Section 4: the clock excludes the warm-up). Returns the
+    seconds. Levenberg-Marquardt only on the CPU."""
+    out = {}
+    for method in methods:
+        if method == 'lm' and device != 'cpu':
+            continue
+        t = time.perf_counter()
+        solve(bench, SIZES[bench][0], method, 0, device, safeguard_s=safeguard_s)
+        out[method] = time.perf_counter() - t
+    return out
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = ap.add_subparsers(dest='cmd', required=True)
+    r = sub.add_parser('run')
+    r.add_argument('--bench', required=True, choices=sorted(SIZES))
+    r.add_argument('--P', type=int, nargs='+')
+    r.add_argument('--deep', action='store_true', help='the 8 x 20 network at the points of P = 3,025')
+    r.add_argument('--methods', nargs='+', choices=METHODS, default=list(METHODS))
+    r.add_argument('--seeds', type=int, nargs='+', default=list(SEEDS))
+    r.add_argument('--device', default='cpu')
+    r.add_argument('--fresh', action='store_true', help='NiL-Q: a new optimizer per linearization')
+    r.add_argument('--out', required=True)
+    r.add_argument('--reference-dir')
+    r.add_argument('--safeguard', type=float, default=ls.SAFEGUARD_S)
+    r.add_argument('--tag', default='')
+    a = ap.parse_args(argv)
+    if a.bench != 'pb' and not a.reference_dir:
+        ap.error('--reference-dir is required for burgers and bl')
+    if a.device != 'cpu' and 'lm' in a.methods:
+        ap.error('Levenberg-Marquardt runs on the CPU (2.4)')
+    if a.deep and a.P:
+        ap.error('--deep runs at the points of P = 3,025; give no --P')
+    grid = a3_grid.Grid(a.bench, a.reference_dir)
+    print(json.dumps({'warm_up_s': warm_up(a.bench, a.device, a.methods)}), flush=True)
+    for P in ([DEEP_P] if a.deep else a.P or SIZES[a.bench]):
+        for method in a.methods:
+            for seed in a.seeds:
+                rec = run(a.bench, P, method, seed, a.out, a.reference_dir, a.device, a.deep, a.safeguard,
+                          a.fresh and method == 'nil_q', a.tag, grid)
+                print(json.dumps({k: rec.get(k) for k in ('benchmark', 'size', 'method_key', 'seed', 'device',
+                                                          'exit', 'test', 'iterations', 'time_s', 'exit_loss')}),
+                      flush=True)
+
+
 def _setup(bench, P, seed, deep):
     """Package 1's ``(module, config, opt)`` at P (the deep network: at the points of P = 3,025), with the
     network seed; Poisson-Boltzmann reads the shipped Halton draw."""
@@ -311,3 +425,7 @@ def s4_check(P, deep=False):
     out['passed'] = bool(out['interior_max_rel'] <= S4_TOL and out['interior_2norm_rel'] <= S4_TOL
                          and out['boundary_max_abs'] == 0.0 and out['source_matches_rho'])
     return out
+
+
+if __name__ == '__main__':
+    main()

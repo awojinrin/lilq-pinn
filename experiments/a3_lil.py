@@ -28,11 +28,13 @@ coefficients (and, for L-BFGS, the torch residual); ``solver_s`` is the
 solver; ``time_s`` is both. The safeguard (3,600 s) runs from the start of the
 setup. One timed run per configuration, after an untimed warm-up of every
 method in the process (:func:`warm_up`). No error is computed during a run.
-``trf`` and L-BFGS save the exit coefficients (``beta.npy``); the errors are
-computed afterwards (batch 5).
+Every run saves its exit coefficients (``beta.npy``) and, after the clock
+stops, their solution on the problem's test grid (``solution.npz``,
+:mod:`experiments.a3_grid`); the errors are computed afterwards from it.
 
-**Output** under ``<out>/A3/lil/<bench>_P<P>/<method>_cpu/``: ``run.json`` and
-``beta.npy`` (LiL-Q: item 3's files).
+**Output** under ``<out>/A3/lil/<bench>_P<P>/<method>_cpu/``: ``run.json``,
+``beta.npy`` and ``solution.npz`` (LiL-Q: item 3's files, and ``solution.npz``
+of the returned iterate).
 
 Usage::
 
@@ -54,6 +56,7 @@ import lilq.blas_threads  # noqa: F401  (must import before numpy)
 import numpy as np
 import scipy
 
+from experiments import a3_grid
 from experiments import p5_3_lil as p53
 from lilq import library_stopping as ls
 from lilq.provenance import capture_blas_thread_env
@@ -82,9 +85,10 @@ def _record(prob, method, **fields):
             'boundary_weight': prob.weight, 'initial_coefficients': prob.guess, **fields}
 
 
-def _save(d, record, beta):
+def _save(d, record, beta, prob):
     d.mkdir(parents=True, exist_ok=True)
     np.save(d / 'beta.npy', np.asarray(beta))
+    a3_grid.save_solution(d, prob.bench, prob.values(beta))
     record.update(commit=current_commit(), thread_env=capture_blas_thread_env(), scipy_version=scipy.__version__,
                   slurm_job_id=os.environ.get('SLURM_JOB_ID'))
     (d / 'run.json').write_text(json.dumps(record, indent=2, default=p53._plain))
@@ -127,7 +131,7 @@ def run(bench, P, method, out_root, reference_dir, safeguard_s=ls.SAFEGUARD_S, p
                      time_s=setup_s + res['solver_s'], safeguard_s=safeguard_s, start_loss=res['start_loss'],
                      exit_loss=res['exit_loss'], grad_max=res.get('grad_max'),
                      loss='||N(beta)||^2 (item 3)', solver_record={k: v for k, v in res.items() if k != 'x'})
-    return _save(run_dir_of(out_root, bench, P, method), record, beta)
+    return _save(run_dir_of(out_root, bench, P, method), record, beta, prob)
 
 
 def run_lilq(bench, P, out_root, reference_dir, points_dir=None):
@@ -136,6 +140,7 @@ def run_lilq(bench, P, out_root, reference_dir, points_dir=None):
     prob = p53.Problem(bench, P, reference_dir, points_dir=points_dir)
     d = run_dir_of(out_root, bench, P, 'lilq')
     rec = p53.run_lilq(prob, out_root, timing=True, run_dir=d)
+    a3_grid.save_solution(d, bench, prob.values(np.load(d / 'beta.npy')))     # the returned iterate's
     fired = rec['rule_step'] is not None
     loss0 = prob.loss(prob.beta0)
     rec.update(_record(prob, 'lilq'), exit='test' if fired else 'limit',

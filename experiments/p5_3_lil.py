@@ -138,6 +138,7 @@ class Problem:
             self.setup_s = time.perf_counter() - t0
             norms = pb.Norms()
             self.error = lambda b: norms.errors(b, self.p)[0]
+            self.values = lambda b: norms.values(b, self.p)
             self._torch = lambda dev: pb_torch_residual(self.rows, dev)
             self.weight = pb.LAM
             self.space = 'tensor Chebyshev on the bounding box, Halton points of seed 0 (Package 4, item 2)'
@@ -156,6 +157,7 @@ class Problem:
             self.setup_s = time.perf_counter() - t0
             errors = p41.Errors(p41.load_reference(reference_dir))
             self.error = lambda b: errors.error(space, b)
+            self.values = lambda b: errors.values(space, b).ravel()
             self._torch = self.rows.torch_residual
             self.weight = p41.LAM0
             self.space = 'sine x Chebyshev on the Gauss-Legendre set, 3p per direction (Package 4)'
@@ -164,8 +166,10 @@ class Problem:
             self.guess = p32.CASES['viscous']['guess']
             self.beta0 = p32.initial_guess(space, physics, self.guess)
             self.setup_s = time.perf_counter() - t0
-            e = p32.error_fn(space, p32.load_reference(reference_dir, 'viscous'))
+            ref = p32.load_reference(reference_dir, 'viscous')
+            e = p32.error_fn(space, ref)
             self.error = lambda b: e(b)['eps_ref']
+            self.values = p32.values_fn(space, ref[0])
             self._torch = self.rows.torch_residual
             self.weight = lam
             self.space = 'lifted sine x Chebyshev on the CGL set, N/P = 10 (Package 3 split)'

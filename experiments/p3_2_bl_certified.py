@@ -374,13 +374,21 @@ def initial_guess(space, physics, guess):
     return coef
 
 
-def error_fn(space, reference):
-    (x, t), u_ref = reference
+def values_fn(space, axes):
+    """``beta -> u`` on the reference grid ``axes = (x, t)``, flattened in ``meshgrid(x, t, indexing='ij')``
+    order: the lift plus the trial functions."""
+    x, t = axes
     X, Tt = np.meshgrid(x, t, indexing='ij')
     Phi, L = space.evaluate(X.ravel(), Tt.ravel()), space.lift(X.ravel())
+    return lambda beta: L + Phi @ beta
+
+
+def error_fn(space, reference):
+    axes, u_ref = reference
+    values = values_fn(space, axes)
     u = u_ref.ravel()
     nu = np.linalg.norm(u)
-    return lambda beta: {'eps_ref': float(np.linalg.norm(L + Phi @ beta - u) / nu)}
+    return lambda beta: {'eps_ref': float(np.linalg.norm(values(beta) - u) / nu)}
 
 
 def load_reference(reference_dir, case):
