@@ -105,6 +105,8 @@ TRF_MAX_NFEV = 200
 EVERY = 10                                         # L-BFGS: the error every 10 iterations (Section 6)
 BETA_RTOL = 1e-10                                  # a timed pass's final coefficients against the logged pass's
 C3_RTOL = 1e-8                                     # C3: the errors per iterate against Package 4's
+PB_POINTS = os.path.join(_proj, 'data', 'package4')  # Poisson-Boltzmann (Addendum 3): item 2's shipped points
+PB_SEED = 0                                        # item 2's
 WARMUP_ITERATIONS = 5
 
 
@@ -120,12 +122,26 @@ class Problem:
     """One LiL system of item 3: ``residual``, ``jacobian`` (numpy, the analytic
     Jacobian of item 2), ``error``, ``beta0``, ``torch_residual(device)``."""
 
-    def __init__(self, bench, P, reference_dir, lam=LAM):
+    def __init__(self, bench, P, reference_dir, lam=LAM, points_dir=None):
         """``setup_s``: the system and the initial coefficients (the method's setup);
-        the reference and the error evaluator are built outside it."""
+        the reference and the error evaluator are built outside it. Poisson-Boltzmann
+        (Addendum 3, Section 3.1) is item 2's system: Package 4's LiL-Q set of seed 0 on
+        the shipped Halton points (``points_dir``, default ``data/package4``), the
+        boundary weight ``pb.LAM``, from zero; its error is item 2's relative L2 error."""
         self.bench, self.P, self.p = bench, P, isqrt(P)
         t0 = time.perf_counter()
-        if bench == 'bratu':
+        if bench == 'pb':
+            from experiments import p4_2_pb_inclusions as p42
+            from problems import poisson_boltzmann as pb
+            self.rows = p42.lilq_set(p42.Halton(points_dir or PB_POINTS), self.p, PB_SEED)
+            self.beta0, self.guess = np.zeros(P), 'zero'
+            self.setup_s = time.perf_counter() - t0
+            norms = pb.Norms()
+            self.error = lambda b: norms.errors(b, self.p)[0]
+            self._torch = lambda dev: pb_torch_residual(self.rows, dev)
+            self.weight = pb.LAM
+            self.space = 'tensor Chebyshev on the bounding box, Halton points of seed 0 (Package 4, item 2)'
+        elif bench == 'bratu':
             self.rows = p51.ScalarRows('bratu', P, lam)
             self.beta0, self.guess = np.zeros(P), 'zero'
             self.setup_s = time.perf_counter() - t0
@@ -186,6 +202,19 @@ class TorchLoss:
         pde = sq.get('interior', total * 0)
         ic = sq.get('initial', total * 0)
         return total, pde.detach(), ic.detach(), (total - pde - ic).detach()
+
+
+def pb_torch_residual(S, device):
+    """Poisson-Boltzmann's ``System.residual`` in torch on ``device``, differentiable in beta:
+    ``beta -> [('interior', ...), ('boundary', ...)]``, from the system's own matrices."""
+    import torch
+    from problems.poisson_boltzmann import KAP2
+    on = lambda a: torch.as_tensor(np.ascontiguousarray(a, dtype=float), device=device)  # noqa: E731
+    V, Lap, Vb, wi, wb, rho, g = (on(a) for a in (S.V, S.Lap, S.Vb, S.wi, S.wb, S.rho, S.g))
+
+    def residual(beta):
+        return [('interior', (-(Lap @ beta) + KAP2 * torch.sinh(V @ beta) - rho) * wi), ('boundary', (Vb @ beta - g) * wb)]
+    return residual
 
 
 def run_dir_of(out_root, bench, P, method, device='cpu'):
@@ -302,7 +331,7 @@ def _base(prob, method, device='cpu'):
             'initial_coefficients': prob.guess, 'setup_s': prob.setup_s}
 
 
-def run_lilq(prob, out_root, timing=True, tag=''):
+def run_lilq(prob, out_root, timing=True, tag='', run_dir=None):
     stamps, total, beta, betas, k_s = lilq_pass(prob, keep=True)          # the logged pass (and the warm-up)
     record = _base(prob, 'lilq')
     record.update(rule_step=k_s, returned_iterate=None if k_s is None else k_s + 1,
@@ -317,7 +346,7 @@ def run_lilq(prob, out_root, timing=True, tag=''):
     record['timed'] = bool(timing)
     rows = _history(betas, stamps, prob)
     record.update(final_loss=rows[-1]['loss'], final_error=rows[-1]['error'])
-    return _save(run_dir_of(out_root, prob.bench, prob.P, 'lilq'), record, rows, betas, beta, tag=tag)
+    return _save(run_dir or run_dir_of(out_root, prob.bench, prob.P, 'lilq'), record, rows, betas, beta, tag=tag)
 
 
 def run_trf(prob, out_root, timing=True, tag=''):

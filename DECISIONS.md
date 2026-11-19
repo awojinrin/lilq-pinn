@@ -17,6 +17,51 @@ v3-dev three-way comparison run.
 
 ---
 
+## 2026-11-19 -- Package 5, Addendum 3, batch 4: the LiL runs (`experiments/a3_lil.py`)
+
+**The systems are item 3's** (`p5_3_lil.Problem`): Burgers (Package 4's Gauss-Legendre set) and
+Buckley-Leverett, viscous (Package 3's lifted set, weight 10^4). **Poisson-Boltzmann is item 2's**, added to
+`Problem`: Package 4's LiL-Q set of seed 0 on the shipped points (`data/package4`), lambda = 1,000, from zero. Its
+error is item 2's relative L2 error, as 3.3 names for the networks. A test checks that its residual and Jacobian
+are item 2's bit for bit. Its torch residual (`p5_3_lil.pb_torch_residual`, for LiL-N) matches the NumPy one
+to 3e-16.
+
+**Methods** (Sections 2 and 3.1):
+- **LiL-Q** runs only at the new sizes: BL p = 40, 48 and PB p = 26, 30, by item 3's protocol (`run_lilq`, with
+  a new `run_dir` argument so that the runs land under `A3/`). The other sizes reuse items 2 and 3 (check S6,
+  in the assembly).
+- **The library trust region**: `scipy.optimize.least_squares(method='trf')` at its defaults
+  (`lilq.library_stopping.run_trf`), with item 3's analytic Jacobian A(beta). `run_minpack_lm` and `run_trf` now
+  share one driver, `run_least_squares`. **`max_nfev` stays at SciPy's default (100 n) here too**, with status 0
+  recorded as `limit`, as for the network LM (the question to the advisor covers both). No laptop trf run came
+  near it (at most 18 iterations).
+- **LiL-N**: PyTorch L-BFGS, one `step` call (`run_lbfgs`), on item 3's loss ||N(beta)||^2 with its autograd
+  gradient, no cap. A test checks that its start loss equals item 3's NumPy loss (relative 1e-12).
+
+**The clock** (Section 4): `setup_s` is item 3's (the system and the initial coefficients), plus building the
+torch residual for LiL-N. `solver_s` is the solver; `time_s` is both. LiL-Q's `time_s` is setup plus item 3's
+protocol time, which is kept as `protocol_time_s`. The safeguard counts from the start of the setup. Each
+process first runs every method once at the bench's smallest size, untimed (`warm_up`).
+
+**Laptop runs** (safeguard 300 or 600 s; Grace's times will differ):
+
+| problem | P | method | exit (test) | iterations | solver s | loss at exit |
+|---|---|---|---|---|---|---|
+| Burgers | 36 | trf / LiL-N | `ftol` / `change` | 8 / 24 | 0.009 / 0.016 | 1.7063e-2 / 1.7063e-2 |
+| Burgers | 100 | trf / LiL-N | `ftol` / `change` | 6 / 53 | 0.10 / 0.04 | 1.0464e-3 / 1.0464e-3 |
+| BL | 64 | trf / LiL-N | `ftol` / `change` | 18 / 83 | 0.18 / 0.11 | 0.35166 / 0.35166 |
+| PB | 100 | trf / LiL-N | `ftol` / `change` | 13 / 5,451 | 0.34 / 8.1 | 7.227 / 7.297 |
+| PB | 676 | LiL-Q / trf / LiL-N | rule / `gtol` / `change` | 5 / 4 / 4,024 | 1.7 / 2.2 / 21.8 | 1.6e-8 / 1.7e-8 / 1.7e-5 |
+| PB | 900 | LiL-Q / trf / LiL-N | rule / `gtol` / `change` | 5 / 5 / 6,099 | 3.7 / 5.4 / 40.9 | 9.4e-12 / 9.5e-12 / 1.7e-5 |
+| BL | 1,600 | LiL-Q / trf | rule / `gtol` | 6 / 11 | 18.1 / 44.2 | 1.38e-4 / 1.38e-4 |
+| BL | 2,304 | LiL-Q / trf | rule / `gtol` | 6 / 11 | 56.6 / 94.1 | 5.63e-5 / 5.63e-5 |
+
+LiL-Q's protocol checks passed at all four new sizes: every timed pass gave the logged pass's iterate count and
+coefficients. On Poisson-Boltzmann, L-BFGS ends by its change test at a loss 1e3 to 1e6 times LiL-Q's. That is
+a result to report, not a defect: it is the library's own test at its default tolerance.
+
+---
+
 ## 2026-11-19 -- Package 5, Addendum 3, batch 3: Poisson-Boltzmann networks (`problems/poisson_boltzmann_nn.py`) and check S4
 
 **Where the code lives:** a new module, `problems/poisson_boltzmann_nn.py`. The LiL module

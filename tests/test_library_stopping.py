@@ -252,3 +252,13 @@ def test_minpack_deadline_in_the_past_and_non_finite():
         return fun(x) * (np.nan if n[0] == 4 else 1.0)
     res = ls.run_minpack_lm(blows_up, jac, x0)
     assert res['exit'] == 'failure' and res['evaluations'] == 4 and res['jacobians'] >= 1
+
+
+def test_trf_at_its_defaults_equals_scipy_used_directly():
+    import numpy as np
+    from scipy.optimize import least_squares
+    fun, jac, x0 = _residual_problem(3)
+    res = ls.run_trf(fun, jac, x0)
+    ref = least_squares(fun, x0, jac=jac, method='trf')
+    assert res['exit'] == 'test' and res['options'] == {'method': 'trf'}
+    assert np.array_equal(res['x'], ref.x) and (res['nfev'], res['njev'], res['test']) == (ref.nfev, ref.njev, ref.message)

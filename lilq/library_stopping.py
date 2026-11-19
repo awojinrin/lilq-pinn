@@ -32,6 +32,13 @@ first one changes no run that could have gone on.
 **Adam then L-BFGS** (2.2): ``torch.optim.Adam(lr=1e-3)``, 10,000 full-batch
 steps, then the L-BFGS call from the parameters Adam ends with.
 
+**SciPy's least squares** (:func:`run_least_squares`): MINPACK
+Levenberg-Marquardt for the networks (:func:`run_minpack_lm`) and the trust
+region for LiL-Q's system (:func:`run_trf`, ``method='trf'`` at its defaults:
+``ftol = xtol = gtol = 1e-8``, ``max_nfev`` = 100 n). Its status 0 (the
+evaluation limit) is the exit ``limit``; statuses 1 to 4 (the tolerances) are
+``test``.
+
 **MINPACK Levenberg-Marquardt** (2.4): ``scipy.optimize.least_squares(fun,
 theta0, jac=jac, method='lm', x_scale='jac')``, every other argument at its
 default (``ftol = xtol = gtol = 1e-8``; ``max_nfev`` = 100 times the number of
@@ -261,9 +268,22 @@ def run_nil_q(params, full_loss_fn, relinearize, linearized_loss_fn, inner_cap, 
 
 
 def run_minpack_lm(fun, jac, theta0, deadline=None):
-    """Network Levenberg-Marquardt by MINPACK (2.4). ``fun(x)`` returns the residual
-    vector and ``jac(x)`` its Jacobian, both float64 NumPy arrays; ``x`` is a NumPy
-    vector. Returns the exit record with ``x``, the exit parameters."""
+    """Network Levenberg-Marquardt by MINPACK (2.4): :func:`run_least_squares` with
+    ``method='lm', x_scale='jac'``."""
+    return run_least_squares(fun, jac, theta0, deadline=deadline, method='lm', x_scale='jac')
+
+
+def run_trf(fun, jac, theta0, deadline=None):
+    """LiL-Q's system by the library trust region (2, 3.1): :func:`run_least_squares`
+    with ``method='trf'`` and every other argument at its default."""
+    return run_least_squares(fun, jac, theta0, deadline=deadline, method='trf')
+
+
+def run_least_squares(fun, jac, theta0, deadline=None, **options):
+    """``scipy.optimize.least_squares(fun, theta0, jac=jac, **options)``, the clock read
+    before each evaluation. ``fun(x)`` returns the residual vector and ``jac(x)`` its
+    Jacobian, both float64 NumPy arrays; ``x`` is a NumPy vector. Returns the exit
+    record with ``x``, the exit parameters."""
     import numpy as np                     # here, not at the top: lilq.blas_threads must load first
     from scipy.optimize import least_squares
     theta0 = np.asarray(theta0, dtype=np.float64)
@@ -294,7 +314,7 @@ def run_minpack_lm(fun, jac, theta0, deadline=None):
     t0 = time.perf_counter()
     res, status, message = None, None, None
     try:
-        res = least_squares(f, theta0, jac=J, method='lm', x_scale='jac')
+        res = least_squares(f, theta0, jac=J, **options)
         status, message = int(res.status), str(res.message)
         exit_ = 'test' if status in MINPACK_TESTS else 'limit'
         x = np.array(res.x, dtype=np.float64, copy=True)
@@ -312,4 +332,4 @@ def run_minpack_lm(fun, jac, theta0, deadline=None):
             'iterations': int(seen['jacobians']), 'evaluations': int(seen['evaluations']),
             'jacobians': int(seen['jacobians']), 'solver_s': solver_s, 'start_loss': seen['first'],
             'first_loss': seen['first'], 'exit_loss': float(r @ r), 'grad_max': None,
-            'optimality': None if res is None else float(res.optimality), 'x': x}
+            'optimality': None if res is None else float(res.optimality), 'options': dict(options), 'x': x}
