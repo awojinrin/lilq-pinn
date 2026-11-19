@@ -164,6 +164,19 @@ def _check_stall_rule(stall_rule):
         raise ValueError(f"stall_rule must be one of {STALL_RULES}, not {stall_rule!r}")
 
 
+def weighted_loss(residual, compute_bc_residual, model, bc_data, lambda_pde, lambda_bc, lambda_ic):
+    """The loss of every network method: ``lambda_pde`` times the mean square of
+    ``residual``, plus ``lambda_bc`` times the boundary loss and, where the problem
+    has one, ``lambda_ic`` times the initial-condition loss (``compute_bc_residual``
+    returns both). Returns ``(total, pde_loss, bc_loss, ic_loss_or_None)``."""
+    pde_loss = nn.MSELoss()(residual, torch.zeros_like(residual))
+    bc_loss, ic_loss = compute_bc_residual(model, bc_data)
+    total = lambda_pde * pde_loss + lambda_bc * bc_loss
+    if ic_loss is not None:
+        total = total + lambda_ic * ic_loss
+    return total, pde_loss, bc_loss, ic_loss
+
+
 def _lbfgs(params, stall_rule='pytorch'):
     tolerance = 0.0 if stall_rule == 'f1' else None
     return optim.LBFGS(
@@ -302,20 +315,14 @@ def solve_nil_n(
     model, metrics, summary
     """
     _check_stall_rule(stall_rule)
-    loss_fn = nn.MSELoss()
     metrics = MetricsTracker()
     metrics.start()
 
     def evaluate():
-        residual = compute_pde_residual(model, x_pde, y_pde)
-        pde_loss = loss_fn(residual, torch.zeros_like(residual))
-        bc_loss, ic_loss = compute_bc_residual(model, bc_data)
-        total = lambda_pde * pde_loss + lambda_bc * bc_loss
-        ic_val = 0.0
-        if ic_loss is not None:
-            total = total + lambda_ic * ic_loss
-            ic_val = ic_loss.item()
-        return total, (pde_loss.item(), ic_val, bc_loss.item())
+        total, pde_loss, bc_loss, ic_loss = weighted_loss(
+            compute_pde_residual(model, x_pde, y_pde), compute_bc_residual, model, bc_data,
+            lambda_pde, lambda_bc, lambda_ic)
+        return total, (pde_loss.item(), 0.0 if ic_loss is None else ic_loss.item(), bc_loss.item())
 
     model.train()
     objective = LBFGSObjective(model.parameters(), evaluate, memoize=memoize)
@@ -401,30 +408,21 @@ def solve_nil_q(
         Pre-initialized neural network.
     """
     _check_stall_rule(stall_rule)
-    loss_fn = nn.MSELoss()
     metrics = MetricsTracker()
     metrics.start()
 
     def compute_full_loss():
-        residual = compute_pde_residual(model, x_pde, y_pde)
-        pde_loss = loss_fn(residual, torch.zeros_like(residual))
-        bc_loss, ic_loss = compute_bc_residual(model, bc_data)
-        total = lambda_pde * pde_loss + lambda_bc * bc_loss
-        ic_val = 0.0
-        if ic_loss is not None:
-            total = total + lambda_ic * ic_loss
-            ic_val = ic_loss.item()
-        return total, pde_loss.item(), ic_val, bc_loss.item()
+        total, pde_loss, bc_loss, ic_loss = weighted_loss(
+            compute_pde_residual(model, x_pde, y_pde), compute_bc_residual, model, bc_data,
+            lambda_pde, lambda_bc, lambda_ic)
+        return total, pde_loss.item(), 0.0 if ic_loss is None else ic_loss.item(), bc_loss.item()
 
     linearization = {'frozen': None}
 
     def evaluate_linearized():
-        lin_res = compute_linearized_residual_fn(model, x_pde, y_pde, linearization['frozen'])
-        lin_loss = loss_fn(lin_res, torch.zeros_like(lin_res))
-        bc_loss, ic_loss = compute_bc_residual(model, bc_data)
-        total = lambda_pde * lin_loss + lambda_bc * bc_loss
-        if ic_loss is not None:
-            total = total + lambda_ic * ic_loss
+        total = weighted_loss(
+            compute_linearized_residual_fn(model, x_pde, y_pde, linearization['frozen']), compute_bc_residual,
+            model, bc_data, lambda_pde, lambda_bc, lambda_ic)[0]
         return total, ()
 
     # Record initial state
