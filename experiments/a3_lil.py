@@ -59,7 +59,7 @@ import scipy
 from experiments import a3_grid
 from experiments import p5_3_lil as p53
 from lilq import library_stopping as ls
-from lilq.provenance import capture_blas_thread_env
+from lilq.provenance import OPENMP_KINDS, capture_blas_thread_env, job_dir, require_openmp, save_provenance
 from lilq.source_lock import current_commit
 
 ITEM = 'A3'
@@ -182,7 +182,13 @@ def main(argv=None):
     r.add_argument('--reference-dir', required=True)
     r.add_argument('--points-dir')
     r.add_argument('--safeguard', type=float, default=ls.SAFEGUARD_S)
+    r.add_argument('--tag', default='')
+    r.add_argument('--require-openmp', choices=OPENMP_KINDS,
+                   help="stop before any run unless the process loaded this OpenMP library ('module' on Grace)")
     a = ap.parse_args(argv)
+    if a.require_openmp:
+        require_openmp(a.require_openmp)                     # before any run or record
+    save_provenance(job_dir(Path(a.out) / ITEM / 'provenance' / (f'lil_{a.bench}' + (f'_{a.tag}' if a.tag else ''))))
     warm = warm_up(a.bench, a.reference_dir, a.methods, a.points_dir)
     print(json.dumps({'warm_up_s': warm}), flush=True)
     for P in a.P or SIZES[a.bench]:

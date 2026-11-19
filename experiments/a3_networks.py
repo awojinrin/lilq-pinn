@@ -50,7 +50,11 @@ are computed afterwards from ``solution.npz``.
 Usage::
 
     python experiments/a3_networks.py run --bench burgers --out <root> --reference-dir <dir> \
-        [--P 25 100] [--deep] [--methods nil_n lm] [--seeds 0 1 2 3 4] [--device cpu|cuda] [--fresh]
+        [--sizes 25 100 8x20] [--methods nil_n lm] [--seeds 0 1 2 3 4] [--device cpu|cuda] [--fresh] \
+        [--part 0/2] [--require-openmp module] [--tag t]
+    python experiments/a3_networks.py solo --bench bl --size 4900 --device cuda --out <root> [--gate 0]
+    python experiments/a3_networks.py gate --bench bl --size 4900 --gpu 0 --out <root>
+    python experiments/a3_networks.py pairing --out <root>
 """
 
 import argparse
@@ -77,7 +81,7 @@ from experiments import p2_8_lm_networks as p28
 from experiments.p5_3_networks import finished
 from lilq import library_stopping as ls
 from lilq.metrics import _synchronize
-from lilq.provenance import capture_blas_thread_env
+from lilq.provenance import OPENMP_KINDS, capture_blas_thread_env, job_dir, require_openmp, save_provenance
 from lilq.source_lock import current_commit
 from lilq.solvers import weighted_loss
 from torch.nn.utils import parameters_to_vector, vector_to_parameters
@@ -107,8 +111,10 @@ def size_label(P, deep):
 
 
 def solve(bench, P, method, seed, device='cpu', deep=False, safeguard_s=ls.SAFEGUARD_S, fresh=False,
-          adam_steps=ls.ADAM_STEPS):
-    """One run. Returns ``(model, record)``; the model holds the exit parameters."""
+          adam_steps=ls.ADAM_STEPS, window_s=None):
+    """One run. Returns ``(model, record)``; the model holds the exit parameters. ``window_s`` (the solo
+    check and the pairing gate only): the solver stops ``window_s`` after it starts, whatever the setup and
+    the pretraining took, in place of the safeguard counted from the starting data (Section 4)."""
     if method not in METHODS:
         raise ValueError(f'method must be one of {METHODS}')
     if method == 'lm' and device != 'cpu':
@@ -118,6 +124,10 @@ def solve(bench, P, method, seed, device='cpu', deep=False, safeguard_s=ls.SAFEG
     dev = torch.device(device)
     got, record = {}, {}
     real_pretrain = mod.pretrain_nn
+
+    def deadline():
+        """The safeguard from the starting data, or (``window_s``) the window from the solver's start."""
+        return got['deadline'] if window_s is None else got['solver_start'] + window_s
 
     def timed_pretraining(*args, **kwargs):
         _synchronize()
@@ -133,7 +143,7 @@ def solve(bench, P, method, seed, device='cpu', deep=False, safeguard_s=ls.SAFEG
         model.train()
         loss = lambda: weighted_loss(pde_fn(model, x_pde, y_pde), bc_fn, model, bc_data,
                                      lambda_pde, lambda_bc, lambda_ic)[0]
-        got['result'] = ls.run_lbfgs(model.parameters(), loss, deadline=got['deadline'],
+        got['result'] = ls.run_lbfgs(model.parameters(), loss, deadline=deadline(),
                                      adam_steps=adam_steps if method == 'nil_n_adam' else 0)
         return model, None, {}
 
@@ -165,7 +175,7 @@ def solve(bench, P, method, seed, device='cpu', deep=False, safeguard_s=ls.SAFEG
         model.train()
         got['inner_cap'] = max_inner_iters
         got['result'] = ls.run_nil_q(model.parameters(), relinearize, lin, max_inner_iters, full_residual,
-                                     outer_residuals, deadline=got['deadline'], fresh_per_linearization=fresh)
+                                     outer_residuals, deadline=deadline(), fresh_per_linearization=fresh)
         return model, None, {}
 
     def lm(pde_fn, bc_fn, model, x_pde, y_pde, bc_data, lambda_pde=1.0, lambda_bc=10.0, lambda_ic=10.0, **_):
@@ -174,7 +184,7 @@ def solve(bench, P, method, seed, device='cpu', deep=False, safeguard_s=ls.SAFEG
         theta0 = parameters_to_vector(model.parameters()).detach().clone()
         got['solver_start'] = time.perf_counter()        # building the residual is setup
         fun, jac = _numpy_pair(res, dev)
-        out = ls.run_minpack_lm(fun, jac, theta0.cpu().numpy(), deadline=got['deadline'])
+        out = ls.run_minpack_lm(fun, jac, theta0.cpu().numpy(), deadline=deadline())
         # off the clock: S3's L-BFGS loss at the start (not under no_grad: the residual differentiates
         # the network), then the exit parameters
         with torch.no_grad():
@@ -206,7 +216,8 @@ def solve(bench, P, method, seed, device='cpu', deep=False, safeguard_s=ls.SAFEG
         'n_points': got['n_points'],
         'exit': res['exit'], 'test': res['test'], 'iterations': res['iterations'], 'evaluations': res['evaluations'],
         'solver_s': res['solver_s'], 'setup_s': setup_s, 'time_s': setup_s + record.get('pretrain_s', 0.0) + res['solver_s'],
-        'safeguard_s': safeguard_s, 'start_loss': res['start_loss'], 'exit_loss': res['exit_loss'],
+        'safeguard_s': safeguard_s if window_s is None else None, 'window_s': window_s,
+        'start_loss': res['start_loss'], 'exit_loss': res['exit_loss'],
         'grad_max': res['grad_max'], 'pretrain_loss': summary.get('pretrain_loss'),
         'adam_steps': res.get('adam_steps'), 'nil_q_outer_iterations': res.get('outer_iterations'),
         'nil_q_inner_cap': got.get('inner_cap'), 'nil_q_fresh_per_linearization': res.get('fresh_per_linearization'),
@@ -275,38 +286,194 @@ def warm_up(bench, device, methods=METHODS, safeguard_s=WARMUP_S):
     return out
 
 
+# ---------------------------------------------------------------- the A100 pairs (item 3's layout)
+# Two runs side by side on a two-A100 node, one per GPU (item 3's layout, the user's decision of
+# 16 November 2026). The solo check runs one configuration alone for SOLO_S; the gate runs it on both
+# GPUs at once before the job's runs; ``pairing`` compares, after the job, each paired run with its solo.
+# The clock compared is seconds per evaluation over the solve (A3's runs keep no per-iteration history;
+# an evaluation of the loss and its gradient costs the same throughout an L-BFGS run).
+SOLO_S = 60.0
+PAIR_RTOL = 0.05                    # item 3's: a paired run within 5% of the same run alone
+
+
+def check_dir_of(out_root, bench, P, method, seed, device, deep=False, gate=None):
+    name = f'{bench}_P{size_label(P, deep)}_{method}_s{seed}_{device}'
+    return Path(out_root) / ITEM / 'networks_checks' / (f'solo_{name}' if gate is None else f'gate_{name}_gpu{gate}')
+
+
+def solo(bench, P, method, seed, out_root, device='cuda', deep=False, gate=None, tag=''):
+    """The solo check's run (``gate`` None) or a gate run on GPU ``gate``: the configuration for ``SOLO_S``."""
+    d = check_dir_of(out_root, bench, P, method, seed, device, deep, gate)
+    _, record = solve(bench, P, method, seed, device, deep, window_s=SOLO_S)
+    d.mkdir(parents=True, exist_ok=True)
+    record.update(commit=current_commit(), tag=tag, slurm_job_id=os.environ.get('SLURM_JOB_ID'))
+    (d / 'run.json').write_text(json.dumps(record, indent=2, default=str))
+    return record
+
+
+def seconds_per_evaluation(rec):
+    return rec['solver_s'] / rec['evaluations'] if rec.get('evaluations') else None
+
+
+def compare_clocks(solo_rec, other_rec):
+    """``other / solo - 1`` of the seconds per evaluation, within PAIR_RTOL either way."""
+    a, b = seconds_per_evaluation(solo_rec), seconds_per_evaluation(other_rec)
+    if a is None or b is None:
+        return {'passed': None, 'reason': 'no evaluation on the clock'}
+    ratio = b / a - 1.0
+    return {'s_per_evaluation_solo': a, 's_per_evaluation_other': b, 'evaluations_solo': solo_rec['evaluations'],
+            'evaluations_other': other_rec['evaluations'], 'other_over_solo_minus_1': ratio, 'rtol': PAIR_RTOL,
+            'passed': bool(abs(ratio) <= PAIR_RTOL)}
+
+
+def _read(d):
+    rj = Path(d) / 'run.json'
+    return json.loads(rj.read_text()) if rj.exists() else None
+
+
+def gate(out_root, bench, P, method, seed, device, gpu, deep=False):
+    """The pairing gate: the gate run on GPU ``gpu`` (the other GPU running the same, as load) against the
+    solo run, all three from this job. Writes ``networks_checks/gate_<bench>.json``; a job goes on only if
+    ``passed`` is True."""
+    solo_d = check_dir_of(out_root, bench, P, method, seed, device, deep)
+    mine, other = (check_dir_of(out_root, bench, P, method, seed, device, deep, g) for g in (gpu, 1 - gpu))
+    recs = {d.name: _read(d) for d in (solo_d, mine, other)}
+    job = os.environ.get('SLURM_JOB_ID')
+    row = {'check': 'the pairing gate', 'benchmark': bench, 'size': size_label(P, deep), 'method_key': method,
+           'seed': seed, 'gpu': gpu, 'slurm_job_id': job, 'commit': current_commit()}
+    missing = [k for k, v in recs.items() if v is None]
+    stale = [k for k, v in recs.items() if v is not None and v.get('slurm_job_id') != job]
+    if missing or stale:
+        row.update(passed=None, reason=f'not finished: {missing}; from another job: {stale}')
+    else:
+        row.update(compare_clocks(recs[solo_d.name], recs[mine.name]))
+    out = Path(out_root) / ITEM / 'networks_checks'
+    out.mkdir(parents=True, exist_ok=True)
+    (out / f'gate_{bench}.json').write_text(json.dumps(row, indent=2))
+    return row
+
+
+def pairing(out_root):
+    """After the jobs: each solo run against the same configuration's paired run (``run_dir_of``)."""
+    rows = []
+    for d in sorted((Path(out_root) / ITEM / 'networks_checks').glob('solo_*')):
+        s = _read(d)
+        if s is None:
+            rows.append({'solo': d.name, 'passed': None, 'reason': 'the solo run did not finish'})
+            continue
+        paired = _read(run_dir_of(out_root, s['benchmark'], s['P'], s['method_key'], s['seed'], s['device'], s['deep']))
+        rows.append({'solo': d.name} | ({'passed': None, 'reason': 'no finished paired run'} if paired is None
+                                        else compare_clocks(s, paired)))
+    verdicts = [r['passed'] for r in rows]
+    result = {'check': 'a paired A100 run against the same run alone', 'rows': rows,
+              'passed': all(v is True for v in verdicts) if verdicts else None}
+    out = Path(out_root) / ITEM / 'networks_checks'
+    out.mkdir(parents=True, exist_ok=True)
+    (out / 'pairing.json').write_text(json.dumps(result, indent=2))
+    return result
+
+
+# ---------------------------------------------------------------- the command line
+
+def parse_size(token):
+    """``(P, deep)`` of a size token: an integer P, or ``8x20`` (the deep network at P = 3,025's points)."""
+    return (DEEP_P, True) if token == size_label(0, True) else (int(token), False)
+
+
+def part_of(runs, part):
+    """``part`` 'i/n': every n-th run from the i-th (round robin; item 3's ``part_of``)."""
+    i, n = (int(x) for x in part.split('/'))
+    if not 0 <= i < n:
+        raise ValueError(f'--part {part}: need 0 <= i < n')
+    return runs[i::n]
+
+
+def _common(p):
+    p.add_argument('--bench', required=True, choices=sorted(SIZES))
+    p.add_argument('--device', default='cpu')
+    p.add_argument('--out', required=True)
+    p.add_argument('--reference-dir')
+    p.add_argument('--tag', default='')
+    p.add_argument('--require-openmp', choices=OPENMP_KINDS,
+                   help="stop before any run unless the process loaded this OpenMP library ('module' on Grace)")
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest='cmd', required=True)
-    r = sub.add_parser('run')
-    r.add_argument('--bench', required=True, choices=sorted(SIZES))
-    r.add_argument('--P', type=int, nargs='+')
-    r.add_argument('--deep', action='store_true', help='the 8 x 20 network at the points of P = 3,025')
+    r = sub.add_parser('run', help='runs, in the order sizes x methods x seeds')
+    _common(r)
+    r.add_argument('--sizes', nargs='+', help="P values and/or 8x20 (default: the bench's sizes, then 8x20)")
     r.add_argument('--methods', nargs='+', choices=METHODS, default=list(METHODS))
     r.add_argument('--seeds', type=int, nargs='+', default=list(SEEDS))
-    r.add_argument('--device', default='cpu')
     r.add_argument('--fresh', action='store_true', help='NiL-Q: a new optimizer per linearization')
-    r.add_argument('--out', required=True)
-    r.add_argument('--reference-dir')
     r.add_argument('--safeguard', type=float, default=ls.SAFEGUARD_S)
-    r.add_argument('--tag', default='')
+    r.add_argument('--part', default='0/1', help="'i/n': this process's share of the runs (round robin)")
+    so = sub.add_parser('solo', help="the solo check's run, or a gate run (--gate GPU)")
+    _common(so)
+    so.add_argument('--size', required=True)
+    so.add_argument('--method', default='nil_n', choices=METHODS)
+    so.add_argument('--seed', type=int, default=0)
+    so.add_argument('--gate', type=int, choices=(0, 1))
+    g = sub.add_parser('gate', help='the pairing gate: exit 1 unless it passed')
+    g.add_argument('--bench', required=True, choices=sorted(SIZES))
+    g.add_argument('--size', required=True)
+    g.add_argument('--method', default='nil_n', choices=METHODS)
+    g.add_argument('--seed', type=int, default=0)
+    g.add_argument('--device', default='cuda')
+    g.add_argument('--gpu', type=int, required=True, choices=(0, 1))
+    g.add_argument('--out', required=True)
+    pa = sub.add_parser('pairing', help='after the jobs: every solo run against its paired run')
+    pa.add_argument('--out', required=True)
     a = ap.parse_args(argv)
-    if a.bench != 'pb' and not a.reference_dir:
-        ap.error('--reference-dir is required for burgers and bl')
-    if a.device != 'cpu' and 'lm' in a.methods:
+    if a.cmd == 'pairing':
+        print(json.dumps(pairing(a.out), indent=2), flush=True)
+        return
+    if a.cmd == 'gate':
+        P, deep = parse_size(a.size)
+        res = gate(a.out, a.bench, P, a.method, a.seed, a.device, a.gpu, deep)
+        print(json.dumps(res, indent=2), flush=True)
+        if res['passed'] is not True:
+            raise SystemExit(1)
+        return
+    if a.cmd == 'run' and a.device != 'cpu' and 'lm' in a.methods:
         ap.error('Levenberg-Marquardt runs on the CPU (2.4)')
-    if a.deep and a.P:
-        ap.error('--deep runs at the points of P = 3,025; give no --P')
+    if a.cmd == 'run' and a.bench != 'pb' and not a.reference_dir:
+        ap.error('--reference-dir is required for burgers and bl')
+    if a.require_openmp:
+        require_openmp(a.require_openmp)                     # before any run or record
+    root = Path(a.out) / ITEM
+    name = f'{a.bench}_{a.device}' + (f'_{a.tag}' if a.tag else '')
+    if a.cmd == 'solo':
+        P, deep = parse_size(a.size)
+        save_provenance(job_dir(root / 'provenance' / name))
+        warm_up(a.bench, a.device, (a.method,))
+        rec = solo(a.bench, P, a.method, a.seed, a.out, a.device, deep, a.gate, a.tag)
+        print(json.dumps({k: rec.get(k) for k in ('benchmark', 'size', 'method_key', 'evaluations', 'solver_s')}),
+              flush=True)
+        return
+    sizes = [parse_size(t) for t in a.sizes] if a.sizes else [(P, False) for P in SIZES[a.bench]] + [(DEEP_P, True)]
+    fresh = lambda m: a.fresh and m == 'nil_q'                # noqa: E731
+    todo = part_of([(P, deep, m, s) for P, deep in sizes for m in a.methods for s in a.seeds], a.part)
+    done = [t for t in todo if finished(run_dir_of(a.out, a.bench, t[0], t[2], t[3], a.device, t[1], fresh(t[2])),
+                                        safeguard_s=a.safeguard) is not None]
+    if done:
+        print(f'{len(done)} of {len(todo)} runs already done here (run.json of this commit): not rerun', flush=True)
+        todo = [t for t in todo if t not in done]
+    if not todo:
+        return
+    save_provenance(job_dir(root / 'provenance' / name))
     grid = a3_grid.Grid(a.bench, a.reference_dir)
-    print(json.dumps({'warm_up_s': warm_up(a.bench, a.device, a.methods)}), flush=True)
-    for P in ([DEEP_P] if a.deep else a.P or SIZES[a.bench]):
-        for method in a.methods:
-            for seed in a.seeds:
-                rec = run(a.bench, P, method, seed, a.out, a.reference_dir, a.device, a.deep, a.safeguard,
-                          a.fresh and method == 'nil_q', a.tag, grid)
-                print(json.dumps({k: rec.get(k) for k in ('benchmark', 'size', 'method_key', 'seed', 'device',
-                                                          'exit', 'test', 'iterations', 'time_s', 'exit_loss')}),
-                      flush=True)
+    w = warm_up(a.bench, a.device, sorted({m for _, _, m, _ in todo}))
+    (root / 'warmup').mkdir(parents=True, exist_ok=True)
+    (root / 'warmup' / f'{name}_{a.part.replace("/", "of")}.json').write_text(
+        json.dumps({'seconds': w, 'safeguard_s': WARMUP_S, 'P': SIZES[a.bench][0], 'part': a.part}, indent=2))
+    print(json.dumps({'warm_up_s': w}), flush=True)
+    for P, deep, method, seed in todo:
+        rec = run(a.bench, P, method, seed, a.out, a.reference_dir, a.device, deep, a.safeguard, fresh(method),
+                  a.tag, grid)
+        print(json.dumps({k: rec.get(k) for k in ('benchmark', 'size', 'method_key', 'seed', 'device',
+                                                  'exit', 'test', 'iterations', 'time_s', 'exit_loss')}), flush=True)
 
 
 def _setup(bench, P, seed, deep):

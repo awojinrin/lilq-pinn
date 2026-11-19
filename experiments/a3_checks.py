@@ -52,10 +52,12 @@ if _proj not in sys.path:
     sys.path.insert(0, _proj)
 
 import lilq.blas_threads  # noqa: F401  (must import before numpy)
+import numpy  # noqa: F401  (before torch: the GCC module's OpenMP library, as the drivers)
 
 from experiments import a3_errors as ae
 from experiments import a3_lil as a3l
 from experiments import a3_networks as a3n
+from lilq.provenance import OPENMP_KINDS, require_openmp
 
 ITEM = 'A3'
 S2_RTOL = 1e-12                                     # the addendum's (S2)
@@ -327,6 +329,9 @@ def main(argv=None):
     r = sub.add_parser('repeat')
     r.add_argument('--out', required=True)
     r.add_argument('--reference-dir', required=True)
+    for p in (s, r):
+        p.add_argument('--require-openmp', choices=OPENMP_KINDS,
+                       help="stop before any run unless the process loaded this OpenMP library ('module' on Grace)")
     a_ = sub.add_parser('assemble')
     a_.add_argument('--out', required=True)
     a_.add_argument('--reference-dir', required=True)
@@ -334,6 +339,8 @@ def main(argv=None):
     a_.add_argument('--p4-2a', required=True)
     a_.add_argument('--p5-4a', required=True)
     a = ap.parse_args(argv)
+    if getattr(a, 'require_openmp', None):
+        require_openmp(a.require_openmp)                     # before any run or record
     if a.cmd == 's3s4':
         out = s3_s4(a.out)
         print(json.dumps({k: v['passed'] for k, v in out.items()}))

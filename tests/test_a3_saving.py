@@ -89,7 +89,7 @@ def test_the_folders_name_the_deep_network_and_the_fresh_optimizer(tmp_path):
 
 
 def test_the_command_line_runs_every_seed_after_a_warm_up(ref, tmp_path, capsys):
-    a3n.main(['run', '--bench', 'burgers', '--P', '25', '--methods', 'nil_n', '--seeds', '0', '1',
+    a3n.main(['run', '--bench', 'burgers', '--sizes', '25', '--methods', 'nil_n', '--seeds', '0', '1',
               '--out', str(tmp_path / 'o'), '--reference-dir', str(ref), '--safeguard', '0'])
     lines = capsys.readouterr().out.strip().splitlines()
     assert 'warm_up_s' in json.loads(lines[0])
@@ -99,7 +99,7 @@ def test_the_command_line_runs_every_seed_after_a_warm_up(ref, tmp_path, capsys)
 
 
 @pytest.mark.parametrize('argv', [['--bench', 'burgers'], ['--bench', 'pb', '--device', 'cuda'],
-                                  ['--bench', 'pb', '--deep', '--P', '100']])
+                                  ['--bench', 'pb', '--methods', 'lm', '--device', 'cuda']])
 def test_the_command_line_refuses_what_the_addendum_does_not_run(tmp_path, argv):
     with pytest.raises(SystemExit):
         a3n.main(['run', *argv, '--out', str(tmp_path)])
