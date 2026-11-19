@@ -36,7 +36,7 @@ Usage::
     python experiments/a3_checks.py s3s4 --out <root>
     python experiments/a3_checks.py repeat --out <root> --reference-dir <dir>
     python experiments/a3_checks.py assemble --out <root> --reference-dir <dir> --item3 <P5_3_cost> \\
-        --p4-2a <P4_2_pb_inclusions> --p5-4a <P5_4_pb>
+        --p4-2a <P4_2_pb_inclusions> --p5-4a <P5_4_pb> [--roots <package5_a3_estimate> <package5_a3_full>]
 """
 
 import argparse
@@ -75,9 +75,15 @@ S5_LIL = ('burgers', 36)
 CHECKS_DIR = 'checks'
 
 
-def _records(out_root, kind):
-    return [(rj.parent, json.loads(rj.read_text()))
-            for rj in sorted((Path(out_root) / ITEM / kind).glob('*/*/run.json'))]
+def _records(out_roots, kind):
+    """``(name, folder, run.json)`` of each run under the roots (``a3_errors.run_folders``)."""
+    return [(name, d, json.loads((d / 'run.json').read_text())) for name, d in ae.run_folders(out_roots, kind)]
+
+
+def _find(out_roots, rel):
+    """The folder ``rel`` under the first root that has its ``run.json`` (else under the first root)."""
+    roots = ae.roots_of(out_roots)
+    return next((r / rel for r in roots if (r / rel / 'run.json').exists()), roots[0] / rel)
 
 
 # ---------------------------------------------------------------- S1
@@ -96,17 +102,17 @@ def _named(rec):
     return key == 'lilq' and test == 'rule fired'
 
 
-def s1(out_root):
+def s1(out_roots):
     rows, counts = [], {}
     for kind in ('networks', 'lil'):
-        for d, rec in _records(out_root, kind):
+        for name, d, rec in _records(out_roots, kind):
             counts[rec['exit']] = counts.get(rec['exit'], 0) + 1
             if rec['exit'] != 'test':
                 continue
             before = rec.get('safeguard_s') is None or rec['time_s'] < rec['safeguard_s']
             named = _named(rec)
             if not (before and named):
-                rows.append({'run': d.relative_to(out_root).as_posix(), 'test': rec['test'],
+                rows.append({'run': name, 'test': rec['test'],
                              'time_s': rec['time_s'], 'before_safeguard': before, 'named': named})
     return {'exits': counts, 'failing': rows, 'passed': not rows}
 
@@ -121,16 +127,16 @@ def _item3_row0(item3_dir, bench, P, method, seed, device):
         return float(next(csv.DictReader(fh))['loss'])
 
 
-def s2(out_root, item3_dir):
+def s2(out_roots, item3_dir):
     rows = []
-    for d, rec in _records(out_root, 'networks'):
+    for name, d, rec in _records(out_roots, 'networks'):
         bench, P, seed = rec['benchmark'], rec['P'], rec['seed']
         if rec['deep'] or seed not in S2_SEEDS or P not in ITEM3_SIZES.get(bench, ()):
             continue
         ref = _item3_row0(item3_dir, bench, P, rec['method_key'], seed, rec['device'])
         start = rec['start_loss']
         rel = None if ref is None or start is None else abs(start - ref) / abs(ref)
-        rows.append({'run': d.relative_to(out_root).as_posix(), 'start_loss': start, 'item3_row0': ref,
+        rows.append({'run': name, 'start_loss': start, 'item3_row0': ref,
                      'rel_diff': rel, 'passed': rel is not None and rel <= S2_RTOL})
     return {'rows': rows, 'n': len(rows), 'worst_rel_diff': max((r['rel_diff'] for r in rows
                                                                   if r['rel_diff'] is not None), default=None),
@@ -171,20 +177,20 @@ def _same(first, second):
             'passed': bool(same and rel <= TABLE_RTOL)}
 
 
-def s5(out_root, methods=a3n.METHODS, lil_methods=('trf', 'lbfgs')):
+def s5(out_roots, methods=a3n.METHODS, lil_methods=('trf', 'lbfgs')):
+    """Each first run is looked for under every root (the stages), its repeat under every root's ``repeat``."""
     bench, P, seed = S5_NETWORK
     rows = {}
-    pairs = [(f'networks {m}', a3n.run_dir_of(out_root, bench, P, m, seed, 'cpu'),
-              a3n.run_dir_of(Path(out_root) / 'repeat', bench, P, m, seed, 'cpu')) for m in methods]
-    pairs += [(f'lil {m}', a3l.run_dir_of(out_root, *S5_LIL, m), a3l.run_dir_of(Path(out_root) / 'repeat', *S5_LIL, m))
-              for m in lil_methods]
+    repeats = [r / 'repeat' for r in ae.roots_of(out_roots)]
+    rels = [(f'networks {m}', a3n.run_dir_of('', bench, P, m, seed, 'cpu').as_posix()) for m in methods]
+    rels += [(f'lil {m}', a3l.run_dir_of('', *S5_LIL, m).as_posix()) for m in lil_methods]
+    pairs = [(name, _find(out_roots, rel), _find(repeats, rel)) for name, rel in rels]
     for name, a, b in pairs:
         if not (a / 'run.json').exists() or not (b / 'run.json').exists():
             rows[name] = {'passed': False, 'missing': [str(p) for p in (a, b) if not (p / 'run.json').exists()]}
             continue
         rows[name] = _same(json.loads((a / 'run.json').read_text()), json.loads((b / 'run.json').read_text()))
-    lilq = {d.relative_to(out_root).as_posix(): rec.get('timing_matches')
-            for d, rec in _records(out_root, 'lil') if rec['method_key'] == 'lilq'}
+    lilq = {name: rec.get('timing_matches') for name, _, rec in _records(out_roots, 'lil') if rec['method_key'] == 'lilq'}
     rows['lil lilq (item 3 protocol: timing_matches)'] = {'runs': lilq, 'passed': all(v is True for v in lilq.values())}
     return {'pairs': rows, 'tolerance': TABLE_RTOL, 'passed': all(r['passed'] for r in rows.values())}
 
@@ -236,8 +242,10 @@ def expected_runs():
     return out
 
 
-def missing(out_root):
-    return [d for _, d in expected_runs() if not (Path(out_root) / d / 'run.json').exists()]
+def missing(out_roots):
+    """The runs of Section 3 with no ``run.json`` under any of the roots."""
+    roots = ae.roots_of(out_roots)
+    return [d for _, d in expected_runs() if not any((r / d / 'run.json').exists() for r in roots)]
 
 
 # ---------------------------------------------------------------- the tables
@@ -300,10 +308,12 @@ def tables_markdown(tabs):
 
 # ---------------------------------------------------------------- assembly
 
-def assemble(out_root, reference_dir, item3_dir, pb_folders):
-    """exits.csv, the tables and checks.json under ``<out>/A3``."""
+def assemble(out_root, reference_dir, item3_dir, pb_folders, roots=None):
+    """exits.csv, the tables and checks.json under ``<out>/A3``, from the runs under ``roots`` (the stages'
+    results folders; by default ``out_root`` alone)."""
+    roots = ae.roots_of(roots if roots is not None else out_root)
     grids = ae.Grids(reference_dir)
-    rows = ae.run_rows(out_root, grids) + ae.item3_rows(item3_dir, reference_dir) + \
+    rows = ae.run_rows(roots, grids) + ae.item3_rows(item3_dir, reference_dir) + \
         ae.pb_rows(pb_folders['p4_2a'], 'p4_2a') + ae.pb_rows(pb_folders['p5_4a'], 'p5_4a')
     a3 = Path(out_root) / ITEM
     ae.write_exits(a3 / ae.EXITS_FILE, rows)
@@ -311,11 +321,11 @@ def assemble(out_root, reference_dir, item3_dir, pb_folders):
     tabs = tables(exits)
     (a3 / 'tables.md').write_text(tables_markdown(tabs), encoding='utf-8')
     (a3 / 'tables.json').write_text(json.dumps(tabs, indent=2))
-    s34 = a3 / CHECKS_DIR / 's3_s4.json'
-    checks = {'S1': s1(out_root), 'S2': s2(out_root, item3_dir),
-              'S3_S4': json.loads(s34.read_text()) if s34.exists() else {'passed': False, 'missing': str(s34)},
-              'S5': s5(out_root), 'S6': s6(exits, reference_dir, item3_dir, pb_folders),
-              'missing_runs': missing(out_root)}
+    s34 = next((p for p in (r / ITEM / CHECKS_DIR / 's3_s4.json' for r in roots) if p.exists()), None)
+    checks = {'S1': s1(roots), 'S2': s2(roots, item3_dir),
+              'S3_S4': json.loads(s34.read_text()) if s34 else {'passed': False, 'missing': 'checks/s3_s4.json'},
+              'S5': s5(roots), 'S6': s6(exits, reference_dir, item3_dir, pb_folders),
+              'missing_runs': missing(roots), 'roots': [str(r) for r in roots]}
     (a3 / CHECKS_DIR).mkdir(parents=True, exist_ok=True)
     (a3 / CHECKS_DIR / 'checks.json').write_text(json.dumps(checks, indent=2, default=str))
     return checks
@@ -338,16 +348,19 @@ def main(argv=None):
     a_.add_argument('--item3', required=True)
     a_.add_argument('--p4-2a', required=True)
     a_.add_argument('--p5-4a', required=True)
+    a_.add_argument('--roots', nargs='+', help="the stages' results folders (default: --out)")
     a = ap.parse_args(argv)
     if getattr(a, 'require_openmp', None):
         require_openmp(a.require_openmp)                     # before any run or record
     if a.cmd == 's3s4':
         out = s3_s4(a.out)
         print(json.dumps({k: v['passed'] for k, v in out.items()}))
+        if not all(v['passed'] for v in out.values()):      # Section 7: a check that fails stops the work
+            raise SystemExit(1)
     elif a.cmd == 'repeat':
         repeat(a.out, a.reference_dir)
     else:
-        checks = assemble(a.out, a.reference_dir, a.item3, {'p4_2a': a.p4_2a, 'p5_4a': a.p5_4a})
+        checks = assemble(a.out, a.reference_dir, a.item3, {'p4_2a': a.p4_2a, 'p5_4a': a.p5_4a}, a.roots)
         print(json.dumps({k: (v['passed'] if isinstance(v, dict) else len(v)) for k, v in checks.items()}))
 
 

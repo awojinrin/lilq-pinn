@@ -62,6 +62,8 @@ case "$LILQ_WAVE" in
     p5r)  export PKG="$RESULTS/package5_item3_cpu_rerun" ;;  # Package 5, item 3: the CPU network runs again, numpy first (17 November 2026)
     p5k)  export PKG="$RESULTS/package5_item3_openmp_kovasznay" ;;  # Package 5, item 3: the OpenMP library of Package 1's Component A baselines (17 November 2026)
     p5e)  export PKG="$RESULTS/package5_item3_c4_diagnostic" ;;  # Package 5, item 3: the C4 diagnostic, Buckley-Leverett LM (17 November 2026)
+    a3e)  export PKG="$RESULTS/package5_a3_estimate" ;;   # Package 5, Addendum 3: the estimate stage (Section 7, steps 1 and 2)
+    a3f)  export PKG="$RESULTS/package5_a3_full" ;;       # Package 5, Addendum 3: the remaining runs, after the estimate
     *)    export PKG="$RESULTS/wave$LILQ_WAVE" ;;
 esac
 export A="$PKG/A_calibration" B="$PKG/B_instrumentation" C="$PKG/C_oversampling"

@@ -112,7 +112,7 @@ def test_p5_is_a_stage_of_the_cluster_scripts():
     cluster = REPO / 'scripts' / 'cluster'
     assert 'p5)   export PKG="$RESULTS/package5"' in (cluster / 'env.sh').read_text()
     sb = (cluster / 'sbatch.sh').read_text()
-    assert '|p3|p4|p5|p5t|p5a|p5c|p5g|p5o|p5r|p5k|p5e)$' in sb
+    assert '|p3|p4|p5|p5t|p5a|p5c|p5g|p5o|p5r|p5k|p5e|a3e|a3f)$' in sb
     assert 'cpu-mem)' in sb and '--cpus-per-task=24 --mem=96G' in sb
     assert 'LILQ_WAVE" == p5' in (cluster / 'submit_lib.sh').read_text()
     assert _module('stage_report', cluster / 'package2' / 'stage_report.py').STAGES['p5'] == 'package5'
@@ -762,3 +762,141 @@ def test_the_c4_diagnostic_report_waits_for_both_jobs(tmp_path):
     assert [_job(l) for l in lines] == ['p5e_cpu', 'p5e_gpu', 'p5e_report']
     assert '--dependency' not in lines[0] and '--dependency' not in lines[1]
     assert '--dependency=afterany:101:102' in lines[2] and all('--account=000000000000' in l for l in lines)
+
+
+# ---------------------------------------------- Addendum 3, the estimate stage (stage a3e)
+
+A3E = P5 / 'submit_a3_estimate.sh'
+A3E_RUNS = [f'a3e_{b}_{j}' for b in ('burgers', 'bl', 'pb') for j in ('lm_cpu', 'nil_n_cpu', 'nil_n_gpu')]
+A3E_JOBS = ['a3e_preflight', 'a3e_checks'] + A3E_RUNS + ['a3e_report']
+
+
+def _a3e_job(line):
+    return re.search(r'(a3e_[A-Za-z0-9_]+)\.slurm', line).group(1)
+
+
+def test_a3e_jobs_their_classes_and_the_su_plan():
+    gen = _gen()
+    jobs = gen.a3_estimate_jobs()
+    assert sorted(p.stem for p in P5.glob('a3e_*.slurm')) == sorted(A3E_JOBS) == sorted(n[:-6] for n in jobs)
+    rate = {'cpu': 24, 'timed-cpu': 48, 'gpu-pair': 192}
+    su = 0.0
+    for name in A3E_JOBS:
+        t = _text(name)
+        cls = re.search(r'^# lilq-resources: ([a-z-]+) ', t, re.M).group(1)
+        assert cls == {'a3e_preflight': 'cpu', 'a3e_report': 'cpu', 'a3e_checks': 'timed-cpu'}.get(
+            name, 'gpu-pair' if name.endswith('_gpu') else 'timed-cpu'), name
+        wall = re.search(r'#SBATCH --time=(\d+:\d\d:\d\d)\n', t).group(1)
+        assert _hours(wall) <= 24, name                       # the medium partition's limit
+        assert '#SBATCH --job-name=lilq-a3e-' in t and 'source scripts/cluster/env.sh\nset -euo pipefail\n' in t
+        su += rate[cls] * _hours(wall)
+    assert su == pytest.approx(gen.a3_su_requested(jobs)) and round(su) == 5544
+    assert '5,544 SU requested' in A3E.read_text()
+
+
+def test_a3e_runs_seed_0_of_every_configuration_once():
+    from experiments import a3_networks as a3n
+    gen = _gen()
+    assert gen.A3_SIZES == a3n.SIZES and gen.A3_DEEP == '8x20'
+    seen = []
+    for bench in ('burgers', 'bl', 'pb'):
+        sizes = [str(P) for P in a3n.SIZES[bench]] + ['8x20']
+        for method in ('lm', 'nil_n'):
+            calls = [a for a, _ in _calls(f'a3e_{bench}_{method}_cpu', 'experiments/a3_networks.py')]
+            assert len(calls) == 1 and calls[0].startswith('run ')
+            assert _arg(calls[0], '--methods') == [method] and _arg(calls[0], '--seeds') == ['0']
+            assert _arg(calls[0], '--device') == ['cpu'] and _arg(calls[0], '--sizes') == []   # every size
+            seen += [(bench, z, method, 'cpu') for z in sizes]
+        runs = [(a, d) for a, d in _calls(f'a3e_{bench}_nil_n_gpu', 'experiments/a3_networks.py') if a.startswith('run ')]
+        assert [d for _, d in runs] == [0, 1]
+        for a, d in runs:
+            assert _arg(a, '--part') == [f'{d}/2'] and _arg(a, '--sizes') == sizes and _arg(a, '--seeds') == ['0']
+            seen += [(bench, z, 'nil_n', 'cuda') for z in a3n.part_of(sizes, f'{d}/2')]
+    want = {(b, z, m, dev) for b in a3n.SIZES for z in [str(P) for P in a3n.SIZES[b]] + ['8x20']
+            for m, dev in (('lm', 'cpu'), ('nil_n', 'cpu'), ('nil_n', 'cuda'))}
+    assert len(seen) == len(set(seen)) and set(seen) == want
+
+
+def test_a3e_every_job_checks_its_openmp_library_and_passes_it_on():
+    for name in ['a3e_checks'] + A3E_RUNS:
+        body = _body(name)
+        assert 'for m in a3_networks a3_lil a3_checks; do' in body, name
+        assert "require_openmp('module')" in body, name
+        for driver in ('experiments/a3_networks.py', 'experiments/a3_lil.py', 'experiments/a3_checks.py'):
+            for a, _ in _calls(name, driver):
+                if a.split()[0] in ('run', 'solo', 's3s4'):
+                    assert '--require-openmp module' in a, (name, a)
+
+
+def test_a3e_gpu_jobs_solo_gate_then_the_pair_with_the_solo_on_its_gpu():
+    from experiments import a3_networks as a3n
+    gen = _gen()
+    for bench in ('burgers', 'bl', 'pb'):
+        name = f'a3e_{bench}_nil_n_gpu'
+        body = _body(name)
+        calls = _calls(name, 'experiments/a3_networks.py')
+        assert [a.split()[0] for a, _ in calls] == ['solo', 'solo', 'solo', 'gate', 'run', 'run']
+        g = gen.a3_solo_gpu(bench)
+        solo, gate = calls[0], calls[3]
+        assert solo[1] == g and _arg(solo[0], '--size') == ['4900'] and '--gate' not in solo[0]
+        assert [(_arg(a, '--gate'), d) for a, d in calls[1:3]] == [(['0'], 0), (['1'], 1)]
+        assert _arg(gate[0], '--gpu') == [str(g)]
+        sizes = [str(P) for P in gen.A3_SIZES[bench]] + ['8x20']
+        assert '4900' in a3n.part_of(sizes, f'{g}/2')            # the solo's configuration runs on that GPU
+        assert body.index('gate --bench') < body.index('run --bench')
+        assert 'STOPPING BEFORE THE RUNS"; exit 1; }' in body
+        assert 'export OMP_NUM_THREADS=24 OPENBLAS_NUM_THREADS=24 MKL_NUM_THREADS=24' in body
+
+
+def test_a3e_checks_stop_the_stage_if_s3_or_s4_fails():
+    body = _body('a3e_checks')
+    s3s4 = body.index('a3_checks.py s3s4')
+    assert 'timeout 30m python experiments/a3_checks.py s3s4' in body
+    assert 'until_end python experiments/a3_checks.py' not in body
+    assert body.index('exit 1; }', s3s4) < body.index('a3_lil.py run')
+    lil = [a for a, _ in _calls('a3e_checks', 'experiments/a3_lil.py')]
+    assert lil and all('--tag cpu-lil' in a for a in lil)
+
+
+def test_a3e_report_wiring_and_the_stage_in_the_cluster_scripts():
+    body = _body('a3e_report')
+    order = [body.index(s) for s in ('a3_networks.py pairing', 'a3_errors.py --out', 'a3_estimate.py --out',
+                                     'stage_report.py --stage a3e')]
+    assert order == sorted(order)
+    cluster = REPO / 'scripts' / 'cluster'
+    env = (cluster / 'env.sh').read_text()
+    assert 'a3e)  export PKG="$RESULTS/package5_a3_estimate"' in env
+    assert 'a3f)  export PKG="$RESULTS/package5_a3_full"' in env
+    stages = _module('stage_report', cluster / 'package2' / 'stage_report.py').STAGES
+    assert stages['a3e'] == 'package5_a3_estimate' and stages['a3f'] == 'package5_a3_full'
+    lib = (cluster / 'submit_lib.sh').read_text()
+    assert 'LILQ_WAVE" == a3e' in lib and 'LILQ_WAVE" == a3f' in lib
+    pre = _body('a3e_preflight')
+    for f in _gen().A3_INPUTS:
+        assert f in pre, f
+    assert 'python -m pytest tests/' in pre
+
+
+@pytest.mark.skipif(os.name == 'nt', reason='runs the bash submission script')
+def test_a3e_dry_run_checks_its_twelve_jobs(tmp_path):
+    env, log = _fake_cluster(tmp_path, True)
+    out = subprocess.run(['bash', str(A3E)], env=env, capture_output=True, text=True)
+    assert out.returncode == 0 and 'DRY RUN OK' in out.stdout, out.stdout + out.stderr
+    assert 'results/package5_a3_estimate' in out.stdout and '5,544 SU requested' in out.stdout
+    lines = log.read_text().splitlines()
+    assert [_a3e_job(l) for l in lines] == A3E_JOBS
+    assert all('--test-only' in l and '--dependency' not in l for l in lines)
+
+
+@pytest.mark.skipif(os.name == 'nt', reason='runs the bash submission script')
+def test_a3e_submission_chains_preflight_checks_runs_report(tmp_path):
+    env, log = _fake_cluster(tmp_path, False)
+    out = subprocess.run(['bash', str(A3E)], env=env, capture_output=True, text=True)
+    assert out.returncode == 0, out.stdout + out.stderr
+    lines = log.read_text().splitlines()
+    assert [_a3e_job(l) for l in lines] == A3E_JOBS
+    assert '--dependency' not in lines[0]                                      # 101: the preflight
+    assert '--dependency=afterok:101' in lines[1]                              # 102: the checks
+    assert all('--dependency=afterok:102' in l for l in lines[2:11])           # 103..111: the runs
+    assert '--dependency=afterany:102:' + ':'.join(str(i) for i in range(103, 112)) in lines[11]
+    assert all('--account=000000000000' in l for l in lines)

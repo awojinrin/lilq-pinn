@@ -736,6 +736,177 @@ C4D_JOBS = {
 }
 
 
+# ---- Addendum 3 (the updated text of 19 November 2026): the estimate stage, a3e
+# Section 7, steps 1 and 2: checks S3 and S4 and the LiL runs of 3.1; then seed 0 of every network
+# configuration, Levenberg-Marquardt on the CPU and L-BFGS on both devices. Its own results folder
+# (results/package5_a3_estimate) under its own commit lock. The rest (a3f, results/package5_a3_full) is
+# generated after this stage, its walltimes from these runs' times; the assembly reads both folders.
+# Item 3's layout (the user's decision, 16 November 2026): one run at a time on a whole CPU node (48
+# threads); two at a time on a whole two-A100 node, one per GPU (24 threads each), after the solo check
+# and the pairing gate. The walltimes are the worst case: every run to the 3,600 s safeguard (Grace
+# charges the time used, not the walltime).
+A3N = 'experiments/a3_networks.py'
+A3L = 'experiments/a3_lil.py'
+A3C = 'experiments/a3_checks.py'
+A3X = 'experiments/a3_errors.py'
+A3S = 'experiments/a3_estimate.py'
+A3_BENCHES = ('burgers', 'bl', 'pb')
+A3_SIZES = {'burgers': (25, 100, 225, 400, 625, 2500, 4900), 'bl': (64, 256, 576, 1024, 2500, 4900),
+            'pb': (100, 225, 400, 625, 2500, 4900)}      # a3_networks.SIZES (a test checks it)
+A3_DEEP = '8x20'
+A3_INPUTS = [f'{REF2}/burgers_cole_hopf.npz', f'{REF2}/bl_fd_ref_viscous_nu0.1.npz',
+             'data/addendum3/halton_seed42.npz', 'data/package4/halton_seed0.npz']
+A3_SAFEGUARD_S = 3600
+A3_FIXED_S = 120                   # a run's start, pretraining, setup, its solution on the test grid, saving
+# MINPACK's QR cannot be stopped: a Levenberg-Marquardt run can pass the safeguard by one iteration. Laptop:
+# 74 s per Jacobian at P = 2,500, growing as the cube of the size (DECISIONS, batch 2); Grace's single core
+# taken as 1.5 times slower.
+A3_LM_OVERRUN_S = {2500: 170, 4900: 1250, A3_DEEP: 300}
+A3_START_S = 600                   # the provenance, the warm-up, and until_end's 5 min at the end
+A3_SOLO = {b: (4900, 'nil_n', 0) for b in A3_BENCHES}      # the solo check: the largest two-layer network
+A3_OPENMP_CHECK = OPENMP_CHECK.replace('for m in p5_3_networks p5_3_lil; do', 'for m in a3_networks a3_lil a3_checks; do')
+assert A3_OPENMP_CHECK != OPENMP_CHECK
+A3_NET = f'--out "$PKG" --reference-dir {REF2} {REQ}'
+
+
+def a3_sizes(bench):
+    return [str(P) for P in A3_SIZES[bench]] + [A3_DEEP]
+
+
+def a3_run_worst_s(method, size):
+    over = A3_LM_OVERRUN_S.get(size if size == A3_DEEP else int(size), 60) if method == 'lm' else 10
+    return A3_SAFEGUARD_S + A3_FIXED_S + over
+
+
+def a3_worst_s(method, sizes):
+    return sum(a3_run_worst_s(method, z) for z in sizes)
+
+
+def a3_gpu_parts(bench):
+    """The two processes' sizes: round robin over the bench's sizes (``a3_networks.part_of``)."""
+    return a3_sizes(bench)[0::2], a3_sizes(bench)[1::2]
+
+
+A3_PREFLIGHT_BODY = ('''python -c "import numpy, scipy, torch; print('numpy', numpy.__version__, 'scipy', scipy.__version__, 'torch', torch.__version__)"
+''' + A3_OPENMP_CHECK + '''# Every input the jobs read (fail now, not later), then the test suite
+''' + _inputs_check(A3_INPUTS) + '''python -m pytest tests/ -q $(printf -- '--ignore=%s ' $LILQ_COMPONENT_A_TESTS)
+echo "PREFLIGHT OK"
+''')
+
+A3_CHECKS_BODY = f'''LILQ_WALL_S=__WALL_S__   # the walltime, in seconds
+{UNTIL_END3}{A3_OPENMP_CHECK}python experiments/p4_checks.py provenance --out "$PKG" --name checks
+# Checks S3 (one run per problem) and S4 (every Poisson-Boltzmann size and the deep network's points).
+# Section 7: a check that fails stops the work, so this job stops and the network runs (afterok) never start
+timeout 30m python {A3C} s3s4 --out "$PKG" {REQ} \
+    || {{ echo "CHECK S3 OR S4 FAILED OR STOPPED: STOPPING (Section 7; the network runs will not start)"; exit 1; }}
+# The LiL runs of 3.1: trf at its defaults and LiL-N on the three problems, LiL-Q at Buckley-Leverett's
+# two new sizes (the other LiL-Q rows are reused)
+for bench in {' '.join(A3_BENCHES)}; do
+    until_end python {A3L} run --bench "$bench" --tag cpu-lil {A3_NET}
+done
+'''
+
+
+def a3_cpu_body(bench, method):
+    tag = f'cpu-{bench}-{method}'
+    return f'''LILQ_WALL_S=__WALL_S__   # the walltime, in seconds
+{UNTIL_END3}{A3_OPENMP_CHECK}python experiments/p4_checks.py provenance --out "$PKG" --name {tag}
+# Seed 0 of every configuration ({len(a3_sizes(bench))}: P = {', '.join(a3_sizes(bench))}), one run at a time
+until_end python {A3N} run --bench {bench} --methods {method} --seeds 0 --device cpu --tag {tag} {A3_NET}
+'''
+
+
+def a3_solo_gpu(bench):
+    """The GPU whose process runs the solo check's configuration in the pair: the solo runs there too."""
+    return a3_sizes(bench).index(str(A3_SOLO[bench][0])) % 2
+
+
+def a3_gpu_body(bench):
+    P, method, seed = A3_SOLO[bench]
+    g = a3_solo_gpu(bench)
+    procs = ''.join(f'''( export CUDA_VISIBLE_DEVICES={i}
+  until_end python {A3N} run --bench {bench} --methods nil_n --seeds 0 --sizes {' '.join(a3_sizes(bench))} --part {i}/2 --device cuda --tag gpu-{bench}-{i} {A3_NET} ) & pids+=($!)
+''' for i in (0, 1))
+    return f'''LILQ_WALL_S=__WALL_S__   # the walltime, in seconds
+{UNTIL_END3}gpus=$(nvidia-smi -L | grep -c '^GPU' || true)
+[[ "$gpus" == 2 ]] || {{ echo "THIS JOB NEEDS BOTH A100S OF THE NODE, SEES $gpus: STOPPING"; exit 1; }}
+{THREADS24}   # each process's share of the 48 cores (hardware.json records it)
+{A3_OPENMP_CHECK}python experiments/p4_checks.py provenance --out "$PKG" --name gpu-{bench}
+# The solo check: L-BFGS, P = {P}, seed {seed}, alone on GPU {g} (the one its paired run uses) for 60 s of
+# solver time
+( export CUDA_VISIBLE_DEVICES={g}
+  until_end python {A3N} solo --bench {bench} --size {P} --method {method} --seed {seed} --device cuda --tag gpu-{bench}-solo {A3_NET} )
+# The pairing gate: the same on both GPUs at once. The job stops here, before its runs, unless the one on
+# GPU {g} is within 5% of the solo (seconds per evaluation)
+pids=()
+( export CUDA_VISIBLE_DEVICES=0
+  until_end python {A3N} solo --bench {bench} --size {P} --method {method} --seed {seed} --gate 0 --device cuda --tag gpu-{bench}-gate0 {A3_NET} ) & pids+=($!)
+( export CUDA_VISIBLE_DEVICES=1
+  until_end python {A3N} solo --bench {bench} --size {P} --method {method} --seed {seed} --gate 1 --device cuda --tag gpu-{bench}-gate1 {A3_NET} ) & pids+=($!)
+for pid in "${{pids[@]}}"; do wait "$pid" || true; done
+timeout 5m python {A3N} gate --bench {bench} --size {P} --method {method} --seed {seed} --gpu {g} --device cuda --out "$PKG" \\
+    || {{ echo "THE PAIRING GATE DID NOT PASS (see above): STOPPING BEFORE THE RUNS"; exit 1; }}
+# The pair: process i on GPU i, every other size from the i-th
+pids=()
+{procs}''' + WAIT_ALL.format(what=f'THE {bench.upper()} PAIR')
+
+
+A3_REPORT_BODY = f'''# Each step under its own time limit, so that a stall cannot cost the tarball
+timeout 5m python {A3N} pairing --out "$PKG" || echo "PAIRING FAILED OR STOPPED (exit $?)"
+timeout 10m python {A3X} --out "$PKG" --reference-dir {REF2} || echo "EXITS FAILED OR STOPPED (exit $?)"
+timeout 5m python {A3S} --out "$PKG" || echo "ESTIMATE FAILED OR STOPPED (exit $?)"
+timeout 15m python scripts/cluster/package2/stage_report.py --stage a3e --results "$RESULTS" \\
+    || echo "REPORT FAILED OR STOPPED (exit $?)"
+'''
+A3_CHECKS_S = 3600                 # S3, S4, the LiL runs (laptop: about 20 min)
+A3_SOLO_S = 600                    # the solo check and the pairing gate: the warm-up, pretraining, 60 s each
+
+
+def a3_estimate_jobs():
+    jobs = {'a3e_preflight.slurm': ('preflight', 'cpu', '00:45:00', '''# Package 5, Addendum 3, the estimate stage: the preflight. The first job of stage a3e: env.sh locks
+# results/package5_a3_estimate to this commit here. The OpenMP library each driver loads, every input the
+# jobs read, the test suite. Every other job of the stage waits for it.
+# Submit: through scripts/cluster/package5/submit_a3_estimate.sh
+''', A3_PREFLIGHT_BODY),
+            'a3e_checks.slurm': ('checks', 'timed-cpu', walltime(A3_CHECKS_S), '''# Package 5, Addendum 3, the estimate stage, on one whole CPU node (48 threads): checks S3 and S4, then the
+# LiL runs of 3.1 (Section 7, step 1).
+# Submit: through scripts/cluster/package5/submit_a3_estimate.sh
+''', A3_CHECKS_BODY)}
+    for bench in A3_BENCHES:
+        for method, label in (('lm', 'Levenberg-Marquardt'), ('nil_n', 'L-BFGS')):
+            e = A3_START_S + a3_worst_s(method, a3_sizes(bench))
+            jobs[f'a3e_{bench}_{method}_cpu.slurm'] = (f'{bench}-{method}-cpu', 'timed-cpu', walltime(e), f'''# Package 5, Addendum 3, the estimate stage (Section 7, step 2), on one whole CPU node (48 threads):
+# {label}, {bench}, seed 0 of the {len(a3_sizes(bench))} configurations, one at a time. Walltime: the worst case, every run to
+# the 3,600 s safeguard ({e / 3600:.2f} h), x {MARGIN}.
+# Submit: through scripts/cluster/package5/submit_a3_estimate.sh
+''', a3_cpu_body(bench, method))
+        e = A3_SOLO_S + A3_START_S + max(a3_worst_s('nil_n', part) for part in a3_gpu_parts(bench))
+        jobs[f'a3e_{bench}_nil_n_gpu.slurm'] = (f'{bench}-nil_n-gpu', 'gpu-pair', walltime(e), f'''# Package 5, Addendum 3, the estimate stage (Section 7, step 2), on one whole two-A100 node (gpu-pair: both
+# A100s, 48 cores, 192 SU/h): L-BFGS, {bench}, seed 0 of the {len(a3_sizes(bench))} configurations, two processes side by side, one
+# per GPU, 24 threads each, after the solo check and the pairing gate. Walltime: the worst case, every run
+# to the 3,600 s safeguard ({e / 3600:.2f} h), x {MARGIN}.
+# Submit: through scripts/cluster/package5/submit_a3_estimate.sh
+''', a3_gpu_body(bench))
+    jobs['a3e_report.slurm'] = ('report', 'cpu', '00:45:00', '''# Package 5, Addendum 3, the estimate stage: after the jobs (afterany). The pairing check, exits.csv (the errors
+# from the saved solutions), the SU estimate of the whole addendum (Section 7, step 3), then sacct,
+# su_per_job.csv and results/package5_a3_estimate.tar.gz.
+# Submit: through scripts/cluster/package5/submit_a3_estimate.sh
+''', A3_REPORT_BODY)
+    return jobs
+
+
+A3_RATES = {'timed-cpu': 48, 'gpu-pair': 192, 'cpu': 24}   # SU per hour (sbatch.sh)
+
+
+def a3_su_requested(jobs):
+    """The SUs the walltimes request: hours x the class's rate."""
+    total = 0.0
+    for _, cls, wall, _, _ in jobs.values():
+        h, m, _ = map(int, wall.split(':'))
+        total += (h + m / 60) * A3_RATES[cls]
+    return total
+
+
 def main():
     for name in JOBS:
         (HERE / name).write_bytes(render(name).encode())
@@ -753,8 +924,11 @@ def main():
         (HERE / name).write_bytes(render(name, OPENMP_KOVASZNAY_JOBS, 'p5k').encode())
     for name in C4D_JOBS:
         (HERE / name).write_bytes(render(name, C4D_JOBS, 'p5e').encode())
-    print(f'{len(JOBS) + len(RETIME_JOBS) + len(A2_JOBS) + sum(len(j) for j, _ in item3) + len(OPENMP_JOBS) + len(OPENMP_KOVASZNAY_JOBS) + len(C4D_JOBS)} '
-          f'job scripts written in {HERE}')
+    a3e = a3_estimate_jobs()
+    for name in a3e:
+        (HERE / name).write_bytes(render(name, a3e, 'a3e').encode())
+    print(f'{len(JOBS) + len(RETIME_JOBS) + len(A2_JOBS) + sum(len(j) for j, _ in item3) + len(OPENMP_JOBS) + len(OPENMP_KOVASZNAY_JOBS) + len(C4D_JOBS) + len(a3e)} '
+          f'job scripts written in {HERE}; Addendum 3, the estimate stage: {a3_su_requested(a3e):,.0f} SU requested')
 
 
 if __name__ == '__main__':

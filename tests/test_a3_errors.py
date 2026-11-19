@@ -46,9 +46,9 @@ def test_every_run_gets_a_row_with_section_8s_columns_and_its_error_from_the_sav
     rows = ae.read_exits(out / 'A3' / 'exits.csv')
     assert tuple(rows[0]) == ae.COLUMNS and len(rows) == 2
     for r in rows:
-        u, bench = a3_grid.load_solution(out / r['source'])
+        u, bench = a3_grid.load_solution(out.parent / r['source'])
         assert float(r['error']) == a3_grid.Grid(bench, ref).error(u)
-        rec = json.loads((out / r['source'] / 'run.json').read_text())
+        rec = json.loads((out.parent / r['source'] / 'run.json').read_text())
         assert r['exit'] == rec['exit'] and float(r['time_s']) == rec['time_s'] and r['commit'] == rec['commit']
     net, lil = rows
     assert (net['problem'], net['size'], net['seed'], net['exit']) == ('burgers', '25', '0', 'budget')

@@ -113,6 +113,41 @@ def test_s3_s4_writes_its_file(tmp_path, monkeypatch):
     assert json.loads((tmp_path / 'A3' / 'checks' / 's3_s4.json').read_text()) == out
 
 
+@pytest.mark.parametrize('s4_passes', [True, False])
+def test_the_s3s4_command_exits_1_if_a_check_fails(tmp_path, monkeypatch, s4_passes):
+    monkeypatch.setattr(a3n, 's3_check', lambda b, P, s: {'passed': True})
+    monkeypatch.setattr(a3n, 's4_check', lambda P, deep=False: {'passed': s4_passes})
+    if s4_passes:
+        ac.main(['s3s4', '--out', str(tmp_path)])
+    else:
+        with pytest.raises(SystemExit) as e:
+            ac.main(['s3s4', '--out', str(tmp_path)])
+        assert e.value.code == 1
+
+
+def test_the_checks_read_both_stages_and_a_run_in_both_raises(tmp_path):
+    e, f = tmp_path / 'package5_a3_estimate', tmp_path / 'package5_a3_full'
+    named = {'lm': {'test': 'xtol', 'lm_status': 3}, 'nil_q': {'test': 'stalled'},
+             'trf': {'test': 'ftol', 'solver_record': {'status': 2}}}
+    for root, methods in ((e, ('lm', 'nil_n')), (f, ('nil_n_adam', 'nil_q'))):   # seed 0 in the estimate stage
+        for m in methods:
+            _record(root, a3n.run_dir_of('', 'burgers', 25, m, 0, 'cpu').as_posix(), method_key=m, **named.get(m, {}))
+    for m in a3n.METHODS:
+        _record(f / 'repeat', a3n.run_dir_of('', 'burgers', 25, m, 0, 'cpu').as_posix(), method_key=m,
+                **named.get(m, {}))
+    for m in ('trf', 'lbfgs'):
+        for root in (e, e / 'repeat'):
+            _record(root, a3l.run_dir_of('', 'burgers', 36, m).as_posix(), method_key=m, **named.get(m, {}))
+    out = ac.s5([e, f])
+    assert all(out['pairs'][f'networks {m}']['passed'] for m in a3n.METHODS), out
+    assert all(out['pairs'][f'lil {m}']['passed'] for m in ('trf', 'lbfgs'))
+    assert len(ac.missing([e, f])) == 810 - 6 and ac.s1([e, f])['passed']
+    assert {r['run'].split('/')[0] for r in ac.s2([e, f], tmp_path / 'item3')['rows']} == {e.name, f.name}
+    _record(f, a3n.run_dir_of('', 'burgers', 25, 'lm', 0, 'cpu').as_posix(), method_key='lm')
+    with pytest.raises(ValueError, match='under two roots'):
+        ac.s1([e, f])
+
+
 def test_s5_pairs_each_method_with_its_repeat(tmp_path):
     for root in (tmp_path, tmp_path / 'repeat'):
         for m in a3n.METHODS:

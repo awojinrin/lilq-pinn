@@ -54,6 +54,12 @@ confirm_balance() {   # confirm_balance <the advisor's SU estimate for this wave
     elif [[ "$LILQ_WAVE" == p5e ]]; then   # Package 5, item 3: the C4 diagnostic, Buckley-Leverett LM (17 November 2026)
         what="Package 5, item 3, the C4 diagnostic"
         echo "Package 5, item 3, the C4 diagnostic (results/package5_item3_c4_diagnostic), code at $(code_commit)."
+    elif [[ "$LILQ_WAVE" == a3e ]]; then   # Package 5, Addendum 3: the estimate stage (19 November 2026)
+        what="Package 5, Addendum 3, the estimate stage"
+        echo "Package 5, Addendum 3, the estimate stage (results/package5_a3_estimate), code at $(code_commit)."
+    elif [[ "$LILQ_WAVE" == a3f ]]; then   # Package 5, Addendum 3: the remaining runs, after the estimate
+        what="Package 5, Addendum 3, the remaining runs"
+        echo "Package 5, Addendum 3, the remaining runs (results/package5_a3_full), code at $(code_commit)."
     elif [[ "$LILQ_WAVE" == p5g ]]; then   # Package 5, item 3, the A100 set: results/package5_item3_gpu
         what="Package 5, item 3, the A100 set"
         echo "Package 5, item 3, the A100 set (results/package5_item3_gpu), code at $(code_commit)."

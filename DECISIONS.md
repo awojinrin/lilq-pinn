@@ -17,6 +17,57 @@ v3-dev three-way comparison run.
 
 ---
 
+## 2026-11-19 -- Package 5, Addendum 3, batch 5d: the Grace jobs, the estimate, two stages
+
+**Two stages, two results folders.** `a3e` (`results/package5_a3_estimate`) is Section 7's steps 1 and 2:
+checks S3 and S4, the LiL runs of 3.1, then seed 0 of every network configuration (Levenberg-Marquardt on the CPU,
+L-BFGS on the CPU and the A100). `a3f` (`results/package5_a3_full`) is the remaining runs (step 4) and S5's repeats.
+Its jobs are generated after `a3e`, with walltimes from the measured seed-0 times. Each stage has its own commit
+lock, as every earlier stage. The final assembly reads both folders: `a3_checks.py assemble --roots`.
+- `exits.csv`'s `source` names the stage folder: `<folder>/A3/networks/...`.
+- A run found under both roots raises an error: no stage repeats another's run.
+
+**Layout:** item 3's (the user's decision, 16 November).
+- A CPU run gets one whole node, one run at a time, 48 threads.
+- An A100 run shares one whole two-A100 node: two processes, 24 threads each.
+- The A100 runs start only after the solo check and the pairing gate (5%, seconds per evaluation).
+- The solo runs on the GPU whose process holds the largest network (P = 4,900).
+
+**S3 and S4 stop the stage.** Section 7 lists S3/S4 and the LiL runs before the seed-0 runs and says to stop if a
+check fails.
+- `a3_checks.py s3s4` exits 1 unless both pass. The checks job then stops.
+- The nine run jobs wait for the checks job (`afterok`), so a failed check spends no network SU.
+- Cost: about one hour more before the run jobs start; no extra SU.
+
+**Walltimes are the worst case.** Every run is assumed to reach the 3,600 s safeguard. On top of that:
+- 120 s per run fixed: start, pretraining, setup, the test-grid solution, saving;
+- for Levenberg-Marquardt, one more Jacobian, since MINPACK's QR cannot be stopped mid-iteration: 170 s at
+  P = 2,500, 1,250 s at P = 4,900, 300 s for 8x20;
+- 600 s per job: provenance, warm-up, and `until_end`'s last 5 min;
+- times 1.1.
+
+That comes to 12 jobs and 5,544 SU requested. Grace charges the time used, not the walltime.
+
+**The estimate (`experiments/a3_estimate.py`, step 3).** Its rules are stated, not fitted:
+- A run costs its `time_s` plus 60 s.
+- Every seed costs what seed 0 cost.
+- Adam then L-BFGS costs L-BFGS's cost plus 10,000 evaluations at L-BFGS's measured seconds per evaluation, capped
+  at the safeguard.
+- NiL-Q costs what L-BFGS costs. This is an assumption: it matched on the laptop.
+- A CPU run is billed at 48 SU per hour, an A100 run at 96 (half a 192 SU/h node).
+- A configuration with no seed-0 run is costed at the safeguard.
+
+It reports the total, the part already spent, the 12,000 SU cap and Section 7's 25% line. The LiL runs and the
+checks are the estimate stage's own measured SUs (sacct).
+
+**Laptop probe (CPU, 120 s safeguard):** L-BFGS had not ended by a test at P = 2,500 or 4,900.
+- Seconds per evaluation: Burgers 0.028 and 0.095; Buckley-Leverett 0.050 at 2,500.
+- So the large configurations are expected to reach the 3,600 s safeguard. The whole addendum is then likely
+  above 12,000 SU: step 3's "send it and wait" applies.
+- This is a projection. The estimate stage measures it.
+
+---
+
 ## 2026-11-19 -- Package 5, Addendum 3, batch 5a/5b: the exit state, the errors afterwards, `exits.csv`
 
 **Saving (Sections 4 and 8).** Every run writes, after its clock stops, its exit parameters (networks:

@@ -73,13 +73,33 @@ def _job(rec):
     return f"{job} ({rec['tag']})" if job and rec.get('tag') else job
 
 
-def run_rows(out_root, grids):
-    """A row per ``run.json`` of this addendum; the error from its ``solution.npz``."""
+def roots_of(out_roots):
+    """One results root (the addendum's stages each have one) or several, as a list of paths."""
+    return [Path(out_roots)] if isinstance(out_roots, (str, Path)) else [Path(r) for r in out_roots]
+
+
+def run_folders(out_roots, kind):
+    """``(name, folder)`` of every ``run.json`` under ``<root>/A3/<kind>`` of each root. ``name`` is
+    ``<root's folder name>/<path under the root>``: the stage a run came from. A run present under two
+    roots raises (a stage must not repeat another's run)."""
+    out, seen = [], {}
+    for root in roots_of(out_roots):
+        for rj in sorted((root / ITEM / kind).glob('*/*/run.json')):
+            rel = rj.parent.relative_to(root).as_posix()
+            if rel in seen:
+                raise ValueError(f'{rel} is under two roots: {seen[rel]} and {root}')
+            seen[rel] = root
+            out.append((f'{root.name}/{rel}', rj.parent))
+    return out
+
+
+def run_rows(out_roots, grids):
+    """A row per ``run.json`` of this addendum (one root, or the stages' roots); the error from its
+    ``solution.npz``. ``source``: the run's folder as ``<root's folder name>/A3/...``."""
     rows = []
     for kind in ('networks', 'lil'):
-        for rj in sorted((Path(out_root) / ITEM / kind).glob('*/*/run.json')):
-            rec = json.loads(rj.read_text())
-            d = rj.parent
+        for name, d in run_folders(out_roots, kind):
+            rec = json.loads((d / 'run.json').read_text())
             note = ''
             if (d / a3_grid.SOLUTION_FILE).exists():
                 u, bench = a3_grid.load_solution(d)
@@ -94,7 +114,7 @@ def run_rows(out_root, grids):
                 'seed': rec['seed'], 'device': rec['device'], 'exit': rec['exit'], 'test': rec['test'],
                 'iterations': rec['iterations'], 'evaluations': rec['evaluations'], 'time_s': rec['time_s'],
                 'solver_s': rec['solver_s'], 'exit_loss': rec['exit_loss'], 'error': error, 'job': _job(rec),
-                'commit': rec.get('commit'), 'source': d.relative_to(out_root).as_posix(), 'note': note})
+                'commit': rec.get('commit'), 'source': name, 'note': note})
     return rows
 
 
