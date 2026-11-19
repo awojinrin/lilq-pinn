@@ -38,6 +38,8 @@ check fails.
 - `a3_checks.py s3s4` exits 1 unless both pass. The checks job then stops.
 - The nine run jobs wait for the checks job (`afterok`), so a failed check spends no network SU.
 - Cost: about one hour more before the run jobs start; no extra SU.
+- The user confirmed this reading on 19 November 2026. The alternative was to start the run jobs beside the
+  checks: about an hour sooner, but up to about 2,000 SU spent if a check fails.
 
 **Walltimes are the worst case.** Every run is assumed to reach the 3,600 s safeguard. On top of that:
 - 120 s per run fixed: start, pretraining, setup, the test-grid solution, saving;
