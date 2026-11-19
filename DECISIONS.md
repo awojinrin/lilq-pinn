@@ -66,9 +66,12 @@ the cube of the size: MINPACK's own single-threaded QR. At P = 4,900 and on the 
 run gets only a few iterations in 3,600 s, so those runs will very likely end at the safeguard. This goes into the
 seed-0 estimate.
 
-**OPEN, the user's decision: `max_nfev`.** 2.4 says "All other arguments stay at their defaults", and SciPy's
+**`max_nfev`: the default, and the question goes to the advisor** (the user's decision, 19 November 2026). 2.4 says "All other arguments stay at their defaults", and SciPy's
 default caps the evaluations at 100 times the number of parameters. 2.1 removes the caps for L-BFGS ("The only
 safeguard is the clock"). Two of the three small runs ended at that cap, not at a tolerance.
+The default is kept, as 2.4 says. The exits are labelled `limit` with SciPy's message, and the question goes into the
+single message to the advisor before Grace. If he wants the cap lifted, the change is one argument
+(`max_nfev`), made before any run.
 
 ---
 
