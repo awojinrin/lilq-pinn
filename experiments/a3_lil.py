@@ -81,7 +81,9 @@ def run_dir_of(out_root, bench, P, method):
 def _record(prob, method, **fields):
     return {'benchmark': prob.bench, 'P': prob.P, 'p': prob.p, 'size': str(prob.P), 'method': LABELS[method],
             'method_key': method, 'solver': SOLVERS[method], 'device': 'cpu', 'n_params': prob.P,
-            'n_points': int(prob.residual(prob.beta0).size), 'seed': None, 'trial_space': prob.space,
+            'n_points': int(prob.residual(prob.beta0).size),
+            'seed': p53.PB_SEED if prob.bench == 'pb' else None,     # Poisson-Boltzmann: the point set's seed
+            'trial_space': prob.space,
             'boundary_weight': prob.weight, 'initial_coefficients': prob.guess, **fields}
 
 

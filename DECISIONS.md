@@ -17,6 +17,35 @@ v3-dev three-way comparison run.
 
 ---
 
+## 2026-11-19 -- Package 5, Addendum 3, batch 5a/5b: the exit state, the errors afterwards, `exits.csv`
+
+**Saving (Sections 4 and 8).** Every run writes, after its clock stops, its exit parameters (networks:
+`network.pt` by `lilq.saved_models.save_network`; LiL: `beta.npy`) and its solution on the problem's test grid
+(`solution.npz`). `run.json` is written last; a resubmitted job skips a run this commit finished
+(`p5_3_networks.finished`, as item 3). The grids (`experiments/a3_grid.py`) are item 3's and item 2's:
+Burgers' Cole-Hopf 201 x 201, Buckley-Leverett's finite-difference reference (viscous), and Poisson-Boltzmann's
+70 x 420 fine quadrature, weighted. The error is the relative L2 error of items 2 and 3; tests show the grid route
+gives item 3's error for LiL solutions and item 3's network error (`eps_ref_function`) for networks, both to
+1e-12 relative (summation order only). The values come from one place per problem: `Problem.values`
+(`p5_3_lil`), `p3_2_bl_certified.values_fn` (which `error_fn` now uses) and `Norms.values`.
+
+**`exits.csv`** (`experiments/a3_errors.py`): Section 8's columns plus `source` and `note`.
+- Rows for this addendum's runs take their error from `solution.npz`.
+- **The reused LiL-Q rows are the published rows** (S6: "the LiL-Q rows equal those of items 2 and 3"): item 3's
+  record (`final_error`, `time_s`, `setup_s`), and Package 4 2a's and 5 4a's terminal tables (`eL2`,
+  `median_time_s`, `norm_N_returned`^2).
+- **Packages 4 and 5 (4a) never timed the system's construction** on Poisson-Boltzmann, only the solves to the
+  rule. Their "time with setup" is empty and the solver time is the published median. To be stated in the report.
+  (Item 3's rows have both.)
+- **S6's recomputation.** Recomputing the reused errors on the laptop from the saved returned iterates gives the
+  published values to within 2e-5 relative, not bit for bit: evaluation round-off on another machine, with
+  coefficient norms up to about 1e10 at large p and errors down to 6e-14. S6 therefore compares the recomputed
+  error with a cutoff set by the decision the number feeds: the tables print three significant figures, so
+  5e-4 relative (half a unit of the third figure). This cutoff is not tuned to the observed 2e-5: it is 25 times
+  larger, and it follows from the table's precision alone.
+
+---
+
 ## 2026-11-19 -- Package 5, Addendum 3, updated (19 November): NiL-Q ends by Algorithm 1's rule; Poisson-Boltzmann's LiL-Q reused
 
 **The update** (`Post-JCP/advisor/package5/Package5_Addendum_3_standard_stopping_tests_updated.md`; a line-by-line
