@@ -26,7 +26,7 @@ from dataclasses import dataclass
 from typing import Optional, Tuple
 
 from lilq.basis import create_basis_2d
-from lilq.nn import MLP, calculate_hidden_dim
+from lilq.nn import MLP, calculate_hidden_dim, network_shape
 from lilq.collocation import generate_collocation_points_2d, collocation_to_torch
 from lilq.pretraining import pretrain_nn, pretrain_lil
 from lilq.solvers import solve_nil_n, solve_nil_q, solve_lil_n, solve_lil_q, line_search_cap
@@ -98,6 +98,10 @@ class BLOptConfig:
     # How an L-BFGS run may stop short (lilq.solvers.STALL_RULES): 'pytorch'
     # for the published tables, 'f1' for the four-method stall control.
     stall_rule: str = 'pytorch'
+    # The network: hidden layers, and the width (None: matched to the basis size,
+    # lilq.nn.calculate_hidden_dim). Defaults are the published networks.
+    nn_hidden_layers: int = 2
+    nn_hidden_dim: Optional[int] = None
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -785,8 +789,7 @@ def run_nil_n(config: BLConfig, opt: BLOptConfig,
     set_seed(nn_init_seed(config))
     physics = BLPhysics(config)
 
-    n_hidden = 2
-    hidden_dim = calculate_hidden_dim(n_hidden, config.N_x, config.N_t)
+    n_hidden, hidden_dim = network_shape(opt, config.N_x, config.N_t)
     model = MLP(hidden_dim=hidden_dim, num_layers=n_hidden).to(device)
 
     pretrain_loss = pretrain_nn(
@@ -837,8 +840,7 @@ def run_nil_q(config: BLConfig, opt: BLOptConfig,
     set_seed(nn_init_seed(config))
     physics = BLPhysics(config)
 
-    n_hidden = 2
-    hidden_dim = calculate_hidden_dim(n_hidden, config.N_x, config.N_t)
+    n_hidden, hidden_dim = network_shape(opt, config.N_x, config.N_t)
     model = MLP(hidden_dim=hidden_dim, num_layers=n_hidden).to(device)
 
     pretrain_loss = pretrain_nn(

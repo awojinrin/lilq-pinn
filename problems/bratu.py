@@ -21,7 +21,7 @@ from dataclasses import dataclass
 from typing import Tuple, Dict, Optional, Callable
 
 from lilq.basis import create_basis_2d
-from lilq.nn import MLP, calculate_hidden_dim
+from lilq.nn import MLP, calculate_hidden_dim, network_shape
 from lilq.metrics import MetricsTracker, QuasilinearMetrics
 from lilq.collocation import generate_collocation_points_2d, collocation_to_torch, write_collocation_rows
 from lilq.pretraining import pretrain_nn, pretrain_lil
@@ -78,6 +78,10 @@ class BratuOptConfig:
     # Pretraining fit grid, points per direction: one 50 x 50 grid for every
     # problem and size, NN and LiL fits alike (the GitHub reference; DECISIONS.md).
     pretrain_grid: int = 50
+    # The network: hidden layers, and the width (None: matched to the basis size,
+    # lilq.nn.calculate_hidden_dim). Defaults are the published networks.
+    nn_hidden_layers: int = 2
+    nn_hidden_dim: Optional[int] = None
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -345,8 +349,7 @@ def run_nil_n(config: BratuConfig, opt: BratuOptConfig,
     set_seed(nn_init_seed(config))
     physics = BratuPhysics(config)
 
-    n_hidden = 2
-    hidden_dim = calculate_hidden_dim(n_hidden, config.N_x, config.N_y)
+    n_hidden, hidden_dim = network_shape(opt, config.N_x, config.N_y)
     model = MLP(hidden_dim=hidden_dim, num_layers=n_hidden).to(device)
 
     # Pretrain
@@ -401,8 +404,7 @@ def run_nil_q(config: BratuConfig, opt: BratuOptConfig,
     set_seed(nn_init_seed(config))
     physics = BratuPhysics(config)
 
-    n_hidden = 2
-    hidden_dim = calculate_hidden_dim(n_hidden, config.N_x, config.N_y)
+    n_hidden, hidden_dim = network_shape(opt, config.N_x, config.N_y)
     model = MLP(hidden_dim=hidden_dim, num_layers=n_hidden).to(device)
 
     pretrain_loss = pretrain_nn(

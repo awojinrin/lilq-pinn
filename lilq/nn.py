@@ -12,6 +12,17 @@ import torch
 import torch.nn as nn
 
 
+def network_shape(opt, N_x: int, N_y: int):
+    """``(hidden layers, width)`` of a problem's network from its optimizer
+    config: ``opt.nn_hidden_layers`` (default 2, the published networks) and
+    ``opt.nn_hidden_dim``, or when that is None the width that matches
+    ``N_x * N_y`` parameters (:func:`calculate_hidden_dim`). Package 5,
+    Addendum 3 sets both for its deep network (8 x 20)."""
+    n_hidden = getattr(opt, 'nn_hidden_layers', 2)
+    width = getattr(opt, 'nn_hidden_dim', None)
+    return n_hidden, (width if width is not None else calculate_hidden_dim(n_hidden, N_x, N_y))
+
+
 def calculate_hidden_dim(n_hidden_layers: int, N_x: int, N_y: int) -> int:
     """Calculate NN hidden layer width to match basis coefficient DOF count.
 
