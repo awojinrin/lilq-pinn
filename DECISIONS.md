@@ -17,6 +17,66 @@ v3-dev three-way comparison run.
 
 ---
 
+## 2026-11-18 -- Package 5, Addendum 3, batch 1: the library-stopped network solvers (`lilq.library_stopping`, `experiments/a3_networks.py`)
+
+**What the addendum asks** (Post-JCP/advisor/package5/Package5_Addendum_3_standard_stopping_tests.md, Sections 2 and 4):
+each method ends by its library's own test, at default tolerances. The safeguard is 3,600 s from the starting data,
+and a non-finite loss is a failure. No error is computed during a run.
+
+**Decisions in this batch:**
+- **Depth and width are config fields** (54fce13; the user's choice "Config fields"). `nn_hidden_layers` (default 2)
+  and `nn_hidden_dim` (default `None`, meaning the published width rule) were added to the Burgers, BL and Bratu
+  `OptConfig`s and read by `lilq.nn.network_shape`. The defaults build the published networks; the deep network of
+  3.2 is `nn_hidden_layers=8, nn_hidden_dim=20` (3,021 parameters) at the points of P = 3,025. A config saved
+  before the fields existed falls back to the defaults.
+- **One loss for every solver** (b8fc01d): `lilq.solvers.weighted_loss` is the weighted loss of NiL-N's evaluate
+  and of NiL-Q's full and linearized losses. Loss histories were bit-identical before and after on Burgers and BL
+  NiL-N and NiL-Q.
+- **One `step` call, the library's settings** (2.1): `ls.LBFGS_SETTINGS`. A test checks that the run equals
+  `torch.optim.LBFGS` used directly, parameters and function-evaluation count included.
+- **The line search is effectively uncapped. This differs from item 3 and it is the addendum's setting.**
+  PyTorch 2.10 caps each strong-Wolfe search at `max_eval - current_evals` evaluations. Item 3's `max_eval=15`
+  per one-iteration call gave 14; the addendum's `max_eval=10**9` gives no practical cap. A test shows the two
+  forms take the same path (bit for bit) on a problem whose searches never needed 14 evaluations.
+- **The exit's gradient is read with one more evaluation, off the clock.** PyTorch keeps no gradient of the
+  point it stops at. `exit_state` evaluates the loss and gradient at the returned parameters after the clock
+  stops, and names the test `gradient` if max|g| <= 1e-7, otherwise `change` (the addendum's two names; the
+  "not a descent direction", step-size and loss-change tests are all `change`).
+- **Budget and failure exits end at the smallest loss evaluated** (Section 4; the closure checks the clock before
+  each evaluation). A non-finite loss stops the run at once: PyTorch's strong-Wolfe search cannot recover from
+  one, since every comparison with NaN is false. For NiL-Q the budget exit is the outer iterate with the smallest
+  nonlinear loss: the closure sees linearized losses, which do not compare across linearizations.
+- **The clock** runs from the runner's start (the starting data): setup, pretraining, Adam and the solver.
+  The record has `time_s` (all of it) and its parts: `setup_s`, `pretrain_s`, `solver_s`.
+- **NiL-Q's inner cap is Package 1's, as its runner passes it** (2.3), i.e. `MAX_LBFGS_PER_QUASI[N]` from the
+  paper setups (e.g. Burgers 250 at P = 100, 375 at P = 225; BL 100 at P = 64, 200 at P = 256), not the
+  dataclass default of 100. A test checks it equals what Package 1's runner hands its solver.
+- **The runner replaces only the solver** (`experiments/a3_networks.py`, as item 3's `p5_3_networks`). Each
+  problem's own `run_nil_n` / `run_nil_q` builds the network, pretrains it, draws the points and sets the weights.
+  Tests check that the replacement starts from Package 1's exact parameters and loss, with the same point count.
+
+**NiL-Q, one optimizer per run (A) or one per linearization (B)** (the user's decision, 18 November: build A, B
+available as `fresh=True`, the question goes to the advisor). The addendum says "one L-BFGS call as in 2.1 for each
+linearized problem" but not whether the optimizer object, and so its curvature pairs, carries over. Package 1 and
+item 3 kept one. On a small test problem A stopped early: the first pair after a relinearization mixes two
+different objectives, the inner call made one iteration without progress, and the outer change test fired (loss
+4.7e-4 against 2.3e-11 for B). On the real problems, one seed each, laptop CPU, safeguard 300 s, this did NOT
+happen. Every run ended by the outer change test:
+
+| problem | P | A: outer, loss at exit, solver s | B: outer, loss at exit, solver s | NiL-N L-BFGS: loss, solver s |
+|---|---|---|---|---|
+| Burgers | 100 | 31, 1.54e-4, 21.6 | 12, 1.63e-4, 7.9 | 1.28e-4, 11.3 |
+| Burgers | 225 | 13, 4.4e-5, 16.3 | 8, 1.2e-4, 9.9 | 3.4e-5, 20.6 |
+| BL | 64 | 29, 1.03e-3, 8.7 | 42, 1.41e-3, 10.2 | 5.9e-3, 3.2 |
+| BL | 256 | 43, 2.8e-4, 39.8 | 16, 5.8e-4, 13.1 | 5.0e-4, 20.5 |
+
+A ended at a lower loss in all four and took longer in three. The losses are the training losses, not errors.
+The question to the advisor stands, with this table as the evidence.
+
+**How to revisit:** `fresh=True` in `a3_networks.solve`; `ls.LBFGS_SETTINGS` holds the settings.
+
+---
+
 ## 2026-11-18 -- Package 5, item 3: the assembly (`experiments/p5_assemble.py --item3-*`) and the table's headline
 
 **What the assembly does with item 3** (commit a61de73; run at a61de73 with every Grace tarball and the

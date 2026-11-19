@@ -195,7 +195,7 @@ def run_lbfgs(params, loss_fn, deadline=None, adam_steps=0, adam_lr=ADAM_LR):
     except NonFinite:
         exit_ = 'failure'
     iterations = _iterations(opt) if opt is not None else 0      # a step cut short counts
-    return _finish(exit_, tracker, params, loss_fn, iterations, t0, adam_steps=adam_done)
+    return _finish(exit_, tracker, params, loss_fn, iterations, t0, adam_steps=adam_done, start_loss=tracker.first_loss)
 
 
 def run_nil_q(params, full_loss_fn, relinearize, linearized_loss_fn, inner_cap, deadline=None,
@@ -209,11 +209,11 @@ def run_nil_q(params, full_loss_fn, relinearize, linearized_loss_fn, inner_cap, 
     tracker = Tracker(params, deadline)
     t0 = time.perf_counter()
     iterations, outer, full_evals = 0, 0, 0
-    opt = None
+    opt, start = None, None
     exit_ = None
     try:
         tracker.check_clock()
-        prev = float(full_loss_fn().item())      # not under no_grad: the residual differentiates the network
+        prev = start = float(full_loss_fn().item())      # not under no_grad: the residual differentiates the network
         full_evals += 1
         if not math.isfinite(prev):
             raise NonFinite
@@ -243,6 +243,6 @@ def run_nil_q(params, full_loss_fn, relinearize, linearized_loss_fn, inner_cap, 
     if exit_ != 'test':
         tracker.restore_best()
     exit_loss = float(full_loss_fn().item())
-    return _result(exit_, tracker, iterations, solver_s, exit_loss=exit_loss, grad_max=None,
+    return _result(exit_, tracker, iterations, solver_s, exit_loss=exit_loss, grad_max=None, start_loss=start,
                    test='change' if exit_ == 'test' else None, outer_iterations=outer,
                    full_loss_evaluations=full_evals, fresh_per_linearization=bool(fresh_per_linearization))
