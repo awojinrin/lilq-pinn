@@ -128,6 +128,9 @@ LOG_COLUMNS = ('iteration', 'n_func_evals', 'loss', 'pde_loss', 'ic_loss', 'bc_l
 def setup(bench, P):
     """``(module, config, opt)`` of the four-method run at P."""
     n = int(round(math.sqrt(P)))
+    if bench == 'pb':                       # Addendum 3, Section 3.3: the networks on Poisson-Boltzmann
+        import problems.poisson_boltzmann_nn as mod
+        return (mod, *mod.paper_setup(n))
     if bench == 'bratu':
         import problems.bratu as mod
         from experiments.run_bratu import paper_setup
@@ -153,7 +156,11 @@ def sizes(bench):
 
 def pde_function(bench, config):
     """``(u, du, ddu) -> interior residual``, du = (u_x, u_y), ddu = (u_xx, u_yy),
-    the formula of the benchmark's ``_compute_pde_residual_nn``."""
+    the formula of the benchmark's ``_compute_pde_residual_nn``. Poisson-Boltzmann's source term
+    rho(x, y) is not in it: :func:`interior_source` gives it, and :class:`Residual` subtracts it."""
+    if bench == 'pb':
+        from problems.poisson_boltzmann import KAP2
+        return lambda u, du, ddu: -(ddu[..., 0] + ddu[..., 1]) + KAP2 * torch.sinh(u)
     if bench == 'bratu':
         lam = config.lambda_
         return lambda u, du, ddu: ddu[..., 0] + ddu[..., 1] + lam * torch.exp(u)
@@ -166,11 +173,23 @@ def pde_function(bench, config):
     return lambda u, du, ddu: du[..., 1] + dflux(u.reshape(-1)).reshape(u.shape) * du[..., 0] + physics.D * ddu[..., 0]
 
 
+def interior_source(bench, X):
+    """The interior residual's source term at the points ``X (N, 2)``: rho for Poisson-Boltzmann, else None."""
+    if bench != 'pb':
+        return None
+    from problems.poisson_boltzmann import rho
+    x = X.detach().cpu().numpy()
+    return torch.tensor(rho(x[:, 0], x[:, 1]), dtype=X.dtype, device=X.device)
+
+
 def boundary_blocks(bench, bc_data):
     """``[(name, kind, X, target)]``: the boundary and initial lines of the
     benchmark's ``_compute_bc_residual_nn``, values only."""
     col = lambda a: a.reshape(-1, 1)  # noqa: E731
     xt = lambda x, t: torch.cat([col(x), col(t)], 1).detach()  # noqa: E731
+    if bench == 'pb':                       # one block: the outer curve and the three circles, one mean
+        return [('boundary', 'bc', xt(bc_data['x_boundary'], bc_data['y_boundary']),
+                 bc_data['g_boundary'].reshape(-1))]
     if bench == 'bratu':
         return [(e, 'bc', xt(bc_data[f'x_{e}'], bc_data[f'y_{e}']), None) for e in ('left', 'right', 'bottom', 'top')]
     blocks = [('initial', 'ic', xt(bc_data['x_ic'], bc_data['t_ic']), bc_data['ic_target'].reshape(-1))]
@@ -235,8 +254,10 @@ class Net:
 class Residual:
     """The NiL-N loss as r . r, its components and its Jacobian."""
 
-    def __init__(self, net, pde, X_int, blocks, lambdas):
-        self.net, self.pde, self.X = net, pde, X_int
+    def __init__(self, net, pde, X_int, blocks, lambdas, source=None):
+        """``source``: a term subtracted from the interior residual at ``X_int`` (Poisson-Boltzmann's rho;
+        None for the others). It does not depend on the parameters, so the Jacobian is unchanged."""
+        self.net, self.pde, self.X, self.source = net, pde, X_int, source
         self.blocks = blocks
         lp, lb, li = lambdas
         self.w_pde = math.sqrt(lp / len(X_int))
@@ -256,11 +277,14 @@ class Residual:
     def raw(self, theta):
         """The unweighted interior residual and each line's residual."""
         u, du, ddu = self.net.fields(theta, self.X)
+        interior = self.pde(u, du, ddu)
+        if self.source is not None:
+            interior = interior - self.source
         lines = []
         for _, _, X, target in self.blocks:
             v = self.net.values(theta, X)
             lines.append(v if target is None else v - target)
-        return self.pde(u, du, ddu), lines
+        return interior, lines
 
     def vector(self, theta):
         pde, lines = self.raw(theta)

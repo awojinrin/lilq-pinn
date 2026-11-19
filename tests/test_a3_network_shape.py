@@ -49,7 +49,7 @@ def test_the_defaults_build_the_published_network(bench, P):
         assert _shape(m)[2] == 2 * width + width + width * width + width + width + 1
 
 
-@pytest.mark.parametrize('bench', ['burgers', 'bl'])
+@pytest.mark.parametrize('bench', ['burgers', 'bl', 'pb'])
 def test_the_deep_network_of_the_addendum(bench):
     _, models = _model_of(bench, 3025, nn_hidden_layers=8, nn_hidden_dim=20)
     for m in models:

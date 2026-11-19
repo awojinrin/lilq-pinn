@@ -24,6 +24,8 @@ replacement solvers are :mod:`lilq.library_stopping`'s:
 
 Check S3 (:func:`s3_check`): at the start, ``fun . fun`` equals the L-BFGS loss
 and ``jac`` agrees with central differences of ``fun``.
+Check S4 (:func:`s4_check`): Poisson-Boltzmann's network residual is exact on
+the manufactured solution.
 
 The deep network (3.2) is ``deep=True``: 8 hidden layers of width 20
 (``nn_hidden_layers``, ``nn_hidden_dim``), at the point counts of P = 3,025.
@@ -65,8 +67,11 @@ SOLVERS = {'nil_n': 'torch.optim.LBFGS', 'nil_n_adam': 'torch.optim.LBFGS after 
            'nil_q': 'torch.optim.LBFGS', 'lm': "scipy.optimize.least_squares(method='lm')"}
 S3_LOSS_TOL = 1e-12                 # S3: fun . fun against the L-BFGS loss, relative
 S3_JAC_TOL = 1e-6                   # S3: jac against central differences, relative (Frobenius)
+S4_TOL = 1e-10                      # S4: the interior residual of u* against rho, relative
 DEEP = {'nn_hidden_layers': 8, 'nn_hidden_dim': 20}
 DEEP_P = 3025                       # the deep network's point counts: those of P = 3,025 (n = 55)
+POINTS_DIR = os.path.join(_proj, 'data', 'addendum3')   # Poisson-Boltzmann: the shipped Halton draw (seed 42)
+HALTON_N = 10 * 4900                # interior points of the largest size, k_ratio P at P = 4,900
 
 
 def size_label(P, deep):
@@ -81,10 +86,7 @@ def solve(bench, P, method, seed, device='cpu', deep=False, safeguard_s=ls.SAFEG
     if method == 'lm' and device != 'cpu':
         raise ValueError('Levenberg-Marquardt runs on the CPU (2.4)')
     torch.set_default_dtype(torch.float64)
-    mod, config, opt = p28.setup(bench, DEEP_P if deep else P)
-    config = dataclasses.replace(config, init_seed=seed)
-    if deep:
-        opt = dataclasses.replace(opt, **DEEP)
+    mod, config, opt = _setup(bench, P, seed, deep)
     dev = torch.device(device)
     got, record = {}, {}
     real_pretrain = mod.pretrain_nn
@@ -180,6 +182,30 @@ def solve(bench, P, method, seed, device='cpu', deep=False, safeguard_s=ls.SAFEG
     return model, record
 
 
+def _setup(bench, P, seed, deep):
+    """Package 1's ``(module, config, opt)`` at P (the deep network: at the points of P = 3,025), with the
+    network seed; Poisson-Boltzmann reads the shipped Halton draw."""
+    mod, config, opt = p28.setup(bench, DEEP_P if deep else P)
+    config = dataclasses.replace(config, init_seed=seed)
+    if bench == 'pb':
+        config = dataclasses.replace(config, halton_dir=POINTS_DIR)
+    if deep:
+        opt = dataclasses.replace(opt, **DEEP)
+    return mod, config, opt
+
+
+def draw_points(out_dir=POINTS_DIR, n=HALTON_N, seed=42):
+    """The Poisson-Boltzmann networks' Halton draw, drawn once on the laptop and shipped (as Packages 4 and 5):
+    the first n points in Omega of seed 42. Every network's interior set is a prefix of it."""
+    import scipy
+    from problems import poisson_boltzmann as pb
+    os.makedirs(out_dir, exist_ok=True)
+    x, y = pb.halton(n, seed)
+    path = os.path.join(out_dir, f'halton_seed{seed}.npz')
+    np.savez(path, x=x, y=y, scipy_version=scipy.__version__, n=n, seed=seed)
+    return path
+
+
 def _count_points(x_pde, bc_data):
     """The collocation points the solver receives: interior, and each boundary and initial set
     (``bc_data``'s ``x_*`` tensors)."""
@@ -190,7 +216,8 @@ def _count_points(x_pde, bc_data):
 def _residual(bench, config, model, x_pde, y_pde, bc_data, lambdas):
     """Item 3's residual of the NiL-N loss (``r . r``), built from what the runner hands its solver."""
     X = torch.cat([x_pde.reshape(-1, 1), y_pde.reshape(-1, 1)], 1).detach()
-    return p28.Residual(p28.Net(model), p28.pde_function(bench, config), X, p28.boundary_blocks(bench, bc_data), lambdas)
+    return p28.Residual(p28.Net(model), p28.pde_function(bench, config), X, p28.boundary_blocks(bench, bc_data), lambdas,
+                        source=p28.interior_source(bench, X))
 
 
 def _numpy_pair(res, dev):
@@ -213,10 +240,7 @@ def s3_check(bench, P, seed=0, deep=False):
     Frobenius norm, at most ``S3_JAC_TOL``; step ``eps**(1/3) * max(1, |theta_j|)`` per
     parameter). Off the clock; no solver runs."""
     torch.set_default_dtype(torch.float64)
-    mod, config, opt = p28.setup(bench, DEEP_P if deep else P)
-    config = dataclasses.replace(config, init_seed=seed)
-    if deep:
-        opt = dataclasses.replace(opt, **DEEP)
+    mod, config, opt = _setup(bench, P, seed, deep)
     out = {}
 
     def catch(pde_fn, bc_fn, model, x_pde, y_pde, bc_data, lambda_pde=1.0, lambda_bc=10.0, lambda_ic=10.0, **_):
@@ -244,4 +268,33 @@ def s3_check(bench, P, seed=0, deep=False):
             mod.run_nil_n(config, opt, device=torch.device('cpu'), verbose=False)
         except _Start:
             pass
+    return out
+
+
+def s4_check(P, deep=False):
+    """Check S4 at one size: the manufactured solution and its exact derivatives in place of the network's.
+    The interior residual of ``p2_8_lm_networks.pde_function('pb')`` minus rho, relative to rho (the largest
+    absolute value and the 2-norm, each at most ``S4_TOL``), and the boundary residual of the boundary block
+    (exactly zero), on the network's own points."""
+    from problems import poisson_boltzmann as pb
+    from problems import poisson_boltzmann_nn as pbn
+    torch.set_default_dtype(torch.float64)
+    _, config, _ = _setup('pb', P, 0, deep)
+    x_pde, y_pde, bc_data, source = pbn.collocation(config, torch.device('cpu'))
+    x, y = x_pde.detach().numpy().ravel(), y_pde.detach().numpy().ravel()
+    d = {k: torch.tensor(v) for k, v in pb.exact(x, y).items()}
+    pde = p28.pde_function('pb', config)
+    X = torch.cat([x_pde, y_pde], 1).detach()
+    r = pde(d['v'], torch.stack([d['x'], d['y']], -1), torch.stack([d['xx'], d['yy']], -1)) - p28.interior_source('pb', X)
+    rho = source.reshape(-1)
+    (_, _, Xb, g), = p28.boundary_blocks('pb', bc_data)
+    xb = Xb.numpy()
+    rb = torch.tensor(pb.u_exact(xb[:, 0], xb[:, 1])) - g
+    out = {'P': DEEP_P if deep else P, 'n_interior': int(x.size), 'n_boundary': int(xb.shape[0]),
+           'interior_max_rel': float(r.abs().max() / rho.abs().max()),
+           'interior_2norm_rel': float(torch.linalg.norm(r) / torch.linalg.norm(rho)),
+           'boundary_max_abs': float(rb.abs().max()),
+           'source_matches_rho': bool(torch.equal(source.reshape(-1), p28.interior_source('pb', X)))}
+    out['passed'] = bool(out['interior_max_rel'] <= S4_TOL and out['interior_2norm_rel'] <= S4_TOL
+                         and out['boundary_max_abs'] == 0.0 and out['source_matches_rho'])
     return out

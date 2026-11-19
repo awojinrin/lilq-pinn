@@ -70,7 +70,7 @@ def _spy(target):
     return seen, mock.patch.object(ls, target, spy)
 
 
-@pytest.mark.parametrize('bench, P', [('burgers', 100), ('bl', 64)])
+@pytest.mark.parametrize('bench, P', [('burgers', 100), ('bl', 64), ('pb', 100)])
 def test_nil_n_starts_where_package_1_starts(bench, P):
     ref, _ = _package_1_start(bench, P, seed=3)
     seen, patch = _spy('run_lbfgs')
@@ -82,7 +82,7 @@ def test_nil_n_starts_where_package_1_starts(bench, P):
     assert rec['exit'] == 'budget' and rec['evaluations'] == 0 and rec['seed'] == 3
 
 
-@pytest.mark.parametrize('bench, P', [('burgers', 100), ('bl', 64)])
+@pytest.mark.parametrize('bench, P', [('burgers', 100), ('bl', 64), ('pb', 100)])
 def test_nil_q_has_package_1s_start_and_inner_cap(bench, P):
     ref, opt = _package_1_start(bench, P, seed=1, solver='solve_nil_q')
     seen, patch = _spy('run_nil_q')

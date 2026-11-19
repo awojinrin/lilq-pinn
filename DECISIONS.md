@@ -17,6 +17,61 @@ v3-dev three-way comparison run.
 
 ---
 
+## 2026-11-19 -- Package 5, Addendum 3, batch 3: Poisson-Boltzmann networks (`problems/poisson_boltzmann_nn.py`) and check S4
+
+**Where the code lives:** a new module, `problems/poisson_boltzmann_nn.py`. The LiL module
+(`problems/poisson_boltzmann.py`), whose code produced the Package 4 and 5 results, is unchanged; the network
+module imports its equation, manufactured solution and point generators. `p2_8_lm_networks` gains the `'pb'`
+entries of `setup`, `pde_function` and `boundary_blocks`, and `Residual` gains an optional `source` term that is
+subtracted from the interior residual. Poisson-Boltzmann's rho depends on the point, unlike the other problems'
+right-hand sides. The other callers pass no source and are unchanged.
+
+**What 3.3 fixes, and how it is built:**
+- **The network and its start follow the other problems' runners** (Bratu's in particular, the problem PB
+  replaces): `lilq.nn.MLP`, two hidden tanh layers with the width matched to P = p^2, the network seed via
+  `nn_init_seed`. It is pretrained to zero (the LiL runs' initial guess) on the 50 x 50 grid of the bounding box
+  [-1.32, 1.32]^2 with `pretrain_nn`: 1,000 epochs as Bratu and BL (Burgers uses 500), tolerance 1e-4 for all
+  three. **This settles the earlier question about pretraining** ("the same procedure as the other problems, from
+  the initial guess of the LiL runs (zero)"): Bratu, Burgers and BL all start from zero this way. It is no longer
+  a question for the advisor.
+- **Interior points: 10 P** (3.3: "ten per parameter"; the width-matched networks have about P parameters, e.g.
+  105 at P = 100 and 4,965 at P = 4,900). They are the first ones in Omega of the scrambled Halton sequence of the
+  collocation seed 42, from the LiL runs' generator. The deep network takes those of P = 3,025 (30,250), as 3.2
+  says.
+- **The points are shipped** (`data/addendum3/halton_seed42.npz`, 49,000 points, drawn on the laptop with SciPy
+  1.17.0), as Packages 4 and 5 did. Every set is a prefix; a test checks the first 2,000 against a fresh draw.
+- **The loss** is the mean squared interior residual plus 10 times the mean squared boundary residual, one mean
+  over all boundary points, as 3.3 says. The residual has the sign of the LiL systems: -Lap u + 4 sinh(u) - rho.
+
+**What 3.3 does not fix; built as below, and put to the advisor with the alternatives:**
+- **How many boundary points.** Built: 15% of all points, as the other network problems (Bratu: 85% interior,
+  15% boundary). That gives 176 at P = 100 and 8,647 at P = 4,900 (the user's decision of 19 November 2026). The
+  alternative is the LiL runs' boundary set, 12 p points (120 at P = 100, 840 at P = 4,900). One field,
+  `boundary_share`, switches it.
+- **NiL-Q's inner cap.** Package 1 never ran Poisson-Boltzmann networks. Built: Bratu's schedule
+  (`MAX_LBFGS_PER_QUASI_ITER`: 400 at p = 10 and 15, 300 otherwise). The same question arises for Burgers and BL
+  at P = 2,500 and 4,900, sizes Package 1 never ran. There Package 1's code falls back to 300 (Burgers) and
+  200 (BL), below its caps at its own largest sizes (750 at N = 25, 400 at N = 32).
+
+**Check S4** (`a3_networks.s4_check`): the manufactured solution and its exact derivatives in place of the
+network's, on the network's own points. The interior residual of `pde_function('pb')` minus rho, relative to rho,
+is at most 1.65e-16 (largest value) and 3.4e-17 (2-norm) at every size: P = 100, 225, 400, 625, 2,500, 4,900 and
+the deep network's 3,025. The limit is 1e-10. The boundary residual is exactly 0.
+
+**Check S3 on Poisson-Boltzmann** (P = 100, seed 0): `fun . fun` equals the L-BFGS loss (relative difference 0),
+and `jac` agrees with central differences to 1.2e-10 (worst column 7.6e-9).
+
+**First runs** (laptop, P = 100, seed 0, safeguard 300 s; the start loss is 121.2 for all):
+
+| method | exit | iterations | solver s | loss at exit |
+|---|---|---|---|---|
+| L-BFGS | `test` (`change`) | 8,641 | 24.6 | 6.9e-4 |
+| NiL-Q, one optimizer | `test` (outer change), 15 linearizations, cap 400 | 5,243 | 14.6 | 1.9e-3 |
+| NiL-Q, fresh optimizer | `test` (outer change), 15 linearizations | 5,601 | 14.7 | 2.1e-3 |
+| Levenberg-Marquardt | `test` (`ftol`) | 636 Jacobians | 7.7 | 3.6e-3 |
+
+---
+
 ## 2026-11-18 -- Package 5, Addendum 3, batch 2: MINPACK Levenberg-Marquardt for the networks, and check S3
 
 **The driver** (`lilq.library_stopping.run_minpack_lm`, 2.4): `scipy.optimize.least_squares(fun, theta0, jac=jac,
