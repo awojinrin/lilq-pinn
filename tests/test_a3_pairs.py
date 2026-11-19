@@ -66,3 +66,17 @@ def test_the_run_command_takes_8x20_and_a_part(tmp_path, monkeypatch):
     a3n.main(['run', '--bench', 'pb', '--sizes', '100', '8x20', '--methods', 'nil_n', '--seeds', '0', '1',
               '--part', '1/2', '--out', str(tmp_path)])
     assert seen == [(100, 'nil_n', 1, False), (a3n.DEEP_P, 'nil_n', 1, True)]
+
+
+def test_a_network_run_that_raises_is_recorded_and_the_next_one_runs(tmp_path, monkeypatch):
+    def run(bench, P, method, seed, *a, **k):
+        if seed == 0:
+            raise RuntimeError('CUDA out of memory (simulated)')
+        return {'seed': seed}
+    monkeypatch.setattr(a3n, 'run', run)
+    monkeypatch.setattr(a3n, 'warm_up', lambda *a, **k: {})
+    with pytest.raises(SystemExit):
+        a3n.main(['run', '--bench', 'pb', '--sizes', '100', '--methods', 'nil_n', '--seeds', '0', '1',
+                  '--out', str(tmp_path)])
+    err = json.loads((a3n.run_dir_of(tmp_path, 'pb', 100, 'nil_n', 0, 'cpu') / 'error.json').read_text())
+    assert 'out of memory' in err['error']

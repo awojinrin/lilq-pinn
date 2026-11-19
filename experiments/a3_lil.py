@@ -58,6 +58,7 @@ import scipy
 
 from experiments import a3_grid
 from experiments import p5_3_lil as p53
+from experiments.p5_3_networks import finished
 from lilq import library_stopping as ls
 from lilq.provenance import OPENMP_KINDS, capture_blas_thread_env, job_dir, require_openmp, save_provenance
 from lilq.source_lock import current_commit
@@ -87,8 +88,9 @@ def _record(prob, method, **fields):
             'boundary_weight': prob.weight, 'initial_coefficients': prob.guess, **fields}
 
 
-def _save(d, record, beta, prob):
+def _save(d, record, beta, prob, tag=''):
     d.mkdir(parents=True, exist_ok=True)
+    record['tag'] = tag
     np.save(d / 'beta.npy', np.asarray(beta))
     a3_grid.save_solution(d, prob.bench, prob.values(beta))
     record.update(commit=current_commit(), thread_env=capture_blas_thread_env(), scipy_version=scipy.__version__,
@@ -119,10 +121,15 @@ def solve_lbfgs(prob, deadline):
         torch.set_default_dtype(old)
 
 
-def run(bench, P, method, out_root, reference_dir, safeguard_s=ls.SAFEGUARD_S, points_dir=None):
-    """One run; returns its record."""
+def run(bench, P, method, out_root, reference_dir, safeguard_s=ls.SAFEGUARD_S, points_dir=None, tag=''):
+    """One run; returns its record. A run this commit already finished is not run again (LiL-Q: any
+    safeguard; the others: the same one)."""
+    d = run_dir_of(out_root, bench, P, method)
+    held = finished(d, **({} if method == 'lilq' else {'safeguard_s': safeguard_s}))
+    if held is not None and (d / a3_grid.SOLUTION_FILE).exists():   # LiL-Q: item 3 writes run.json first
+        return held
     if method == 'lilq':
-        return run_lilq(bench, P, out_root, reference_dir, points_dir)
+        return run_lilq(bench, P, out_root, reference_dir, points_dir, tag)
     t0 = time.perf_counter()
     prob = p53.Problem(bench, P, reference_dir, points_dir=points_dir)
     deadline = t0 + safeguard_s                                # the clock starts with the setup
@@ -133,15 +140,15 @@ def run(bench, P, method, out_root, reference_dir, safeguard_s=ls.SAFEGUARD_S, p
                      time_s=setup_s + res['solver_s'], safeguard_s=safeguard_s, start_loss=res['start_loss'],
                      exit_loss=res['exit_loss'], grad_max=res.get('grad_max'),
                      loss='||N(beta)||^2 (item 3)', solver_record={k: v for k, v in res.items() if k != 'x'})
-    return _save(run_dir_of(out_root, bench, P, method), record, beta, prob)
+    return _save(run_dir_of(out_root, bench, P, method), record, beta, prob, tag)
 
 
-def run_lilq(bench, P, out_root, reference_dir, points_dir=None):
+def run_lilq(bench, P, out_root, reference_dir, points_dir=None, tag=''):
     """LiL-Q at a new size: item 3's protocol (a logged pass, then three timed passes); the record gains the
     exit fields of the other methods."""
     prob = p53.Problem(bench, P, reference_dir, points_dir=points_dir)
     d = run_dir_of(out_root, bench, P, 'lilq')
-    rec = p53.run_lilq(prob, out_root, timing=True, run_dir=d)
+    rec = p53.run_lilq(prob, out_root, timing=True, run_dir=d, tag=tag)
     a3_grid.save_solution(d, bench, prob.values(np.load(d / 'beta.npy')))     # the returned iterate's
     fired = rec['rule_step'] is not None
     loss0 = prob.loss(prob.beta0)
@@ -191,13 +198,23 @@ def main(argv=None):
     save_provenance(job_dir(Path(a.out) / ITEM / 'provenance' / (f'lil_{a.bench}' + (f'_{a.tag}' if a.tag else ''))))
     warm = warm_up(a.bench, a.reference_dir, a.methods, a.points_dir)
     print(json.dumps({'warm_up_s': warm}), flush=True)
+    failed = 0
     for P in a.P or SIZES[a.bench]:
         for method in a.methods:
             if method == 'lilq' and P not in NEW_LILQ[a.bench]:
                 continue                                       # reused from items 2 and 3
-            rec = run(a.bench, P, method, a.out, a.reference_dir, a.safeguard, a.points_dir)
+            try:
+                rec = run(a.bench, P, method, a.out, a.reference_dir, a.safeguard, a.points_dir, a.tag)
+            except Exception as exc:                         # noqa: BLE001  (recorded; the next run goes on)
+                from experiments.a3_networks import record_error
+                record_error(run_dir_of(a.out, a.bench, P, method), exc)
+                print(f'RUN FAILED: {a.bench} P={P} {method}: {exc!r}', flush=True)
+                failed += 1
+                continue
             print(json.dumps({k: rec.get(k) for k in ('benchmark', 'P', 'method_key', 'exit', 'test', 'iterations',
                                                       'time_s', 'solver_s', 'exit_loss')}), flush=True)
+    if failed:
+        raise SystemExit(f'{failed} run(s) failed: see error.json in their folders')
 
 
 if __name__ == '__main__':

@@ -96,3 +96,26 @@ def test_the_command_line_skips_reused_lilq_sizes(ref, tmp_path, capsys):
               '--reference-dir', str(ref)])
     assert not a3l.run_dir_of(tmp_path / 'o', 'burgers', 36, 'lilq').exists()
     assert (a3l.run_dir_of(tmp_path / 'o', 'burgers', 36, 'trf') / 'run.json').exists()
+
+
+def test_a_finished_run_is_not_run_again_and_keeps_its_tag(ref, tmp_path, monkeypatch):
+    first = a3l.run('burgers', 36, 'trf', tmp_path / 'out', ref, tag='job-a')
+    assert first['tag'] == 'job-a'
+    monkeypatch.setattr(a3l, 'solve_trf', lambda *a: (_ for _ in ()).throw(AssertionError('ran again')))
+    assert a3l.run('burgers', 36, 'trf', tmp_path / 'out', ref, tag='job-b')['tag'] == 'job-a'
+
+
+def test_a_run_that_raises_is_recorded_and_the_next_one_runs(ref, tmp_path, monkeypatch):
+    real = a3l.solve_trf
+
+    def flaky(prob, deadline):
+        if prob.P == 100:                                     # not the warm-up's size (36): a warm-up stops the job
+            raise MemoryError('simulated')
+        return real(prob, deadline)
+    monkeypatch.setattr(a3l, 'solve_trf', flaky)
+    with pytest.raises(SystemExit):
+        a3l.main(['run', '--bench', 'burgers', '--P', '100', '36', '--methods', 'trf', '--out', str(tmp_path / 'o'),
+                  '--reference-dir', str(ref)])
+    err = json.loads((a3l.run_dir_of(tmp_path / 'o', 'burgers', 100, 'trf') / 'error.json').read_text())
+    assert 'MemoryError' in err['error'] and 'Traceback' in err['traceback']
+    assert (a3l.run_dir_of(tmp_path / 'o', 'burgers', 36, 'trf') / 'run.json').exists()

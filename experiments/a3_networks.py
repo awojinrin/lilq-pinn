@@ -266,6 +266,16 @@ def run(bench, P, method, seed, out_root, reference_dir=None, device='cpu', deep
     return record
 
 
+def record_error(run_dir, exc):
+    """``error.json`` in a run's folder: the exception and its traceback. The run has no ``run.json``, so
+    the run list reports it missing; the process goes on with its next run."""
+    import traceback
+    Path(run_dir).mkdir(parents=True, exist_ok=True)
+    (Path(run_dir) / 'error.json').write_text(json.dumps(
+        {'error': repr(exc), 'traceback': traceback.format_exc(), 'commit': current_commit(),
+         'slurm_job_id': os.environ.get('SLURM_JOB_ID')}, indent=2))
+
+
 def _versions():
     import scipy
     return {'python': sys.version.split()[0], 'numpy': np.__version__, 'scipy': scipy.__version__,
@@ -469,11 +479,20 @@ def main(argv=None):
     (root / 'warmup' / f'{name}_{a.part.replace("/", "of")}.json').write_text(
         json.dumps({'seconds': w, 'safeguard_s': WARMUP_S, 'P': SIZES[a.bench][0], 'part': a.part}, indent=2))
     print(json.dumps({'warm_up_s': w}), flush=True)
+    failed = 0
     for P, deep, method, seed in todo:
-        rec = run(a.bench, P, method, seed, a.out, a.reference_dir, a.device, deep, a.safeguard, fresh(method),
-                  a.tag, grid)
+        try:
+            rec = run(a.bench, P, method, seed, a.out, a.reference_dir, a.device, deep, a.safeguard, fresh(method),
+                      a.tag, grid)
+        except Exception as exc:                             # noqa: BLE001  (recorded; the next run goes on)
+            record_error(run_dir_of(a.out, a.bench, P, method, seed, a.device, deep, fresh(method)), exc)
+            print(f'RUN FAILED: {a.bench} {size_label(P, deep)} {method} s{seed} {a.device}: {exc!r}', flush=True)
+            failed += 1
+            continue
         print(json.dumps({k: rec.get(k) for k in ('benchmark', 'size', 'method_key', 'seed', 'device',
                                                   'exit', 'test', 'iterations', 'time_s', 'exit_loss')}), flush=True)
+    if failed:
+        raise SystemExit(f'{failed} run(s) failed: see error.json in their folders')
 
 
 def _setup(bench, P, seed, deep):
