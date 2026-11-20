@@ -900,3 +900,148 @@ def test_a3e_submission_chains_preflight_checks_runs_report(tmp_path):
     assert all('--dependency=afterok:102' in l for l in lines[2:11])           # 103..111: the runs
     assert '--dependency=afterany:102:' + ':'.join(str(i) for i in range(103, 112)) in lines[11]
     assert all('--account=000000000000' in l for l in lines)
+
+
+# ---------------------------------------------- Addendum 3, the remaining runs (stage a3f)
+
+A3F = P5 / 'submit_a3_full.sh'
+
+
+def _a3f_names():
+    return sorted(p.stem for p in P5.glob('a3f_*.slurm'))
+
+
+def _a3_runs(name):
+    """``(bench, size, method, seed, device)`` of every network run a job's ``run`` lines do."""
+    from experiments import a3_networks as a3n
+    out = []
+    for a, _ in _calls(name, 'experiments/a3_networks.py'):
+        if not a.startswith('run '):
+            continue
+        bench, = _arg(a, '--bench')
+        sizes = _arg(a, '--sizes') or [str(P) for P in a3n.SIZES[bench]] + ['8x20']
+        items = [(z, m, int(s)) for z in sizes for m in _arg(a, '--methods') for s in _arg(a, '--seeds')]
+        if _arg(a, '--part'):
+            items = a3n.part_of(items, _arg(a, '--part')[0])
+        out += [(bench, z, m, s, _arg(a, '--device')[0]) for z, m, s in items]
+    return out
+
+
+def test_a3f_constants_are_the_drivers():
+    from experiments import a3_checks as ac
+    from experiments import a3_networks as a3n
+    gen = _gen()
+    assert gen.A3_SEEDS == a3n.SEEDS and gen.A3_METHODS == a3n.METHODS
+    bench, P, seed = ac.S5_NETWORK
+    assert gen.A3F_REPEAT == (bench, str(P), ('trf', 'lbfgs')) and seed == 0
+    first = {(m, d) for name in A3E_RUNS for _, _, m, _, d in _a3_runs(name)}
+    assert first == gen.A3_IN_A3E
+
+
+def test_a3e_and_a3f_together_run_every_network_run_once():
+    from experiments import a3_checks as ac
+    from experiments import a3_networks as a3n
+    runs = [r for name in A3E_RUNS + _a3f_names() for r in _a3_runs(name)]
+    want = {(b, z, m, s, d) for b in a3n.SIZES for z in [str(P) for P in a3n.SIZES[b]] + ['8x20']
+            for m in a3n.METHODS for d in (('cpu',) if m == 'lm' else ('cpu', 'cuda')) for s in a3n.SEEDS}
+    assert len(runs) == len(set(runs)) and set(runs) == want
+    assert len(want) == sum(k == 'networks' for k, _ in ac.expected_runs()) == 770
+
+
+def test_a3f_jobs_their_classes_lanes_and_tags():
+    gen = _gen()
+    jobs, source = gen.a3_full_jobs()
+    assert source == 'worst case' and not gen.A3F_ESTIMATE.exists()       # until the first stage has run
+    assert _a3f_names() == sorted(n[:-6] for n in jobs)
+    tags = []
+    for name in _a3f_names():
+        t = _text(name)
+        cls = re.search(r'^# lilq-resources: ([a-z-]+) ', t, re.M).group(1)
+        assert cls == ('cpu' if name in ('a3f_preflight', 'a3f_report') else
+                       'gpu-pair' if name.startswith('a3f_gpu') else 'timed-cpu'), name
+        assert _hours(re.search(r'#SBATCH --time=(\d+:\d\d:\d\d)\n', t).group(1)) <= 24, name
+        tags += re.findall(r'--tag (\S+)', _body(name))
+        if name.startswith('a3f_cpu'):
+            assert all(d is None for _, d in _calls(name, 'experiments/a3_networks.py'))
+            assert 'for m in a3_networks a3_lil a3_checks; do' in _body(name)
+        if name.startswith('a3f_gpu'):
+            calls = _calls(name, 'experiments/a3_networks.py')
+            kinds = [a.split()[0] for a, _ in calls]
+            assert kinds[:4] == ['solo', 'solo', 'solo', 'gate'] and set(kinds[4:]) == {'run'}
+            assert {d for a, d in calls[4:]} == {0, 1}                        # both processes have runs
+            (solo, g), gate = calls[0], calls[3][0]
+            key = (_arg(solo, '--bench'), [_arg(solo, '--size')[0]], [_arg(solo, '--method')[0]])
+            mine = [a for a, d in calls[4:] if d == g and (_arg(a, '--bench'), _arg(a, '--sizes'), _arg(a, '--methods')) == key]
+            assert mine and _arg(solo, '--seed')[0] in _arg(mine[0], '--seeds'), name   # the solo's run is paired on its GPU
+            assert _arg(gate, '--gpu') == [str(g)]
+            assert 'export OMP_NUM_THREADS=24 OPENBLAS_NUM_THREADS=24 MKL_NUM_THREADS=24' in _body(name)
+    assert len(tags) == len(set(tags))                                          # a tag per driver call
+
+
+def test_a3f_repeat_and_report_jobs():
+    calls = _calls('a3f_repeat', 'experiments/a3_checks.py')
+    assert [a.split()[0] for a, _ in calls] == ['repeat']
+    assert '--require-openmp module' in calls[0][0] and '--reference-dir' in calls[0][0]
+    body = _body('a3f_report')
+    order = [body.index(s) for s in ('a3_networks.py pairing', 'a3_errors.py --out', 'stage_report.py --stage a3f')]
+    assert order == sorted(order) and 'a3_estimate.py' not in body
+
+
+def test_a3f_submit_script_is_as_generated_and_guarded():
+    gen = _gen()
+    jobs, source = gen.a3_full_jobs()
+    text = A3F.read_text()
+    assert text == gen.a3f_submit_script(jobs, source) and '\r' not in text
+    assert 'A3F_WORST_CASE' in text and text.index('A3F_WORST_CASE') < text.index('confirm_balance')
+
+
+def test_a3f_measured_plan_packs_from_the_estimate(tmp_path, monkeypatch):
+    gen = _gen()
+    worst_jobs, _ = gen.a3_full_jobs()
+    rows = [{'bench': b, 'size': z, 'method': m, 'device': d, 'per_seed_s': 100.0, 'measured': True}
+            for b, z, m, d, _ in gen.a3f_groups()]
+    rows[0]['per_seed_s'] = 1e6                                                 # capped at the worst case
+    est = tmp_path / 'a3e_estimate.json'
+    est.write_text(__import__('json').dumps({'rows': rows}))
+    monkeypatch.setattr(gen, 'A3F_ESTIMATE', est)
+    source, plan = gen.a3f_plan()
+    b, z, m, d, _ = gen.a3f_groups()[0]
+    assert source == 'measured' and gen.a3f_run_s(plan, b, z, m, d) == gen.a3_run_worst_s(m, z)
+    assert gen.a3f_run_s(plan, *gen.a3f_groups()[1][:4]) == 200.0               # twice the estimate
+    jobs, source = gen.a3_full_jobs()
+    assert source == 'measured' and len(jobs) < len(worst_jobs)
+    assert gen.a3_su_requested(jobs) < gen.a3_su_requested(worst_jobs)
+    assert 'A3F_WORST_CASE' not in gen.a3f_submit_script(jobs, source)
+
+
+@pytest.mark.skipif(os.name == 'nt', reason='runs the bash submission script')
+def test_a3f_worst_case_plan_is_not_submitted(tmp_path):
+    env, log = _fake_cluster(tmp_path, False)
+    out = subprocess.run(['bash', str(A3F)], env=env, capture_output=True, text=True)
+    assert out.returncode == 1 and 'Nothing submitted' in out.stdout, out.stdout + out.stderr
+    assert not log.exists()
+
+
+@pytest.mark.skipif(os.name == 'nt', reason='runs the bash submission script')
+def test_a3f_dry_run_checks_every_job(tmp_path):
+    env, log = _fake_cluster(tmp_path, True)
+    env['A3F_WORST_CASE'] = '1'
+    out = subprocess.run(['bash', str(A3F)], env=env, capture_output=True, text=True)
+    assert out.returncode == 0 and 'DRY RUN OK' in out.stdout, out.stdout + out.stderr
+    assert 'results/package5_a3_full' in out.stdout
+    lines = log.read_text().splitlines()
+    jobs = [re.search(r'(a3f_[A-Za-z0-9_]+)\.slurm', l).group(1) for l in lines]
+    assert jobs[0] == 'a3f_preflight' and jobs[-1] == 'a3f_report' and sorted(jobs) == _a3f_names()
+
+
+@pytest.mark.skipif(os.name == 'nt', reason='runs the bash submission script')
+def test_a3f_submission_chains_preflight_runs_report(tmp_path):
+    env, log = _fake_cluster(tmp_path, False)
+    env['A3F_WORST_CASE'] = '1'
+    out = subprocess.run(['bash', str(A3F)], env=env, capture_output=True, text=True)
+    assert out.returncode == 0, out.stdout + out.stderr
+    lines = log.read_text().splitlines()
+    n = len(_a3f_names())
+    assert len(lines) == n and '--dependency' not in lines[0]
+    assert all('--dependency=afterok:101' in l for l in lines[1:-1])
+    assert '--dependency=afterany:' + ':'.join(str(i) for i in range(102, 100 + n)) in lines[-1]

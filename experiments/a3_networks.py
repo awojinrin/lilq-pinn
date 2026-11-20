@@ -343,8 +343,8 @@ def _read(d):
 
 def gate(out_root, bench, P, method, seed, device, gpu, deep=False):
     """The pairing gate: the gate run on GPU ``gpu`` (the other GPU running the same, as load) against the
-    solo run, all three from this job. Writes ``networks_checks/gate_<bench>.json``; a job goes on only if
-    ``passed`` is True."""
+    solo run, all three from this job. Writes ``networks_checks/gate_<configuration>.json`` (one per
+    configuration: several jobs may gate the same problem); a job goes on only if ``passed`` is True."""
     solo_d = check_dir_of(out_root, bench, P, method, seed, device, deep)
     mine, other = (check_dir_of(out_root, bench, P, method, seed, device, deep, g) for g in (gpu, 1 - gpu))
     recs = {d.name: _read(d) for d in (solo_d, mine, other)}
@@ -359,7 +359,7 @@ def gate(out_root, bench, P, method, seed, device, gpu, deep=False):
         row.update(compare_clocks(recs[solo_d.name], recs[mine.name]))
     out = Path(out_root) / ITEM / 'networks_checks'
     out.mkdir(parents=True, exist_ok=True)
-    (out / f'gate_{bench}.json').write_text(json.dumps(row, indent=2))
+    (out / f'{solo_d.name.replace("solo_", "gate_", 1)}.json').write_text(json.dumps(row, indent=2))
     return row
 
 

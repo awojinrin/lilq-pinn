@@ -39,7 +39,7 @@ def test_the_gate_needs_all_three_runs_from_this_job(tmp_path, monkeypatch):
         a3n.solo('pb', 100, 'nil_n', 0, tmp_path, device='cpu', gate=g)
     row = a3n.gate(tmp_path, 'pb', 100, 'nil_n', 0, 'cpu', 0)
     assert row['passed'] is not None and 'other_over_solo_minus_1' in row
-    assert json.loads((tmp_path / 'A3' / 'networks_checks' / 'gate_pb.json').read_text()) == row
+    assert json.loads((tmp_path / 'A3' / 'networks_checks' / 'gate_pb_P100_nil_n_s0_cpu.json').read_text()) == row
     monkeypatch.setenv('SLURM_JOB_ID', '222')                                        # a resubmitted job
     assert a3n.gate(tmp_path, 'pb', 100, 'nil_n', 0, 'cpu', 0)['passed'] is None
 

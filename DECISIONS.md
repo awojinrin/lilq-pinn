@@ -17,6 +17,47 @@ v3-dev three-way comparison run.
 
 ---
 
+## 2026-11-19 -- Package 5, Addendum 3, batch 5d: the remaining runs (stage a3f), built before the estimate
+
+**What the stage runs** (results/package5_a3_full, its own commit lock):
+- every network run the first stage does not do: seeds 1 to 4 of Levenberg-Marquardt and of L-BFGS on both
+  devices, and all five seeds of Adam then L-BFGS and of NiL-Q on both devices (704 runs);
+- check S5's repeats (`a3_checks.py repeat`, one whole CPU node, as the first runs).
+
+Together with the first stage that is Section 3.2's 770 network runs, each once (a test checks it). The report job
+writes the stage's pairing check and `exits.csv`. The addendum's tables and S1 to S6 are assembled on the laptop
+from both stages (`a3_checks.py assemble --roots`), where item 3's and Packages 4 and 5's published folders
+already are.
+
+**Layout:** item 3's, as the first stage.
+- One driver call per (problem, size, method, device), with all its seeds.
+- A CPU job runs its calls one at a time. An A100 job runs two processes, one per GPU.
+- Each A100 job does its own solo check and pairing gate on its longest planned run, on the GPU whose process
+  runs it.
+- The gate's result is now written per configuration (`gate_<configuration>.json`, not `gate_<problem>.json`),
+  since several jobs may gate the same problem.
+- Each call has its own tag, so its provenance and warm-up records are its own.
+
+**Packing.** Planned seconds per run:
+- measured: twice the first stage's estimate (`A3/estimate.json`, copied to
+  `scripts/cluster/package5/a3e_estimate.json`), at most the worst case;
+- worst case: every run to the safeguard, until that file exists.
+
+Next fit, in a fixed order, at most 20 h of planned runs per job (x 1.1 and the start, under the 24 h limit).
+A run that overruns its job is stopped by `until_end` and run again by a resubmission; finished runs are skipped.
+
+**Section 7's order is enforced.** While the plan is the worst case (now: 35 jobs, 58,080 SU requested), the
+generated `submit_a3_full.sh` refuses to submit. The remaining runs go only after the estimate.
+
+**Not built:** the advisor's answers to questions 1, 4 and 5 of the pre-Grace memo
+(`Post-JCP/reports/Package5_A3_before_grace.md`).
+- Q1 (NiL-Q's optimizer) is the existing `--fresh` setting.
+- Q4 (the inner cap) is a constant.
+- Q5's options (a shorter safeguard at the large configurations, three seeds, Levenberg-Marquardt packed per
+  node, no A100 at the large configurations) change the stage. They are made once he has chosen.
+
+---
+
 ## 2026-11-19 -- Package 5, Addendum 3, batch 5d: the Grace jobs, the estimate, two stages
 
 **Two stages, two results folders.** `a3e` (`results/package5_a3_estimate`) is Section 7's steps 1 and 2:

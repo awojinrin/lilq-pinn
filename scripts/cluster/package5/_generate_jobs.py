@@ -8,6 +8,7 @@ timed runs on one whole node.
 
 Usage: python scripts/cluster/package5/_generate_jobs.py
 """
+import json
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -821,34 +822,44 @@ def a3_solo_gpu(bench):
     return a3_sizes(bench).index(str(A3_SOLO[bench][0])) % 2
 
 
-def a3_gpu_body(bench):
-    P, method, seed = A3_SOLO[bench]
-    g = a3_solo_gpu(bench)
-    procs = ''.join(f'''( export CUDA_VISIBLE_DEVICES={i}
-  until_end python {A3N} run --bench {bench} --methods nil_n --seeds 0 --sizes {' '.join(a3_sizes(bench))} --part {i}/2 --device cuda --tag gpu-{bench}-{i} {A3_NET} ) & pids+=($!)
-''' for i in (0, 1))
+A3_LABEL = {'lm': 'Levenberg-Marquardt', 'nil_n': 'L-BFGS', 'nil_n_adam': 'Adam then L-BFGS', 'nil_q': 'NiL-Q'}
+
+
+def a3_pair_body(name, solo, procs, what, pair_comment):
+    """A whole two-A100 node: the solo check of ``solo`` = (bench, size, method, seed, gpu) alone on GPU
+    ``gpu`` (the GPU whose process runs that configuration in the pair), the pairing gate, then ``procs``
+    (one process per GPU, 24 threads each), waited for."""
+    bench, P, method, seed, g = solo
     return f'''LILQ_WALL_S=__WALL_S__   # the walltime, in seconds
 {UNTIL_END3}gpus=$(nvidia-smi -L | grep -c '^GPU' || true)
 [[ "$gpus" == 2 ]] || {{ echo "THIS JOB NEEDS BOTH A100S OF THE NODE, SEES $gpus: STOPPING"; exit 1; }}
 {THREADS24}   # each process's share of the 48 cores (hardware.json records it)
-{A3_OPENMP_CHECK}python experiments/p4_checks.py provenance --out "$PKG" --name gpu-{bench}
-# The solo check: L-BFGS, P = {P}, seed {seed}, alone on GPU {g} (the one its paired run uses) for 60 s of
+{A3_OPENMP_CHECK}python experiments/p4_checks.py provenance --out "$PKG" --name {name}
+# The solo check: {A3_LABEL[method]}, P = {P}, seed {seed}, alone on GPU {g} (the one its paired run uses) for 60 s of
 # solver time
 ( export CUDA_VISIBLE_DEVICES={g}
-  until_end python {A3N} solo --bench {bench} --size {P} --method {method} --seed {seed} --device cuda --tag gpu-{bench}-solo {A3_NET} )
+  until_end python {A3N} solo --bench {bench} --size {P} --method {method} --seed {seed} --device cuda --tag {name}-solo {A3_NET} )
 # The pairing gate: the same on both GPUs at once. The job stops here, before its runs, unless the one on
 # GPU {g} is within 5% of the solo (seconds per evaluation)
 pids=()
 ( export CUDA_VISIBLE_DEVICES=0
-  until_end python {A3N} solo --bench {bench} --size {P} --method {method} --seed {seed} --gate 0 --device cuda --tag gpu-{bench}-gate0 {A3_NET} ) & pids+=($!)
+  until_end python {A3N} solo --bench {bench} --size {P} --method {method} --seed {seed} --gate 0 --device cuda --tag {name}-gate0 {A3_NET} ) & pids+=($!)
 ( export CUDA_VISIBLE_DEVICES=1
-  until_end python {A3N} solo --bench {bench} --size {P} --method {method} --seed {seed} --gate 1 --device cuda --tag gpu-{bench}-gate1 {A3_NET} ) & pids+=($!)
+  until_end python {A3N} solo --bench {bench} --size {P} --method {method} --seed {seed} --gate 1 --device cuda --tag {name}-gate1 {A3_NET} ) & pids+=($!)
 for pid in "${{pids[@]}}"; do wait "$pid" || true; done
 timeout 5m python {A3N} gate --bench {bench} --size {P} --method {method} --seed {seed} --gpu {g} --device cuda --out "$PKG" \\
     || {{ echo "THE PAIRING GATE DID NOT PASS (see above): STOPPING BEFORE THE RUNS"; exit 1; }}
-# The pair: process i on GPU i, every other size from the i-th
-pids=()
-{procs}''' + WAIT_ALL.format(what=f'THE {bench.upper()} PAIR')
+{pair_comment}pids=()
+{procs}''' + WAIT_ALL.format(what=what)
+
+
+def a3_gpu_body(bench):
+    P, method, seed = A3_SOLO[bench]
+    procs = ''.join(f'''( export CUDA_VISIBLE_DEVICES={i}
+  until_end python {A3N} run --bench {bench} --methods nil_n --seeds 0 --sizes {' '.join(a3_sizes(bench))} --part {i}/2 --device cuda --tag gpu-{bench}-{i} {A3_NET} ) & pids+=($!)
+''' for i in (0, 1))
+    return a3_pair_body(f'gpu-{bench}', (bench, P, method, seed, a3_solo_gpu(bench)), procs, f'THE {bench.upper()} PAIR',
+                        '# The pair: process i on GPU i, every other size from the i-th\n')
 
 
 A3_REPORT_BODY = f'''# Each step under its own time limit, so that a stall cannot cost the tarball
@@ -907,6 +918,197 @@ def a3_su_requested(jobs):
     return total
 
 
+# ---- Addendum 3: the remaining runs, a3f (results/package5_a3_full)
+# Section 7, step 4, after the estimate: every network run the first stage did not do (seeds 1 to 4 of
+# Levenberg-Marquardt and of L-BFGS on both devices; all five seeds of Adam then L-BFGS and of NiL-Q on both
+# devices) and check S5's repeats. Item 3's layout, as the first stage. The jobs are packed from planned
+# times per run:
+# - measured: the first stage's A3/estimate.json, copied to a3e_estimate.json here once it has run (after
+#   the scan). A run is planned at twice its estimate (seed 0's time, or the estimate's rule for the methods
+#   seed 0 did not run), at most its worst case. A run that overruns its job's time is stopped by until_end
+#   and run again by a resubmission (finished runs are skipped);
+# - worst case (no a3e_estimate.json yet): every run to the safeguard. The submission script then refuses to
+#   submit (Section 7: the remaining runs go only after the estimate).
+# Each job: planned run time at most A3F_JOB_CAP_S (20 h; x 1.1 and the start, under the 24 h limit).
+A3F_ESTIMATE = HERE / 'a3e_estimate.json'
+A3F_SUBMIT = 'submit_a3_full.sh'
+A3F_JOB_CAP_S = 20 * 3600
+A3F_LINE_S = 60                    # each driver call: imports, the warm-up, its provenance
+A3_SEEDS = (0, 1, 2, 3, 4)         # a3_networks.SEEDS (a test checks it)
+A3_METHODS = ('nil_n', 'nil_n_adam', 'nil_q', 'lm')      # a3_networks.METHODS (a test checks it)
+A3_IN_A3E = {('lm', 'cpu'), ('nil_n', 'cpu'), ('nil_n', 'cuda')}   # seed 0 of these ran in the first stage
+A3F_REPEAT = ('burgers', '25', ('trf', 'lbfgs'))         # check S5: a3_checks.S5_NETWORK, S5_LIL's methods
+
+
+def a3f_groups():
+    """``(bench, size, method, device, seeds)``: every run the first stage did not do, in a fixed order."""
+    out = []
+    for bench in A3_BENCHES:
+        for size in a3_sizes(bench):
+            for method in A3_METHODS:
+                for device in ('cpu',) if method == 'lm' else ('cpu', 'cuda'):
+                    seeds = tuple(x for x in A3_SEEDS if not (x == 0 and (method, device) in A3_IN_A3E))
+                    out.append((bench, size, method, device, seeds))
+    return out
+
+
+def a3f_plan():
+    """``(source, {(bench, size, method, device): seconds per run})`` from the first stage's estimate."""
+    if not A3F_ESTIMATE.exists():
+        return 'worst case', {}
+    rows = json.loads(A3F_ESTIMATE.read_text())['rows']
+    return 'measured', {(r['bench'], r['size'], r['method'], r['device']): float(r['per_seed_s'])
+                        for r in rows if r['measured']}
+
+
+def a3f_run_s(plan, bench, size, method, device):
+    worst = a3_run_worst_s(method, size)
+    measured = plan.get((bench, size, method, device))
+    return worst if measured is None else min(worst, 2 * measured)
+
+
+def a3f_group_s(plan, group):
+    bench, size, method, device, seeds = group
+    return len(seeds) * a3f_run_s(plan, bench, size, method, device) + A3F_LINE_S
+
+
+def a3f_pack(groups, plan, lanes):
+    """Next fit, in order: a job takes groups until one of its ``lanes`` processes would pass the cap; each
+    group goes to the least loaded lane. Returns ``[[lane 0 groups, lane 1 groups, ...], ...]``."""
+    jobs, cur, load = [], [[] for _ in range(lanes)], [0.0] * lanes
+    for g in groups:
+        t = a3f_group_s(plan, g)
+        i = load.index(min(load))
+        if cur[i] and load[i] + t > A3F_JOB_CAP_S:
+            jobs.append(cur)
+            cur, load, i = [[] for _ in range(lanes)], [0.0] * lanes, 0
+        cur[i].append(g)
+        load[i] += t
+    if any(cur):
+        jobs.append(cur)
+    return jobs
+
+
+def a3f_line(group, tag):
+    bench, size, method, device, seeds = group
+    return (f'until_end python {A3N} run --bench {bench} --sizes {size} --methods {method} '
+            f'--seeds {" ".join(map(str, seeds))} --device {device} --tag {tag} {A3_NET}')
+
+
+def a3f_cpu_body(lane, tag):
+    # a tag per call, so that its provenance and warm-up records are its own
+    lines = ''.join(a3f_line(g, f'{tag}-{k:02d}') + '\n' for k, g in enumerate(lane, 1))
+    return f'''LILQ_WALL_S=__WALL_S__   # the walltime, in seconds
+{UNTIL_END3}{A3_OPENMP_CHECK}python experiments/p4_checks.py provenance --out "$PKG" --name {tag}
+# One run at a time, in order (a resubmitted job skips the finished runs)
+{lines}'''
+
+
+def a3f_gpu_body(lanes, tag, plan):
+    """The solo check's configuration: the job's longest planned run, on the GPU whose process runs it."""
+    g, group = max(((i, x) for i, lane in enumerate(lanes) for x in lane),
+                   key=lambda ix: (a3f_run_s(plan, *ix[1][:4]), -ix[0]))
+    bench, size, method, _, seeds = group
+    procs = ''.join(f'( export CUDA_VISIBLE_DEVICES={i}\n'
+                    + ''.join(f'  {a3f_line(x, f"{tag}-{i}-{k:02d}")}\n' for k, x in enumerate(lane, 1))
+                    + ') & pids+=($!)\n' for i, lane in enumerate(lanes))
+    return a3_pair_body(tag, (bench, size, method, seeds[0], g), procs, f'THE {tag.upper()} PAIR',
+                        '# The pair: process i on GPU i, its runs one at a time, in order\n')
+
+
+A3F_REPEAT_BODY = f'''LILQ_WALL_S=__WALL_S__   # the walltime, in seconds
+{UNTIL_END3}{A3_OPENMP_CHECK}python experiments/p4_checks.py provenance --out "$PKG" --name repeat
+# Check S5: one CPU configuration per method run a second time (Burgers, seed 0, P = 25, the four network
+# methods; the LiL trf and L-BFGS runs at P = 36), into $PKG/repeat. The first runs are the addendum's own
+until_end python {A3C} repeat --out "$PKG" --reference-dir {REF2} {REQ}
+'''
+
+A3F_REPORT_BODY = f'''# Each step under its own time limit, so that a stall cannot cost the tarball
+timeout 5m python {A3N} pairing --out "$PKG" || echo "PAIRING FAILED OR STOPPED (exit $?)"
+timeout 10m python {A3X} --out "$PKG" --reference-dir {REF2} || echo "EXITS FAILED OR STOPPED (exit $?)"
+timeout 15m python scripts/cluster/package2/stage_report.py --stage a3f --results "$RESULTS" \\
+    || echo "REPORT FAILED OR STOPPED (exit $?)"
+'''
+
+
+def a3_full_jobs():
+    """The remaining runs' jobs, and where their planned times came from."""
+    source, plan = a3f_plan()
+    groups = a3f_groups()
+    cpu = a3f_pack([g for g in groups if g[3] == 'cpu'], plan, 1)
+    gpu = a3f_pack([g for g in groups if g[3] == 'cuda'], plan, 2)
+    planned = f'Planned times: {source} (_generate_jobs.py, a3f_plan).'
+    jobs = {'a3f_preflight.slurm': ('preflight', 'cpu', '00:45:00', f'''# Package 5, Addendum 3, the remaining runs: the preflight. The first job of stage a3f: env.sh locks
+# results/package5_a3_full to this commit here. The OpenMP library each driver loads, every input the jobs
+# read, the test suite. Every other job of the stage waits for it.
+# Submit: through scripts/cluster/package5/{A3F_SUBMIT}
+''', A3_PREFLIGHT_BODY)}
+    for k, (lane,) in enumerate(cpu, 1):
+        tag = f'cpu{k:02d}'
+        e = A3_START_S + sum(a3f_group_s(plan, g) for g in lane)
+        jobs[f'a3f_{tag}.slurm'] = (tag, 'timed-cpu', walltime(e), f'''# Package 5, Addendum 3, the remaining runs (Section 7, step 4), on one whole CPU node (48 threads):
+# {sum(len(g[4]) for g in lane)} runs, one at a time. {planned} Walltime: {e / 3600:.2f} h x {MARGIN}.
+# Submit: through scripts/cluster/package5/{A3F_SUBMIT}
+''', a3f_cpu_body(lane, tag))
+    for k, lanes in enumerate(gpu, 1):
+        tag = f'gpu{k:02d}'
+        if not all(lanes):
+            raise ValueError(f'{tag}: a process with no runs; the pair would not be a pair')
+        e = A3_SOLO_S + A3_START_S + max(sum(a3f_group_s(plan, g) for g in lane) for lane in lanes)
+        jobs[f'a3f_{tag}.slurm'] = (tag, 'gpu-pair', walltime(e), f'''# Package 5, Addendum 3, the remaining runs (Section 7, step 4), on one whole two-A100 node (gpu-pair: both
+# A100s, 48 cores, 192 SU/h): {sum(len(g[4]) for lane in lanes for g in lane)} runs, two processes side by side, one per GPU, 24 threads each,
+# after the solo check and the pairing gate. {planned} Walltime: {e / 3600:.2f} h x {MARGIN}.
+# Submit: through scripts/cluster/package5/{A3F_SUBMIT}
+''', a3f_gpu_body(lanes, tag, plan))
+    bench, size, lil = A3F_REPEAT
+    e = A3_START_S + sum(a3f_run_s(plan, bench, size, m, 'cpu') for m in A3_METHODS) + len(lil) * A3_FIXED_S
+    jobs['a3f_repeat.slurm'] = ('repeat', 'timed-cpu', walltime(e), f'''# Package 5, Addendum 3, the remaining runs: check S5's repeats, on one whole CPU node (48 threads), as the
+# first runs. {planned}
+# Submit: through scripts/cluster/package5/{A3F_SUBMIT}
+''', A3F_REPEAT_BODY)
+    jobs['a3f_report.slurm'] = ('report', 'cpu', '00:45:00', f'''# Package 5, Addendum 3, the remaining runs: after the jobs (afterany). The pairing check, exits.csv (the
+# errors from the saved solutions), then sacct, su_per_job.csv and results/package5_a3_full.tar.gz. The
+# addendum's tables and checks S1 to S6 are assembled on the laptop from both stages
+# (a3_checks.py assemble --roots package5_a3_estimate package5_a3_full).
+# Submit: through scripts/cluster/package5/{A3F_SUBMIT}
+''', A3F_REPORT_BODY)
+    return jobs, source
+
+
+def a3f_submit_script(jobs, source):
+    runs = [n[:-6] for n in jobs if n not in ('a3f_preflight.slurm', 'a3f_report.slurm')]
+    su = a3_su_requested(jobs)
+    guard = '' if source == 'measured' else '''# Planned for the worst case: Section 7 runs these only after the first stage's estimate. Copy its
+# A3/estimate.json to scripts/cluster/package5/a3e_estimate.json and regenerate (A3F_WORST_CASE=1 overrides,
+# for the dry run of the tests only).
+[[ "${A3F_WORST_CASE:-0}" == 1 ]] || { echo "These jobs were planned for the worst case: there is no a3e_estimate.json. Nothing submitted (Section 7: the remaining runs go only after the estimate)."; exit 1; }
+'''
+    return f'''#!/bin/bash
+# Package 5, Addendum 3, the remaining runs (Section 7, step 4): GENERATED by _generate_jobs.py, do not edit.
+# Into results/package5_a3_full, locked to one commit:
+#   a3f_preflight (cpu: the OpenMP library each driver loads, the inputs, the test suite)
+#   -> each waiting for the preflight (afterok): {len(runs)} jobs ({', '.join(runs)})
+#   -> a3f_report (afterany): the pairing check, exits.csv, sacct, results/package5_a3_full.tar.gz.
+# Planned times: {source}. {len(jobs)} jobs: {su:,.0f} SU requested (walltime x rate); Grace charges the time used.
+# Run from a login node:
+#   DRY_RUN=1 bash scripts/cluster/package5/{A3F_SUBMIT}     (checks every job; submits nothing)
+#   bash scripts/cluster/package5/{A3F_SUBMIT}
+{guard}LILQ_WAVE=a3f
+source "$(dirname "$0")/../submit_lib.sh"
+P=$S/package5
+confirm_balance "{su:,.0f} SU requested at most ({len(jobs)} jobs; planned times: {source})"
+
+submit pre $P/a3f_preflight.slurm
+after="--dependency=afterok:$pre"
+runs=""
+for job in {' '.join(runs)}; do
+    submit j $P/$job.slurm $after
+    runs="$runs:$j"
+done
+submit rep $P/a3f_report.slurm --dependency=afterany$runs
+[[ "$DRY_RUN" == 1 ]] || echo "Addendum 3, the remaining runs, submitted. When the report has run (squeue -u \\$USER), download results/package5_a3_full.tar.gz."
+'''
+
 def main():
     for name in JOBS:
         (HERE / name).write_bytes(render(name).encode())
@@ -927,8 +1129,13 @@ def main():
     a3e = a3_estimate_jobs()
     for name in a3e:
         (HERE / name).write_bytes(render(name, a3e, 'a3e').encode())
-    print(f'{len(JOBS) + len(RETIME_JOBS) + len(A2_JOBS) + sum(len(j) for j, _ in item3) + len(OPENMP_JOBS) + len(OPENMP_KOVASZNAY_JOBS) + len(C4D_JOBS) + len(a3e)} '
-          f'job scripts written in {HERE}; Addendum 3, the estimate stage: {a3_su_requested(a3e):,.0f} SU requested')
+    a3f, plan_source = a3_full_jobs()
+    for name in a3f:
+        (HERE / name).write_bytes(render(name, a3f, 'a3f').encode())
+    (HERE / A3F_SUBMIT).write_bytes(a3f_submit_script(a3f, plan_source).encode())
+    print(f'{len(JOBS) + len(RETIME_JOBS) + len(A2_JOBS) + sum(len(j) for j, _ in item3) + len(OPENMP_JOBS) + len(OPENMP_KOVASZNAY_JOBS) + len(C4D_JOBS) + len(a3e) + len(a3f)} '
+          f'job scripts written in {HERE}; Addendum 3, the estimate stage: {a3_su_requested(a3e):,.0f} SU requested; '
+          f'the remaining runs ({plan_source}): {a3_su_requested(a3f):,.0f} SU requested, {len(a3f)} jobs')
 
 
 if __name__ == '__main__':
