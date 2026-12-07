@@ -172,9 +172,10 @@ def grid(bench, P, r, lam_aux=LAM_AUX):
     return {'blocks': blocks, 'M': M, 'N': N, 'N_interior': len(blocks['interior'][0]), 'ratio_actual': N / P}
 
 
-def quadrature(bench, n=N_QUAD):
+def quadrature(bench, n=N_QUAD, lam_aux=LAM_AUX):
     """The Y-norm's quadrature, weighted as the collocation norm: Gauss-Legendre
-    on Omega (normalized) and on each boundary line carrying rows."""
+    on Omega (normalized) and on each boundary line carrying rows, at the
+    collocation's auxiliary weight ``lam_aux`` (default the Package 2 value)."""
     (ax, bx), (ay, by) = DOMAIN[bench]
     t, w = L.leggauss(n)
     gl = lambda a, b: (a + (b - a) * (t + 1) / 2, w / 2)  # noqa: E731  (weights sum to 1)
@@ -185,12 +186,12 @@ def quadrature(bench, n=N_QUAD):
     if bench == 'bratu':
         e, we = gl(0.0, 1.0)
         for name, x, y in (('bottom', e, 0 * e), ('top', e, 0 * e + 1), ('left', 0 * e, e), ('right', 0 * e + 1, e)):
-            blocks[name] = (x, y, LAM_AUX / 4 * we)
+            blocks[name] = (x, y, lam_aux / 4 * we)
     else:
         perim = 2 * (bx - ax) + 2 * (by - ay)
-        blocks['initial'] = (gx, 0 * gx, LAM_AUX * (bx - ax) / perim * wx)
+        blocks['initial'] = (gx, 0 * gx, lam_aux * (bx - ax) / perim * wx)
         for name, xe in (('left', ax), ('right', bx)):
-            blocks[name] = (0 * gy + xe, gy, LAM_AUX * (by - ay) / perim * wy)
+            blocks[name] = (0 * gy + xe, gy, lam_aux * (by - ay) / perim * wy)
     return blocks
 
 

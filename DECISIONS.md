@@ -17,6 +17,25 @@ v3-dev three-way comparison run.
 
 ---
 
+## 2026-12-07 -- Package 6, batch 2: item 1, the Bratu-type runs (`experiments/p6_1_bratu_type.py`)
+
+- **Runs** as Section 3: p = 5..33 at weight 10^4; weights 10, 10^3, 10^6 at p = 5..25; N/P = 5 and 20
+  at weight 10^4, p = 5..25 (the realized ratio along the iterates needs those iterates). 38 logged runs,
+  K_max = 60, termination off, the rule read from the log (Package 5 item 1's `logged_run`).
+- **Clean timings** by Package 5 item 3's protocol: `p5_3_lil.Problem('bratu_type', ...)`, added once
+  there, so item 6's LiL runs of this problem use the same system and clock.
+- **L2 reported two ways.** The advisor's `errL2` is on the 96 x 96 Gauss-Legendre rule of the norm of
+  X (`ref_screen_bratu.py`); the delivered Bratu runs report L2 on the 201 x 201 grid. Both are in
+  `terminal.csv` (`eL2_quad`, `eL2`), each with its delta_P. Costs nothing; keeps both comparisons.
+- **The realized ratio's quadrature** carries the run's boundary weight (10^4) and the source at its
+  nodes. P2-16 defines that quadrature "weighted as the collocation norm"; there both weights were 10
+  (`p2_16_certified.quadrature(lam_aux=)`, default unchanged).
+- **Laptop rehearsal, weight 10^4, N/P = 10:** H2 error, H2 delta_P and L2 error agree with
+  `expected_bratu_type.json` to three figures at all eight sizes; the rule fires at every size and
+  returns one iterate fewer than the advisor's update test at most sizes (as Section 3 anticipates).
+
+---
+
 ## 2026-12-07 -- Package 6, batch 1: the Bratu-type problem, the gravity case's step as an argument, checks K1 and K2
 
 Computational Package 6 (the advisor's instructions of 7 December 2026) replaces Addendum 3 and the

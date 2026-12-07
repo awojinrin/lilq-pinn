@@ -78,3 +78,12 @@ class Manufactured:
 
 
 PAPER = Manufactured()
+TEST_GRID = 201                     # the Bratu runs' 201 x 201 test grid (item 6: "against u* on the 201 x 201 test grid")
+
+
+def test_grid_reference(problem=PAPER, n=TEST_GRID):
+    """``((x, y), u)`` with u[i, j] = u*(x[i], y[j]) on the uniform n x n grid of the unit square: the
+    shape of ``p2_16_certified.load_reference``, so its ``error_fn`` and ``delta_P`` apply."""
+    x = np.linspace(0.0, 1.0, n)
+    X, Y = np.meshgrid(x, x, indexing='ij')
+    return (x, x.copy()), problem.components(X.ravel(), Y.ravel())['u'].reshape(n, n)

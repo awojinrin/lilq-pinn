@@ -122,12 +122,15 @@ class Problem:
     """One LiL system of item 3: ``residual``, ``jacobian`` (numpy, the analytic
     Jacobian of item 2), ``error``, ``beta0``, ``torch_residual(device)``."""
 
-    def __init__(self, bench, P, reference_dir, lam=LAM, points_dir=None):
+    def __init__(self, bench, P, reference_dir, lam=LAM, points_dir=None, problem=None):
         """``setup_s``: the system and the initial coefficients (the method's setup);
         the reference and the error evaluator are built outside it. Poisson-Boltzmann
         (Addendum 3, Section 3.1) is item 2's system: Package 4's LiL-Q set of seed 0 on
         the shipped Halton points (``points_dir``, default ``data/package4``), the
-        boundary weight ``pb.LAM``, from zero; its error is item 2's relative L2 error."""
+        boundary weight ``pb.LAM``, from zero; its error is item 2's relative L2 error.
+        The Bratu-type problem (Package 6, ``bench='bratu_type'``): Bratu's rows with the
+        manufactured source of ``problem`` (default the paper's data); its error is the
+        relative L2 error against u* on the 201 x 201 grid. ``reference_dir`` is not used."""
         self.bench, self.P, self.p = bench, P, isqrt(P)
         t0 = time.perf_counter()
         if bench == 'pb':
@@ -150,6 +153,16 @@ class Problem:
             self._torch = lambda dev: p216.torch_residual(self.rows.rows, dev)
             self.weight = lam
             self.space = 'tensor Chebyshev on the CGL set, N/P = 10 (P2-16)'
+        elif bench == 'bratu_type':
+            from problems.bratu_type import PAPER, test_grid_reference
+            problem = problem or PAPER
+            self.rows = p51.ScalarRows('bratu', P, lam, problem=problem)
+            self.beta0, self.guess = np.zeros(P), 'zero'
+            self.setup_s = time.perf_counter() - t0
+            self.error = p216.error_fn('bratu', self.p, test_grid_reference(problem))
+            self._torch = lambda dev: p216.torch_residual(self.rows.rows, dev)
+            self.weight = lam
+            self.space = 'tensor Chebyshev on the CGL set, N/P = 10 (P2-16); the Bratu-type problem (Package 6)'
         elif bench == 'burgers':
             space = p41.Space(self.p)
             self.rows = p41.Rows(space)
