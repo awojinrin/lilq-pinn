@@ -123,10 +123,10 @@ def bl_parts(family):
 class ScalarRows:
     """P2-16's rows in the interface of ``logged_run``: ``assemble`` -> (A, f), ``residual``."""
 
-    def __init__(self, bench, P, lam):
+    def __init__(self, bench, P, lam, problem=None, ratio=RATIO):
         self.bench, self.p = bench, int(round(math.sqrt(P)))
-        self.grid = p216.grid(bench, P, RATIO, lam_aux=lam)
-        self.rows = p216.Rows(bench, self.p, self.grid['blocks'])
+        self.grid = p216.grid(bench, P, ratio, lam_aux=lam)
+        self.rows = p216.Rows(bench, self.p, self.grid['blocks'], problem)
 
     def assemble(self, beta):
         A, f, _ = p216.assemble(self.rows, beta)
@@ -136,9 +136,9 @@ class ScalarRows:
         return p216.assemble(self.rows, beta, system=False)[2]
 
 
-def bl_setup(variant, case, P, lam, nu=0.1):
+def bl_setup(variant, case, P, lam, nu=0.1, ic=None):
     p, T = int(round(math.sqrt(P))), p32.CASES[case]['T']
-    _, physics = p32.physics_for(case, nu)
+    _, physics = p32.physics_for(case, nu, ic)
     space = p32.TrialSpace(variant, p, T)
     grid = cf.bl_grid(P, RATIO, T)
     rows = p32.Rows(space, physics, p32.collocation_blocks(grid, lam_aux=lam))

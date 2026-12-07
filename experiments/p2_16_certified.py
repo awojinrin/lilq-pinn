@@ -197,12 +197,28 @@ def quadrature(bench, n=N_QUAD):
 # ---------------------------------------------------------------- the linearized system
 
 class Rows:
-    """The basis at a set of blocks, evaluated once."""
+    """The basis at a set of blocks, evaluated once.
 
-    def __init__(self, bench, p, blocks):
+    ``problem`` (Bratu only): a manufactured problem with ``lam`` and ``source(x, y)``
+    (``problems.bratu_type.Manufactured``, Package 6). Its source enters the interior rows' right-hand
+    side, and its lambda replaces ``LAM_BRATU``. None: the classical Bratu problem (s = 0, lambda = 6.2)."""
+
+    def __init__(self, bench, p, blocks, problem=None):
         self.bench, self.p, self.blocks = bench, p, blocks
         dom = DOMAIN[bench]
         self.B = {name: (tensor(x, y, p, dom), np.sqrt(w2)) for name, (x, y, w2) in blocks.items()}
+        if problem is not None and bench != 'bratu':
+            raise ValueError('a manufactured source is defined for the Bratu rows only')
+        self.problem = problem
+        self.lam_pde = LAM_BRATU if problem is None else float(problem.lam)
+        self.source = None if problem is None else np.asarray(problem.source(*blocks['interior'][:2]), float)
+
+
+def bratu_residual(lap_u, u, lam, source):
+    """The Bratu interior residual lap u + lam exp(u) - s, unweighted (``source`` None: s = 0). One
+    expression for the rows, their torch twin and check K1 (Package 6)."""
+    r = lap_u + lam * np.exp(u)
+    return r if source is None else r - source
 
 
 def assemble(rows: Rows, beta, system=True):
@@ -215,12 +231,12 @@ def assemble(rows: Rows, beta, system=True):
         if name == 'interior':
             u = val @ beta
             if rows.bench == 'bratu':
-                e = LAM_BRATU * np.exp(u)
+                e = rows.lam_pde * np.exp(u)
                 lap = T[(2, 0)] + T[(0, 2)]
                 if system:
                     A.append(w[:, None] * (lap + e[:, None] * val))
-                    f.append(w * e * (u - 1))
-                R.append(w * (lap @ beta + e))
+                    f.append(w * (e * (u - 1) if rows.source is None else e * (u - 1) + rows.source))
+                R.append(w * bratu_residual(lap @ beta, u, rows.lam_pde, rows.source))
             else:
                 ux = T[(1, 0)] @ beta
                 if system:
@@ -253,7 +269,8 @@ def torch_residual(rows: Rows, device):
     for name, (T, w) in rows.B.items():
         if name == 'interior':
             if rows.bench == 'bratu':
-                blocks.append((name, 'bratu', on(T[(0, 0)]), on(T[(2, 0)] + T[(0, 2)]), on(w)))
+                src = on(np.zeros(len(w)) if rows.source is None else rows.source)
+                blocks.append((name, 'bratu', on(T[(0, 0)]), on(T[(2, 0)] + T[(0, 2)]), src, on(w)))
             else:
                 blocks.append((name, 'burgers', on(T[(0, 0)]), on(T[(1, 0)]), on(T[(0, 1)]), on(T[(2, 0)]), on(w)))
         else:
@@ -264,8 +281,8 @@ def torch_residual(rows: Rows, device):
         out = []
         for name, kind, *m in blocks:
             if kind == 'bratu':
-                V, lap, w = m
-                out.append((name, w * (lap @ beta + LAM_BRATU * torch.exp(V @ beta))))
+                V, lap, src, w = m
+                out.append((name, w * (lap @ beta + rows.lam_pde * torch.exp(V @ beta) - src)))
             elif kind == 'burgers':
                 V, Dx, Dt, Dxx, w = m
                 u, ux = V @ beta, Dx @ beta

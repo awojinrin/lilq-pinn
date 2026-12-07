@@ -11,7 +11,7 @@ When N_g = 0 (no gravity):
 
 When N_g ≠ 0 (gravity, Li & Tchelepi 2015):
     f(S) = λ_w/λ_T - (λ_w·λ_n/λ_T)·N_g
-    IC:   S(x,0) = 1 - 1/(1 + exp(-100·(x - 0.4)))
+    IC:   S(x,0) = 1 - 1/(1 + exp(-k·(x - x0))), k = ic_steepness (100), x0 = ic_center (0.4)
     T_final = 0.175
 
 BCs:  S(0,t) = S_left,  S(1,t) = S_right
@@ -69,6 +69,10 @@ class BLConfig:
     # (LiL) or pretrained into the network (NiL). None: the paper's choice,
     # 'zero' with gravity and 'ic' without.
     initial_guess: Optional[str] = None
+    # The gravity case's initial step 1 - 1/(1 + exp(-ic_steepness (x - ic_center))) (Package 6, item 2:
+    # steepness 30; item 5 varies both). The defaults are the delivered runs' step.
+    ic_steepness: float = 100.0
+    ic_center: float = 0.4
 
     @staticmethod
     def with_gravity():
@@ -130,6 +134,8 @@ class BLPhysics:
         self.x_domain = config.x_domain
         self.t_domain = (0.0, config.T_final)
         self._has_gravity = abs(config.N_g) > 1e-12
+        self.ic_steepness = float(config.ic_steepness)
+        self.ic_center = float(config.ic_center)
         self.initial_guess_mode = config.initial_guess or ('zero' if self._has_gravity else 'ic')
         if self.initial_guess_mode not in ('zero', 'ic'):
             raise ValueError(f"initial_guess must be 'zero' or 'ic', not {config.initial_guess!r}")
@@ -218,12 +224,13 @@ class BLPhysics:
         return np.exp(-10 * np.asarray(x).flatten())
 
     def _ic_gravity(self, x):
-        """Smooth step: S(x,0) = 1 - 1/(1 + exp(-100·(x-0.4)))"""
+        """Smooth step: S(x,0) = 1 - 1/(1 + exp(-k·(x - x0))), k = ic_steepness, x0 = ic_center."""
+        k, x0 = self.ic_steepness, self.ic_center
         if isinstance(x, torch.Tensor):
             xf = x.flatten()
-            return 1.0 - 1.0 / (1.0 + torch.exp(-100.0 * (xf - 0.4)))
+            return 1.0 - 1.0 / (1.0 + torch.exp(-k * (xf - x0)))
         xf = np.asarray(x).flatten()
-        return 1.0 - 1.0 / (1.0 + np.exp(-100.0 * (xf - 0.4)))
+        return 1.0 - 1.0 / (1.0 + np.exp(-k * (xf - x0)))
 
     def bc_left(self, t):
         if isinstance(t, torch.Tensor):
@@ -524,15 +531,17 @@ def reference_solution(config: BLConfig, n_intervals: int = REFERENCE_INTERVALS)
     doubling ``n_intervals`` from 2,000 to 4,000 changes the result by about
     1e-6 relative (tests). Cached per configuration."""
     return _reference_cached(config.N_g, config.M_param, config.D_coef, config.S_left, config.S_right,
-                             config.T_final, tuple(config.x_domain), int(n_intervals))
+                             config.T_final, tuple(config.x_domain), int(n_intervals),
+                             float(config.ic_steepness), float(config.ic_center))
 
 
 @functools.lru_cache(maxsize=8)
-def _reference_cached(N_g, M_param, D_coef, S_left, S_right, T_final, x_domain, n_intervals):
+def _reference_cached(N_g, M_param, D_coef, S_left, S_right, T_final, x_domain, n_intervals,
+                      ic_steepness=100.0, ic_center=0.4):
     import scipy.sparse as sp
     from scipy.integrate import solve_ivp
     cfg = BLConfig(N_g=N_g, M_param=M_param, D_coef=D_coef, S_left=S_left, S_right=S_right,
-                   T_final=T_final, x_domain=x_domain)
+                   T_final=T_final, x_domain=x_domain, ic_steepness=ic_steepness, ic_center=ic_center)
     physics = BLPhysics(cfg)
     nx, nt = TEST_GRID
     if n_intervals % (nx - 1):

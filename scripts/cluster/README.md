@@ -43,6 +43,7 @@ source venv/bin/activate
 echo "numpy==1.26.4" > constraints.txt   # keep the module's numpy: the newest matplotlib pulls numpy 2.x,
                                          # which the module's scipy 1.13.1 cannot import
 pip install --no-cache-dir -c constraints.txt matplotlib pytest threadpoolctl   # threadpoolctl: thread pools in hardware.json (2.12)
+pip install --no-cache-dir -c constraints.txt sympy==1.14.0   # Package 6: the Bratu-type source, symbolically (problems/bratu_type.py)
 pip install --no-cache-dir torch==2.10.0 --index-url https://download.pytorch.org/whl/cu126   # about 3 GB
 export PYTHONPATH=$(python -c 'import sysconfig; print(sysconfig.get_paths()["purelib"])'):$PYTHONPATH
 python -c "import numpy, scipy.linalg, torch; print(numpy.__version__, numpy.__file__, torch.__version__)"

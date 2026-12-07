@@ -17,6 +17,43 @@ v3-dev three-way comparison run.
 
 ---
 
+## 2026-12-07 -- Package 6, batch 1: the Bratu-type problem, the gravity case's step as an argument, checks K1 and K2
+
+Computational Package 6 (the advisor's instructions of 7 December 2026) replaces Addendum 3 and the
+memo of 19 November. The Addendum 3 code stays (item 6 builds on it); its Grace stages a3e and a3f
+never ran and will not. `v3-dev` was pushed up to `b9b0701` first, as Section 2 asks (scanned: no
+account, scratch path, user name or laptop path in the diff, the messages or the tree).
+
+- **Bratu-type problem** (`problems/bratu_type.py`). u* = A sin(pi x) sin(pi y)(1 + tanh(k(x + y - c))),
+  paper data A = 0.5, k = 4, c = 1, lambda = 6.2. **The derivatives and the source are computed with
+  sympy** (diff and lambdify), as item 1 says and `ref_bratu_type.py` does; the data enter as exact
+  rationals of their decimals, as there. A closed-form NumPy version was written first and replaced
+  the same day: the user's decision is to follow the advisor's construction where it costs little
+  (here: sympy becomes a dependency, `requirements.txt` 1.14.0, and is installed on Grace,
+  `scripts/cluster/README.md`).
+- **The rows.** `p2_16_certified.Rows(..., problem=None)`: a manufactured problem's source enters the
+  interior right-hand side (f = e(u - 1) + s; R = lap u + lambda e^u - s) and its lambda replaces
+  `LAM_BRATU`. One expression (`bratu_residual`) for the rows, the torch twin and K1. Default None:
+  the classical rows, unchanged (K2; no module constant is mutated, unlike the advisor's script for
+  item 5's lambda = 3 and 10). `p5_1_weights.ScalarRows` passes `problem` and the ratio through.
+- **Gravity step.** `BLConfig.ic_steepness` (100) and `ic_center` (0.4); `p3_2.physics_for(case, nu,
+  ic=(k, x0))` and `p5_1.bl_setup(..., ic=)`; the finite-difference reference's cache key includes
+  both. The defaults are the delivered runs. The advisor's scripts patch the class instead.
+- **K1 (LiL rows).** At p = 5..33 and the nine changed data sets of item 5 (p = 21): interior
+  residual of u* <= 1e-10 relative to max |s|, boundary values <= 1e-14 relative to max |u*|. Laptop:
+  the interior residual is exactly 0 (the source and the derivatives are the same sympy expressions,
+  so they cancel in floating point; the check still catches a wrong lambda, sign or row, see the
+  test), boundary 2.4e-16. The network half of K1 comes with item 6.
+- **K2.** Delivered runs made again with this code: Package 5 item 1 viscous Buckley-Leverett P = 576,
+  weight 10^4, **both spaces** (the text names neither; both cost minutes), and Package 4 item 2a
+  p = 18, seed 0. Rule step and returned iterate equal; other numbers within 1e-3 relative, set
+  before running from the tables' three figures and above Package 4's recorded cross-machine spread.
+  Laptop: steps equal in all three, largest difference 6.4e-8 (PB eH2). Passed.
+- **Item 1 check against the advisor's values** (test): H2 error at p = 9 and 13, weight 10^4,
+  his update test: within 5% of 9.75e-2 and 1.13e-2.
+
+---
+
 ## 2026-11-19 -- Package 5, Addendum 3, batch 5d: the remaining runs (stage a3f), built before the estimate
 
 **What the stage runs** (results/package5_a3_full, its own commit lock):
