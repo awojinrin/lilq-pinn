@@ -333,6 +333,54 @@ def make_test_error_fn(basis_h_tilde, physics, P_fvm, n_h):
     return test_errors
 
 
+def assemble_darcy(physics: DarcyPhysics, basis_h_tilde, basis_u, basis_v, x_pde, y_pde):
+    """The LiL-Q rows of the Darcy solve at the collocation points (``x_pde``, ``y_pde``, the cell
+    centres in the order of ``physics.K_star.ravel()``): ``(A, b)``. Linear, no boundary rows (the
+    lifting meets them). Shared by ``solve_lilq_darcy`` and the two-level estimate of Package 6,
+    item 3 (one assembly, no copy)."""
+    R = physics.R
+    n_pde = len(x_pde)
+    n_h, n_u, n_v = basis_h_tilde.n_basis, basis_u.n_basis, basis_v.n_basis
+    sqrt_K = np.sqrt(physics.K_star.ravel())
+
+    # Basis evaluations
+    dh_dx = basis_h_tilde.derivative(x_pde, y_pde, dx=1, dy=0)
+    dh_dy = basis_h_tilde.derivative(x_pde, y_pde, dx=0, dy=1)
+    Phi_u = basis_u.evaluate(x_pde, y_pde)
+    du_dx = basis_u.derivative(x_pde, y_pde, dx=1, dy=0)
+    Phi_v = basis_v.evaluate(x_pde, y_pde)
+    dv_dy = basis_v.derivative(x_pde, y_pde, dx=0, dy=1)
+
+    # Darcy-x: u*/sqrt(K*) + sqrt(K*)*R*dh_tilde*/dx* = 0
+    A_Dx = np.hstack([
+        (sqrt_K * R)[:, None] * dh_dx,
+        Phi_u / sqrt_K[:, None],
+        np.zeros((n_pde, n_v)),
+    ])
+    b_Dx = np.zeros(n_pde)
+
+    # Darcy-y: v*/sqrt(K*) + sqrt(K*)*dh_tilde*/dy* = -sqrt(K*)
+    A_Dy = np.hstack([
+        sqrt_K[:, None] * dh_dy,
+        np.zeros((n_pde, n_u)),
+        Phi_v / sqrt_K[:, None],
+    ])
+    b_Dy = -sqrt_K   # lifting function contribution
+
+    # Continuity: R*du*/dx* + dv*/dy* = 0  (no K -- matches PINN)
+    A_CE = np.hstack([
+        np.zeros((n_pde, n_h)),
+        R * du_dx,
+        dv_dy,
+    ])
+    b_CE = np.zeros(n_pde)
+
+    # Stack (no BC rows -- satisfied exactly by construction)
+    A = np.vstack([A_Dx, A_Dy, A_CE])
+    b = np.concatenate([b_Dx, b_Dy, b_CE])
+    return A, b
+
+
 def solve_lilq_darcy(config: DarcyConfig,
                      physics: DarcyPhysics,
                      verbose: bool = True,
@@ -435,9 +483,6 @@ def solve_lilq_darcy(config: DarcyConfig,
     y_pde = Yg.ravel()
     n_pde = len(x_pde)
 
-    # K* at collocation points (same ordering as permeability array)
-    sqrt_K = np.sqrt(physics.K_star.ravel())
-
     if verbose:
         print("=" * 70)
         print("LiL-Q SOLVER -- DARCY / SPE10 (sqrt(K*) normalization)")
@@ -464,41 +509,7 @@ def solve_lilq_darcy(config: DarcyConfig,
     t_start = time.perf_counter()
     t0 = time.perf_counter()
 
-    # Basis evaluations
-    dh_dx = basis_h_tilde.derivative(x_pde, y_pde, dx=1, dy=0)
-    dh_dy = basis_h_tilde.derivative(x_pde, y_pde, dx=0, dy=1)
-    Phi_u = basis_u.evaluate(x_pde, y_pde)
-    du_dx = basis_u.derivative(x_pde, y_pde, dx=1, dy=0)
-    Phi_v = basis_v.evaluate(x_pde, y_pde)
-    dv_dy = basis_v.derivative(x_pde, y_pde, dx=0, dy=1)
-
-    # Darcy-x: u*/sqrt(K*) + sqrt(K*)*R*dh_tilde*/dx* = 0
-    A_Dx = np.hstack([
-        (sqrt_K * R)[:, None] * dh_dx,
-        Phi_u / sqrt_K[:, None],
-        np.zeros((n_pde, n_v)),
-    ])
-    b_Dx = np.zeros(n_pde)
-
-    # Darcy-y: v*/sqrt(K*) + sqrt(K*)*dh_tilde*/dy* = -sqrt(K*)
-    A_Dy = np.hstack([
-        sqrt_K[:, None] * dh_dy,
-        np.zeros((n_pde, n_u)),
-        Phi_v / sqrt_K[:, None],
-    ])
-    b_Dy = -sqrt_K   # lifting function contribution
-
-    # Continuity: R*du*/dx* + dv*/dy* = 0  (no K -- matches PINN)
-    A_CE = np.hstack([
-        np.zeros((n_pde, n_h)),
-        R * du_dx,
-        dv_dy,
-    ])
-    b_CE = np.zeros(n_pde)
-
-    # Stack (no BC rows -- satisfied exactly by construction)
-    A = np.vstack([A_Dx, A_Dy, A_CE])
-    b = np.concatenate([b_Dx, b_Dy, b_CE])
+    A, b = assemble_darcy(physics, basis_h_tilde, basis_u, basis_v, x_pde, y_pde)
 
     t_build = time.perf_counter() - t_start
     t_assemble_s = time.perf_counter() - t0

@@ -593,6 +593,145 @@ def make_test_error_fn(physics, basis_u, basis_v, basis_p):
     return test_errors
 
 
+class KovasznayRows:
+    """The quasilinearized rows of the Kovasznay solve on the collocation set ``pts``
+    (``_generate_collocation``) with the bases of u, v, p: the basis matrices are evaluated once here;
+    ``assemble(theta)`` gives the weighted ``(A_sys, b_sys)`` at ``theta = [theta_u; theta_v; theta_p]``
+    (``assemble_split`` takes the parts), ``residual(theta)`` the weighted nonlinear residual vector
+    (``_make_kovasznay_residual_vector_fn``, derived independently of the assembly). Used by
+    ``solve_kovasznay`` (one assembly, no copy) and by the two-level estimate of Package 6, item 3."""
+
+    def __init__(self, config: KovasznayConfig, physics: KovasznayPhysics, basis_u, basis_v, basis_p, pts):
+        nu = physics.nu
+        xp, yp = pts['x_pde'], pts['y_pde']
+        n_pde = pts['n_pde']
+        self.config, self.n_pde, self.nu = config, n_pde, nu
+        self.Pu, self.Pv, self.Pp = basis_u.n_basis, basis_v.n_basis, basis_p.n_basis
+
+        # Precompute basis matrices
+        Phi_u = basis_u.evaluate(xp, yp)
+        Phi_u_x = basis_u.derivative(xp, yp, dx=1, dy=0)
+        Phi_u_y = basis_u.derivative(xp, yp, dx=0, dy=1)
+        Phi_u_xx = basis_u.derivative(xp, yp, dx=2, dy=0)
+        Phi_u_yy = basis_u.derivative(xp, yp, dx=0, dy=2)
+
+        Phi_v = basis_v.evaluate(xp, yp)
+        Phi_v_x = basis_v.derivative(xp, yp, dx=1, dy=0)
+        Phi_v_y = basis_v.derivative(xp, yp, dx=0, dy=1)
+        Phi_v_xx = basis_v.derivative(xp, yp, dx=2, dy=0)
+        Phi_v_yy = basis_v.derivative(xp, yp, dx=0, dy=2)
+
+        Phi_p = basis_p.evaluate(xp, yp)
+        Phi_p_x = basis_p.derivative(xp, yp, dx=1, dy=0)
+        Phi_p_y = basis_p.derivative(xp, yp, dx=0, dy=1)
+
+        Diff_u = -nu * (Phi_u_xx + Phi_u_yy)
+        Diff_v = -nu * (Phi_v_xx + Phi_v_yy)
+
+        # BC basis matrices
+        bc_blocks = {}
+        for edge in ['bot', 'top', 'left', 'right']:
+            xe, ye = pts[f'x_{edge}'], pts[f'y_{edge}']
+            bc_blocks[edge] = {
+                'Phi_u': basis_u.evaluate(xe, ye),
+                'Phi_v': basis_v.evaluate(xe, ye),
+                'Phi_p': basis_p.evaluate(xe, ye),
+                'u_exact': physics.exact_u(xe, ye),
+                'v_exact': physics.exact_v(xe, ye),
+                'n': len(xe),
+            }
+
+        # Pressure pin
+        x_pin = np.array([config.x_domain[0]], dtype=np.float64)
+        y_pin = np.array([config.y_domain[0]], dtype=np.float64)
+        Phi_p_pin = basis_p.evaluate(x_pin, y_pin)
+        p_pin_val = physics.exact_p(x_pin[0], y_pin[0])
+
+        rw = _row_weights(config, n_pde, pts['n_dim'], {e: bc_blocks[e]['n'] for e in EDGES})
+        self.__dict__.update(
+            Phi_u=Phi_u, Phi_u_x=Phi_u_x, Phi_u_y=Phi_u_y, Phi_u_xx=Phi_u_xx, Phi_u_yy=Phi_u_yy, Phi_v=Phi_v,
+            Phi_v_x=Phi_v_x, Phi_v_y=Phi_v_y, Phi_v_xx=Phi_v_xx, Phi_v_yy=Phi_v_yy, Phi_p=Phi_p,
+            Phi_p_x=Phi_p_x, Phi_p_y=Phi_p_y, Diff_u=Diff_u, Diff_v=Diff_v, bc_blocks=bc_blocks, x_pin=x_pin,
+            y_pin=y_pin, Phi_p_pin=Phi_p_pin, p_pin_val=p_pin_val, rw=rw)
+        self._residual = None
+
+    def assemble(self, theta):
+        theta = np.asarray(theta, dtype=np.float64)
+        Pu, Pv = self.Pu, self.Pv
+        return self.assemble_split(theta[:Pu], theta[Pu:Pu + Pv])
+
+    def residual(self, theta):
+        if self._residual is None:
+            c = self.config
+            self._residual = _make_kovasznay_residual_vector_fn(
+                self.Phi_u, self.Phi_u_x, self.Phi_u_y, self.Phi_u_xx, self.Phi_u_yy,
+                self.Phi_v, self.Phi_v_x, self.Phi_v_y, self.Phi_v_xx, self.Phi_v_yy,
+                self.Phi_p_x, self.Phi_p_y, self.bc_blocks, self.Phi_p_pin, self.p_pin_val,
+                self.nu, self.Pu, self.Pv, self.Pp, self.n_pde, c.lambda_mom, c.lambda_cont, c.lambda_bc,
+                row_weights=self.rw if c.weights == 'clenshaw_curtis' else None)
+        return self._residual(np.asarray(theta, dtype=np.float64))
+
+    def assemble_split(self, theta_u, theta_v):
+        """The rows at the iterate (theta_u, theta_v); the pressure enters linearly."""
+        (Phi_u, Phi_u_x, Phi_u_y, Phi_v, Phi_v_x, Phi_v_y, Phi_p_x, Phi_p_y, Diff_u, Diff_v, bc_blocks,
+         Phi_p_pin, p_pin_val, rw) = (
+            self.Phi_u, self.Phi_u_x, self.Phi_u_y, self.Phi_v, self.Phi_v_x, self.Phi_v_y, self.Phi_p_x,
+            self.Phi_p_y, self.Diff_u, self.Diff_v, self.bc_blocks, self.Phi_p_pin, self.p_pin_val, self.rw)
+        n_pde, Pu, Pv, Pp = self.n_pde, self.Pu, self.Pv, self.Pp
+        uk = Phi_u @ theta_u
+        uk_x = Phi_u_x @ theta_u
+        uk_y = Phi_u_y @ theta_u
+        vk = Phi_v @ theta_v
+        vk_x = Phi_v_x @ theta_v
+        vk_y = Phi_v_y @ theta_v
+
+        # x-momentum
+        A_mom1_u = uk[:, None] * Phi_u_x + uk_x[:, None] * Phi_u + vk[:, None] * Phi_u_y + Diff_u
+        A_mom1_v = uk_y[:, None] * Phi_v
+        A_mom1_p = Phi_p_x
+        b_mom1 = uk * uk_x + vk * uk_y
+
+        # y-momentum
+        A_mom2_u = vk_x[:, None] * Phi_u
+        A_mom2_v = uk[:, None] * Phi_v_x + vk_y[:, None] * Phi_v + vk[:, None] * Phi_v_y + Diff_v
+        A_mom2_p = Phi_p_y
+        b_mom2 = uk * vk_x + vk * vk_y
+
+        # Continuity
+        A_cont_u = Phi_u_x
+        A_cont_v = Phi_v_y
+        Z_cont_p = np.zeros((n_pde, Pp))
+
+        w_mom, w_cont = rw['mom'], rw['cont']
+
+        A_rows = [
+            _weigh(w_mom, np.hstack([A_mom1_u, A_mom1_v, A_mom1_p])),
+            _weigh(w_mom, np.hstack([A_mom2_u, A_mom2_v, A_mom2_p])),
+            _weigh(w_cont, np.hstack([A_cont_u, A_cont_v, Z_cont_p])),
+        ]
+        b_rows = [_weigh(w_mom, b_mom1), _weigh(w_mom, b_mom2), _weigh(w_cont, np.zeros(n_pde))]
+
+        # BC rows
+        for edge in ['bot', 'top', 'left', 'right']:
+            blk = bc_blocks[edge]
+            ne = blk['n']
+            w_bc = rw['bc'][edge]
+
+            A_rows.append(_weigh(w_bc, np.hstack([blk['Phi_u'], np.zeros((ne, Pv)), np.zeros((ne, Pp))])))
+            b_rows.append(_weigh(w_bc, blk['u_exact']))
+
+            A_rows.append(_weigh(w_bc, np.hstack([np.zeros((ne, Pu)), blk['Phi_v'], np.zeros((ne, Pp))])))
+            b_rows.append(_weigh(w_bc, blk['v_exact']))
+
+        # Pressure pin
+        w_pin = rw['pin']
+        A_rows.append(w_pin * np.hstack([np.zeros((1, Pu)), np.zeros((1, Pv)), Phi_p_pin]))
+        b_rows.append(w_pin * np.array([p_pin_val]))
+
+        A_sys = np.vstack(A_rows)
+        b_sys = np.concatenate(b_rows)
+        return A_sys, b_sys
+
 def solve_kovasznay(config: KovasznayConfig, verbose=True,
                      iteration_logger=None, run_json_path=None,
                      analyze_conditioning: bool = False,
@@ -702,46 +841,13 @@ def solve_kovasznay(config: KovasznayConfig, verbose=True,
     xp, yp = pts['x_pde'], pts['y_pde']
     n_pde = pts['n_pde']
 
-    # Precompute basis matrices
-    Phi_u = basis_u.evaluate(xp, yp)
-    Phi_u_x = basis_u.derivative(xp, yp, dx=1, dy=0)
-    Phi_u_y = basis_u.derivative(xp, yp, dx=0, dy=1)
-    Phi_u_xx = basis_u.derivative(xp, yp, dx=2, dy=0)
-    Phi_u_yy = basis_u.derivative(xp, yp, dx=0, dy=2)
-
-    Phi_v = basis_v.evaluate(xp, yp)
-    Phi_v_x = basis_v.derivative(xp, yp, dx=1, dy=0)
-    Phi_v_y = basis_v.derivative(xp, yp, dx=0, dy=1)
-    Phi_v_xx = basis_v.derivative(xp, yp, dx=2, dy=0)
-    Phi_v_yy = basis_v.derivative(xp, yp, dx=0, dy=2)
-
-    Phi_p = basis_p.evaluate(xp, yp)
-    Phi_p_x = basis_p.derivative(xp, yp, dx=1, dy=0)
-    Phi_p_y = basis_p.derivative(xp, yp, dx=0, dy=1)
-
-    Diff_u = -nu * (Phi_u_xx + Phi_u_yy)
-    Diff_v = -nu * (Phi_v_xx + Phi_v_yy)
-
-    # BC basis matrices
-    bc_blocks = {}
-    for edge in ['bot', 'top', 'left', 'right']:
-        xe, ye = pts[f'x_{edge}'], pts[f'y_{edge}']
-        bc_blocks[edge] = {
-            'Phi_u': basis_u.evaluate(xe, ye),
-            'Phi_v': basis_v.evaluate(xe, ye),
-            'Phi_p': basis_p.evaluate(xe, ye),
-            'u_exact': physics.exact_u(xe, ye),
-            'v_exact': physics.exact_v(xe, ye),
-            'n': len(xe),
-        }
-
-    # Pressure pin
-    x_pin = np.array([config.x_domain[0]], dtype=np.float64)
-    y_pin = np.array([config.y_domain[0]], dtype=np.float64)
-    Phi_p_pin = basis_p.evaluate(x_pin, y_pin)
-    p_pin_val = physics.exact_p(x_pin[0], y_pin[0])
-
-    rw = _row_weights(config, n_pde, pts['n_dim'], {e: bc_blocks[e]['n'] for e in EDGES})
+    # Basis matrices and row weights (KovasznayRows: shared with the two-level estimate)
+    rows = KovasznayRows(config, physics, basis_u, basis_v, basis_p, pts)
+    (Phi_u, Phi_u_x, Phi_u_y, Phi_u_xx, Phi_u_yy, Phi_v, Phi_v_x, Phi_v_y, Phi_v_xx, Phi_v_yy, Phi_p, Phi_p_x,
+     Phi_p_y, bc_blocks, x_pin, y_pin, Phi_p_pin, p_pin_val, rw) = (
+        rows.Phi_u, rows.Phi_u_x, rows.Phi_u_y, rows.Phi_u_xx, rows.Phi_u_yy, rows.Phi_v, rows.Phi_v_x,
+        rows.Phi_v_y, rows.Phi_v_xx, rows.Phi_v_yy, rows.Phi_p, rows.Phi_p_x, rows.Phi_p_y, rows.bc_blocks,
+        rows.x_pin, rows.y_pin, rows.Phi_p_pin, rows.p_pin_val, rows.rw)
     cc_weights = rw if config.weights == 'clenshaw_curtis' else None   # for the diagnostic functions
 
     if collocation_path is not None:           # every row, in assembly order (Addendum v2.2 2.8.3)
@@ -816,58 +922,7 @@ def solve_kovasznay(config: KovasznayConfig, verbose=True,
         t_iter = time.perf_counter()
         t0 = time.perf_counter()
 
-        uk = Phi_u @ theta_u
-        uk_x = Phi_u_x @ theta_u
-        uk_y = Phi_u_y @ theta_u
-        vk = Phi_v @ theta_v
-        vk_x = Phi_v_x @ theta_v
-        vk_y = Phi_v_y @ theta_v
-
-        # x-momentum
-        A_mom1_u = uk[:, None] * Phi_u_x + uk_x[:, None] * Phi_u + vk[:, None] * Phi_u_y + Diff_u
-        A_mom1_v = uk_y[:, None] * Phi_v
-        A_mom1_p = Phi_p_x
-        b_mom1 = uk * uk_x + vk * uk_y
-
-        # y-momentum
-        A_mom2_u = vk_x[:, None] * Phi_u
-        A_mom2_v = uk[:, None] * Phi_v_x + vk_y[:, None] * Phi_v + vk[:, None] * Phi_v_y + Diff_v
-        A_mom2_p = Phi_p_y
-        b_mom2 = uk * vk_x + vk * vk_y
-
-        # Continuity
-        A_cont_u = Phi_u_x
-        A_cont_v = Phi_v_y
-        Z_cont_p = np.zeros((n_pde, Pp))
-
-        w_mom, w_cont = rw['mom'], rw['cont']
-
-        A_rows = [
-            _weigh(w_mom, np.hstack([A_mom1_u, A_mom1_v, A_mom1_p])),
-            _weigh(w_mom, np.hstack([A_mom2_u, A_mom2_v, A_mom2_p])),
-            _weigh(w_cont, np.hstack([A_cont_u, A_cont_v, Z_cont_p])),
-        ]
-        b_rows = [_weigh(w_mom, b_mom1), _weigh(w_mom, b_mom2), _weigh(w_cont, np.zeros(n_pde))]
-
-        # BC rows
-        for edge in ['bot', 'top', 'left', 'right']:
-            blk = bc_blocks[edge]
-            ne = blk['n']
-            w_bc = rw['bc'][edge]
-
-            A_rows.append(_weigh(w_bc, np.hstack([blk['Phi_u'], np.zeros((ne, Pv)), np.zeros((ne, Pp))])))
-            b_rows.append(_weigh(w_bc, blk['u_exact']))
-
-            A_rows.append(_weigh(w_bc, np.hstack([np.zeros((ne, Pu)), blk['Phi_v'], np.zeros((ne, Pp))])))
-            b_rows.append(_weigh(w_bc, blk['v_exact']))
-
-        # Pressure pin
-        w_pin = rw['pin']
-        A_rows.append(w_pin * np.hstack([np.zeros((1, Pu)), np.zeros((1, Pv)), Phi_p_pin]))
-        b_rows.append(w_pin * np.array([p_pin_val]))
-
-        A_sys = np.vstack(A_rows)
-        b_sys = np.concatenate(b_rows)
+        A_sys, b_sys = rows.assemble_split(theta_u, theta_v)
         t_assemble_s = time.perf_counter() - t0
 
         solver_path = 'cpu_gelsy'

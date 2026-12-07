@@ -17,6 +17,68 @@ v3-dev three-way comparison run.
 
 ---
 
+## 2026-12-07 -- Package 6, batch 4b: item 3's system configurations (Kovasznay, Beltrami, Darcy)
+
+- **One assembly per problem, shared.** The estimate needs each system's rows at any size on any point
+  set, so the delivered solves' assembly is now a callable they share: `kovasznay.KovasznayRows`
+  (`assemble`, `assemble_split`, and `residual` from the independently derived residual function),
+  `darcy.assemble_darcy`, `elasticity.assemble_elasticity` (batch 4a). Beltrami already had one
+  (`p3_1.System`). Each refactor is bit-for-bit: the coefficients, errors and every logged
+  `iterations.csv` value except timings hash the same before and after (Kovasznay at N = 6, 7, 8,
+  including the CGL / Clenshaw-Curtis and lambda_cont = 2 variants; Darcy S1 order 10 and SPE10 order 14).
+- **Kovasznay** (the paper configuration): space N (Chebyshev, N per direction, u, v, p); Algorithm 1
+  from zero by `iterate_to_rule`; norms per field u, v, p, root mean square on the 200 x 200 grid, the
+  pressure as solved (the delivered rel_l2_u/v/p). Laptop: est/err 1.00-1.01 at N = 10 and 15, + 5.
+- **Beltrami:** the coefficients are Package 5 item 1's (`B1_L1_lam1e4`, `B2_L1_lam1e4`), no new
+  solve. The returned iterate is Algorithm 1's: beta^(k) with k the rule's step + 1, recomputed from
+  `iterations.csv` (P3-1's `k_rule` column; its `returned_iterate` column is the paper's 1e-9
+  criterion, not used). Own points: the level-1 grid of the enriched size (B2: M = 15, B3: M = 16),
+  pins at pin_scale 1, lambda_bc = lambda_ic = 10^4. Norms per field u, v, w, p on the 21^3 x 11 grid
+  in `p3_1.field_errors`' metric, the pressure (of the error and of the step) with its mean removed per
+  time level. The B1 -> B2 and B2 -> B3 steps need ~7 GB and ~20+ GB for A+ alone: Grace only.
+- **Darcy** (S1, S2, S3, SPE10; order 32 -> 36): the collocation set is the cell centres for every
+  order, so own = same. The bases nest with the order (the augmented cosine factor has its linear
+  function first), so the embedding is the leading block per tensor factor (`embed_block`). The only
+  delivered error is delta_FV, so the estimate is reported in its norm: the pressure increment
+  dP h~ of the step at the cell centres over ||p_FV - p_bot||; the error before and after the step is
+  delta_FV. Velocities have no delivered error and are not estimated (stated in the report). Laptop S1:
+  step = difference of the two solves exactly; delta_FV 1.37e-4 -> 1.13e-4, est/delta_FV 0.40, q 1.43
+  (delta_FV is a distance to another discretization, not an error, so the ratio need not be near 1).
+
+---
+
+## 2026-12-07 -- Package 6, batch 4a: item 3's estimate (`lilq/estimate.py`, `experiments/p6_problems.py`) and check K3
+
+- **One entry point, problem-agnostic** (`lilq.estimate.estimate`): embed c in V+, assemble the
+  linearized rows of V+ at the embedded c on the chosen point set, one gelsy solve (rcond = eps, the
+  iteration's solver), estimate = norm of X of the step, q = ||A+ c+ - f+|| / ||A+ d||. The problem
+  knowledge sits in a configuration object (`system`, `embed`, `norm`, `error`, `reference_norm`);
+  norms may be per field (a dict) for the systems.
+- **Configurations** (`p6_problems`) wrap the delivered systems with no new operator: Bratu-type
+  (item 1's rows), Burgers and Buckley-Leverett (Package 5 item 1's rows, `bl_setup`, any named case),
+  Poisson-Boltzmann (Package 4's LiL-Q set; Halton points from `data/package5`, 16,000 per seed, whose
+  first 8,000 are Package 4's: p > 31 needs more than 8,000), and elasticity.
+- **The "same" point set** is the point set of the solve in V with the basis of V+: the row builders
+  take the size of their point set separately (`points_P` in `p5_1.ScalarRows`/`bl_setup`; the
+  Poisson-Boltzmann ratio is set so the point count is V's, as `ref_estimate.py` does).
+- **Random features:** `pb.Features` (explicit draws) and `pb.append_features`; the enrichment is
+  `RandomFeatures(P // 2, sigma, 50 + draw)` appended (Section 5.4).
+- **Elasticity** (P2-10's compatible manufactured solution): the solve's assembly is now one function,
+  `problems.elasticity.assemble_elasticity`, called by `solve_elasticity` and by the estimate. The
+  solve is bit-for-bit unchanged (coefficients' sha256 and errors equal before and after, both
+  solutions, both boundary modes, N = 5 and 10). Norms per field (u_x, u_y): root mean square on P2-10's
+  200 x 200 grid, so the relative values are P2-10's rel_l2 (the norms its errors were delivered in).
+- **K3** (set before running): three rows of `expected_estimate.json` (Bratu-type P = 169, Burgers
+  P = 289, Poisson-Boltzmann Chebyshev seed 0 P = 196; + 4, own points) to two figures; the linear half
+  on elasticity, N = 5, 10, 15, 20 with N + 2 and N + 5: the step from the solution in V against the
+  difference of the two solutions from the delivered route (`solve_elasticity`), max |difference| /
+  max |theta_V+| <= 1e-10. On own points they agree exactly (same rows, same solver), which is what the
+  check asks; the tests' negative control on the "same" set differs by 3e-3 and fails it.
+- **Laptop:** the three rows reproduce to four figures; elasticity est/err at N + 5 0.98 to 1.00 per
+  field (his 0.99 to 1.00), q 0.03 to 1.2e-4.
+
+---
+
 ## 2026-12-07 -- Package 6, batch 3: item 2, gravity Buckley-Leverett with steepness 30 (`experiments/p6_2_bl_gravity30.py`)
 
 - **A gravity case named by its step** (`p3_2.case_info`): `gravity30` (item 2), and for item 5
