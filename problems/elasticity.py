@@ -267,76 +267,16 @@ def _generate_collocation(config: ElasticityConfig, physics: ElasticityPhysics, 
 # Solver (single QR solve — linear PDE)
 # ─────────────────────────────────────────────────────────────────────────────
 
-TEST_GRID = (200, 200)  # the paper's elasticity evaluation grid (Section 2 names none)
-
-
-def make_test_error_fn(physics, basis_u, basis_v, config):
-    """``beta -> eps_u/eps_v/maxerr_*`` for the displacements u_x, u_y on a
-    uniform 200 x 200 grid (the grid behind Table 7's errors). ``beta`` is
-    ``[theta_u; theta_v]``."""
-    xs = np.linspace(*config.x_domain, TEST_GRID[0])
-    ys = np.linspace(*config.y_domain, TEST_GRID[1])
-    X, Y = np.meshgrid(xs, ys, indexing='ij')
-    ue, ve = physics.exact_ux(X, Y), physics.exact_uy(X, Y)
-    Pu = basis_u.n_basis
-
-    def test_errors(beta):
-        u = tensor_grid_values(basis_u, beta[:Pu], [xs, ys])
-        v = tensor_grid_values(basis_v, beta[Pu:], [xs, ys])
-        return {'eps_u': rel_l2(u, ue), 'eps_v': rel_l2(v, ve),
-                'maxerr_u': max_abs(u, ue), 'maxerr_v': max_abs(v, ve)}
-
-    return test_errors
-
-
-def solve_elasticity(config: ElasticityConfig, verbose=True,
-                     iteration_logger=None, run_json_path=None, diagnostics: bool = True,
-                     physics: ElasticityPhysics = None) -> Dict:
-    """Solve linear elasticity via a single LiL-Q QR solve.
-
-    ``iteration_logger`` : ``lilq.iteration_log.IterationLogger``, optional
-        When given, the Section 3.1 ``iterations.csv`` rows for this solve
-        are recorded -- the same layout as Darcy's (the other linear
-        problem): ``k=0`` for the single solve, assembled at the zero
-        vector, and the terminal ``k=1`` with the residual at the
-        solution. The PDE rows (both momentum equations) share one weight,
-        so the interior norms are populated.
-    ``run_json_path`` : str or Path, optional
-        Writes the Section 3.1 ``run.json``; requires ``iteration_logger``.
-    ``physics`` : the exact solution, body force and traction data
-        (default: the paper's, ``ElasticityPhysics(config)``;
-        ``ManufacturedElasticityPhysics`` for Package 2, item 8).
-    """
-    if run_json_path is not None and iteration_logger is None:
-        raise ValueError("run_json_path requires iteration_logger (for first_stall_iteration).")
-    # diagnostics=False (clean timing; the advisor's reply to wave 2): no
-    # logger. The timed phases (time_lil_s, solve_time_qr) have no other
-    # passive work; the errors after the solve are in solve_time_total only.
-    if not diagnostics and iteration_logger is not None:
-        raise ValueError("diagnostics=False excludes iteration_logger.")
-    physics = ElasticityPhysics(config) if physics is None else physics
+def assemble_elasticity(config: ElasticityConfig, physics: ElasticityPhysics, basis_u, basis_v, pts) -> Dict:
+    """The weighted least-squares rows of the elasticity solve on the collocation set ``pts``
+    (``_generate_collocation``) with the bases ``basis_u``, ``basis_v``: ``A_sys``, ``b_sys`` and the
+    pieces the solve reports from (the PDE blocks, body forces, weights, row counts). The problem is
+    linear: the rows do not depend on the coefficients. Shared by ``solve_elasticity`` and the
+    two-level estimate of Package 6, item 3 (one assembly, no copy)."""
     lam, mu = physics.lam, physics.mu
     C11, C12 = physics.C11, physics.C12
     C_cross = lam + mu
-
-    basis_u = create_basis_2d(config.basis_u, config.N_x, config.N_y,
-                              config.x_domain, config.y_domain)
-    basis_v = create_basis_2d(config.basis_v, config.N_x, config.N_y,
-                              config.x_domain, config.y_domain)
-
     Pu, Pv = basis_u.n_basis, basis_v.n_basis
-    P_total = Pu + Pv
-
-    if verbose:
-        print("=" * 70)
-        print("LiL DIRECT SOLVE: Linear Elasticity")
-        print(f"  P_u={Pu}, P_v={Pv}, P_total={P_total}")
-        print(f"  BC mode: {config.bc_mode}")
-        print("=" * 70)
-
-    t_start = time.perf_counter()
-    t0 = time.perf_counter()
-    pts = _generate_collocation(config, physics, P_total)
     x_pde, y_pde = pts['x_pde'], pts['y_pde']
     n_pde = pts['n_pde']
 
@@ -413,6 +353,84 @@ def solve_elasticity(config: ElasticityConfig, verbose=True,
 
     A_sys = np.vstack(A_rows)
     b_sys = np.concatenate(b_rows)
+    return {'A_sys': A_sys, 'b_sys': b_sys, 'A_pde_uu': A_pde_uu, 'A_pde_uv': A_pde_uv,
+            'A_pde_vu': A_pde_vu, 'A_pde_vv': A_pde_vv, 'fx': fx, 'fy': fy, 'w_pde': w_pde,
+            'n_pde': n_pde, 'n_bc_total': n_bc_total, 'lb': lb}
+
+TEST_GRID = (200, 200)  # the paper's elasticity evaluation grid (Section 2 names none)
+
+
+def make_test_error_fn(physics, basis_u, basis_v, config):
+    """``beta -> eps_u/eps_v/maxerr_*`` for the displacements u_x, u_y on a
+    uniform 200 x 200 grid (the grid behind Table 7's errors). ``beta`` is
+    ``[theta_u; theta_v]``."""
+    xs = np.linspace(*config.x_domain, TEST_GRID[0])
+    ys = np.linspace(*config.y_domain, TEST_GRID[1])
+    X, Y = np.meshgrid(xs, ys, indexing='ij')
+    ue, ve = physics.exact_ux(X, Y), physics.exact_uy(X, Y)
+    Pu = basis_u.n_basis
+
+    def test_errors(beta):
+        u = tensor_grid_values(basis_u, beta[:Pu], [xs, ys])
+        v = tensor_grid_values(basis_v, beta[Pu:], [xs, ys])
+        return {'eps_u': rel_l2(u, ue), 'eps_v': rel_l2(v, ve),
+                'maxerr_u': max_abs(u, ue), 'maxerr_v': max_abs(v, ve)}
+
+    return test_errors
+
+
+def solve_elasticity(config: ElasticityConfig, verbose=True,
+                     iteration_logger=None, run_json_path=None, diagnostics: bool = True,
+                     physics: ElasticityPhysics = None) -> Dict:
+    """Solve linear elasticity via a single LiL-Q QR solve.
+
+    ``iteration_logger`` : ``lilq.iteration_log.IterationLogger``, optional
+        When given, the Section 3.1 ``iterations.csv`` rows for this solve
+        are recorded -- the same layout as Darcy's (the other linear
+        problem): ``k=0`` for the single solve, assembled at the zero
+        vector, and the terminal ``k=1`` with the residual at the
+        solution. The PDE rows (both momentum equations) share one weight,
+        so the interior norms are populated.
+    ``run_json_path`` : str or Path, optional
+        Writes the Section 3.1 ``run.json``; requires ``iteration_logger``.
+    ``physics`` : the exact solution, body force and traction data
+        (default: the paper's, ``ElasticityPhysics(config)``;
+        ``ManufacturedElasticityPhysics`` for Package 2, item 8).
+    """
+    if run_json_path is not None and iteration_logger is None:
+        raise ValueError("run_json_path requires iteration_logger (for first_stall_iteration).")
+    # diagnostics=False (clean timing; the advisor's reply to wave 2): no
+    # logger. The timed phases (time_lil_s, solve_time_qr) have no other
+    # passive work; the errors after the solve are in solve_time_total only.
+    if not diagnostics and iteration_logger is not None:
+        raise ValueError("diagnostics=False excludes iteration_logger.")
+    physics = ElasticityPhysics(config) if physics is None else physics
+    C11, C12 = physics.C11, physics.C12
+
+    basis_u = create_basis_2d(config.basis_u, config.N_x, config.N_y,
+                              config.x_domain, config.y_domain)
+    basis_v = create_basis_2d(config.basis_v, config.N_x, config.N_y,
+                              config.x_domain, config.y_domain)
+
+    Pu, Pv = basis_u.n_basis, basis_v.n_basis
+    P_total = Pu + Pv
+
+    if verbose:
+        print("=" * 70)
+        print("LiL DIRECT SOLVE: Linear Elasticity")
+        print(f"  P_u={Pu}, P_v={Pv}, P_total={P_total}")
+        print(f"  BC mode: {config.bc_mode}")
+        print("=" * 70)
+
+    t_start = time.perf_counter()
+    t0 = time.perf_counter()
+    pts = _generate_collocation(config, physics, P_total)
+    n_pde = pts['n_pde']
+
+    sys_ = assemble_elasticity(config, physics, basis_u, basis_v, pts)
+    A_sys, b_sys = sys_['A_sys'], sys_['b_sys']
+    A_pde_uu, A_pde_uv, A_pde_vu, A_pde_vv = (sys_[k] for k in ('A_pde_uu', 'A_pde_uv', 'A_pde_vu', 'A_pde_vv'))
+    fx, fy, w_pde, n_bc_total, lb = sys_['fx'], sys_['fy'], sys_['w_pde'], sys_['n_bc_total'], sys_['lb']
     t_assemble_s = time.perf_counter() - t0
 
     t_solve = time.perf_counter()

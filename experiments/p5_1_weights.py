@@ -121,11 +121,13 @@ def bl_parts(family):
 # ---------------------------------------------------------------- the systems
 
 class ScalarRows:
-    """P2-16's rows in the interface of ``logged_run``: ``assemble`` -> (A, f), ``residual``."""
+    """P2-16's rows in the interface of ``logged_run``: ``assemble`` -> (A, f), ``residual``.
+    ``points_P``: the point set of that size with this size's basis (Package 6, item 3's "same" point
+    set); None: the size's own."""
 
-    def __init__(self, bench, P, lam, problem=None, ratio=RATIO):
+    def __init__(self, bench, P, lam, problem=None, ratio=RATIO, points_P=None):
         self.bench, self.p = bench, int(round(math.sqrt(P)))
-        self.grid = p216.grid(bench, P, ratio, lam_aux=lam)
+        self.grid = p216.grid(bench, points_P or P, ratio, lam_aux=lam)
         self.rows = p216.Rows(bench, self.p, self.grid['blocks'], problem)
 
     def assemble(self, beta):
@@ -136,11 +138,12 @@ class ScalarRows:
         return p216.assemble(self.rows, beta, system=False)[2]
 
 
-def bl_setup(variant, case, P, lam, nu=0.1, ic=None):
+def bl_setup(variant, case, P, lam, nu=0.1, ic=None, points_P=None):
+    """``points_P``: the point set of that size with this size's space (Package 6, item 3)."""
     p, T = int(round(math.sqrt(P))), p32.case_info(case)['T']
     _, physics = p32.physics_for(case, nu, ic)
     space = p32.TrialSpace(variant, p, T)
-    grid = cf.bl_grid(P, RATIO, T)
+    grid = cf.bl_grid(points_P or P, RATIO, T)
     rows = p32.Rows(space, physics, p32.collocation_blocks(grid, lam_aux=lam))
     return space, physics, grid, rows
 

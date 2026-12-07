@@ -191,6 +191,26 @@ class RandomFeatures:
         return {k: make[k]() for k in keys}
 
 
+class Features(RandomFeatures):
+    """Given features tanh(a_j x + b_j y + c_j) (Package 6: a random-feature space with features appended,
+    ``append_features``). Its basis is :class:`RandomFeatures`'."""
+
+    def __init__(self, a, b, c, sigma, label):
+        self.a, self.b, self.c = (np.asarray(v, float).copy() for v in (a, b, c))
+        self.P, self.sigma, self.label = len(self.a), float(sigma), str(label)
+        self.draw = None
+
+    def __repr__(self):
+        return f'Features(P={self.P}, {self.label})'
+
+
+def append_features(space, extra):
+    """The features of ``space`` followed by those of ``extra`` (Package 6, items 3 and 4: V+ is V with
+    fresh features appended; the first ``space.P`` coefficients of V+ are those of V)."""
+    a, b, c = (np.concatenate([getattr(space, k), getattr(extra, k)]) for k in 'abc')
+    return Features(a, b, c, space.sigma, f'{space!r} + {extra!r}')
+
+
 def space_basis(X, Y, space, keys=KEYS):
     """The basis of a trial space: an int p (tensor Chebyshev) or an object with ``basis`` (random features)."""
     return basis(X, Y, space, keys) if isinstance(space, (int, np.integer)) else space.basis(X, Y, keys)

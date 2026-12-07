@@ -23,10 +23,18 @@ relative. The tolerance is set by the tables' precision (three figures), above t
 across machines recorded in Package 4 (``delta_P_across_machines.json``: the fourth digit at P >= 484).
 It is set here, before any run.
 
+**K3, the estimate** (``lilq.estimate``). Three rows of ``expected_estimate.json``, chosen before
+running them: Bratu-type P = 169, Burgers P = 289 and Poisson-Boltzmann (Chebyshev, seed 0) P = 196,
+each enriched by 4 modes per direction on its own point set (the file's enrichment). The error, the
+estimate (relative to the reference's norm) and q agree to two figures (``K3_RTOL``, as item 1's
+comparison). The linear half (elasticity: the enriched step equals the difference of the two solutions
+to 1e-10) is ``k3_linear``.
+
 Usage::
 
     python experiments/p6_checks.py k1 --out <root>
     python experiments/p6_checks.py k2 --out <root> --package5 <P5 results root> --package4 <P4 results root> --reference-dir <dir>
+    python experiments/p6_checks.py k3 --out <root> --expected expected_estimate.json
 """
 
 import argparse
@@ -51,6 +59,9 @@ ITEM = 'P6_checks'
 K1_TOL = 1e-10
 K1_BOUNDARY_TOL = 1e-14
 K2_RTOL = 1e-3
+K3_RTOL = 0.05
+K3_ROWS = (('bratu_type', 13, 17), ('burgers', 17, 21), ('pb_cheb', 14, 18))   # (key, p, p + 4); P = p^2
+K3_LINEAR_TOL = 1e-10
 ITEM1_SIZES = (5, 9, 13, 17, 21, 25, 29, 33)
 ITEM1_RATIO = 10
 # The ten data sets of item 5 (``ref_reuse_bratu_bl.py``): the paper's and nine changes.
@@ -148,15 +159,91 @@ def k2(out_root, package5_root, package4_root, reference_dir):
     return out
 
 
+# ---------------------------------------------------------------- K3
+
+def k3_config(key):
+    from experiments import p6_problems as pr
+    return {'bratu_type': pr.BratuType, 'burgers': pr.Burgers,
+            'pb_cheb': lambda: pr.PoissonBoltzmann('cheb', seed=0)}[key]()
+
+
+def k3_rows(expected_path):
+    from experiments.p4_common import iterate_to_rule
+    from lilq import estimate as es
+    exp = json.loads(Path(expected_path).read_text())
+    out = []
+    for key, p, p_plus in K3_ROWS:
+        cfg = k3_config(key)
+        c, k_s, _, _ = iterate_to_rule(cfg.system(p), cfg.start(p))
+        o, _ = es.estimate(cfg, p, c, p_plus, 'own', repeats=0)
+        e = next(r for r in exp[key] if r['P'] == p * p)
+        cols = {}
+        for ours, theirs in (('error_returned_relative', 'error'), ('estimate_relative', 'estimate'), ('q', 'q')):
+            rel = abs(o[ours] - e[theirs]) / abs(e[theirs])
+            cols[theirs] = {'ours': o[ours], 'advisor': e[theirs], 'relative_difference': rel, 'within': rel <= K3_RTOL}
+        out.append({'row': f'{key} P = {p * p}, + 4 own', 'rule_step': k_s, 'columns': cols,
+                    'passed': all(c['within'] for c in cols.values())})
+    return out
+
+
+def k3_linear(sizes=(5, 10, 15, 20), enrich=(2, 5), points='own'):
+    """K3, linear half: on elasticity (P2-10's compatible solution, item 3's sizes and enrichments) the
+    enriched step from the solution in V equals the solution in V+ minus the solution in V. Both solutions
+    come from the delivered route, ``solve_elasticity``, independent of ``lilq.estimate``; the step from
+    ``es.estimate`` on ``points`` (the check is on 'own', item 3's set for elasticity; 'same' is the
+    tests' negative control). Cutoff: max |difference| / max |theta_{V+}| <= 1e-10."""
+    from experiments.p6_problems import Elasticity
+    from lilq import estimate as es
+    from problems.elasticity import CompatibleManufacturedElasticityPhysics, ElasticityConfig, solve_elasticity
+    cfg_of = Elasticity()
+
+    def delivered(N):
+        cfg = ElasticityConfig(N_x=N, N_y=N, k_ratio=cfg_of.k_ratio)
+        r = solve_elasticity(cfg, verbose=False, physics=CompatibleManufacturedElasticityPhysics(cfg),
+                             diagnostics=False)
+        return np.concatenate([r['theta_u'], r['theta_v']])
+
+    rows = []
+    for N in sizes:
+        theta = delivered(int(N))
+        for k in enrich:
+            theta_plus = delivered(int(N) + k)
+            c0 = cfg_of.embed(theta, N, N + k)
+            o, c_plus = es.estimate(cfg_of, N, theta, N + k, points=points, repeats=0)
+            step, target = c_plus - c0, theta_plus - c0
+            diff = float(np.max(np.abs(step - target)) / np.max(np.abs(theta_plus)))
+            rows.append({'N': int(N), 'N_plus': int(N) + k, 'rel_max_diff': diff,
+                         'estimate_over_error': o['estimate_over_error'], 'q': o['q'],
+                         'passed': diff <= K3_LINEAR_TOL})
+    return {'tol': K3_LINEAR_TOL, 'rows': rows, 'passed': all(r['passed'] for r in rows)}
+
+
+def k3(out_root, expected_path):
+    rows = k3_rows(expected_path)
+    lin = k3_linear()
+    out = {'check': 'K3', 'rtol': K3_RTOL, 'rows': rows, 'linear': lin,
+           'passed': all(r['passed'] for r in rows) and lin['passed']}
+    d = Path(out_root) / ITEM
+    d.mkdir(parents=True, exist_ok=True)
+    (d / 'k3.json').write_text(json.dumps(out, indent=2))
+    return out
+
+
 def main(argv=None):
-    ap = argparse.ArgumentParser(description='Package 6: checks K1 (LiL rows) and K2.')
-    ap.add_argument('check', choices=('k1', 'k2'))
+    ap = argparse.ArgumentParser(description='Package 6: checks K1 (LiL rows), K2 and K3.')
+    ap.add_argument('check', choices=('k1', 'k2', 'k3'))
+    ap.add_argument('--expected', help='K3: expected_estimate.json')
     ap.add_argument('--out', required=True)
     ap.add_argument('--package5')
     ap.add_argument('--package4')
     ap.add_argument('--reference-dir')
     a = ap.parse_args(argv)
-    out = k1(a.out) if a.check == 'k1' else k2(a.out, a.package5, a.package4, a.reference_dir)
+    if a.check == 'k1':
+        out = k1(a.out)
+    elif a.check == 'k2':
+        out = k2(a.out, a.package5, a.package4, a.reference_dir)
+    else:
+        out = k3(a.out, a.expected)
     print(json.dumps({'check': out['check'], 'passed': out['passed']}), flush=True)
     if not out['passed']:
         print(f'CHECK {a.check.upper()} FAILED: STOP AND WRITE TO THE ADVISOR (Section 9)', flush=True)
