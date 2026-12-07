@@ -66,6 +66,7 @@ import csv
 import json
 import math
 import os
+import re
 import sys
 import time
 from pathlib import Path
@@ -89,6 +90,26 @@ ITEMS = {'cheb': 'P3_2a_bl_chebyshev_certified', 'sine': 'P3_2b_bl_lifted_sine_c
 CASES = {'viscous': {'gravity': False, 'T': 0.4, 'guess': 'ic'},
          'gravity': {'gravity': True, 'T': 0.175, 'guess': 'zero'}}
 OTHER_GUESS = {'ic': 'zero', 'zero': 'ic'}
+GRAVITY_STEP = re.compile(r'gravity(\d+(?:\.\d+)?)(?:c(\d*\.\d+|\d+))?')
+
+
+def case_info(case):
+    """``CASES[case]`` with its initial step ``'ic'`` (None: the delivered step). Besides the two
+    delivered cases, a gravity case is named by its step (Package 6, items 2 and 5):
+    ``gravity<k>`` has the step 1 - 1/(1 + exp(-k (x - 0.4))), ``gravity<k>c<x0>`` centres it at x0
+    (``gravity30``, ``gravity30c0.5``). Everything else is the gravity case's. The name carries the
+    data, so its references and run folders are its own."""
+    if case in CASES:
+        return {**CASES[case], 'ic': None}
+    m = GRAVITY_STEP.fullmatch(str(case))
+    if m is None:
+        raise KeyError(f'unknown Buckley-Leverett case {case!r}')
+    return {**CASES['gravity'], 'ic': (float(m[1]), float(m[2]) if m[2] else 0.4)}
+
+
+def gravity_case_name(steepness, center=0.4):
+    """The name of the gravity case with this initial step (the inverse of ``case_info``)."""
+    return f'gravity{steepness:g}' + ('' if center == 0.4 else f'c{center:g}')
 SIZES = (8, 16, 24, 32)
 RATIOS = (5, 10, 20)
 K_MAX = 60
@@ -104,12 +125,16 @@ def physics_for(case, nu=0.1, ic=None):
     gravity case's initial step (Package 6, item 2); None keeps the delivered step (100, 0.4)."""
     import dataclasses
     from problems.buckley_leverett import BLConfig, BLPhysics
-    config = BLConfig.with_gravity() if CASES[case]['gravity'] else BLConfig()
-    assert config.T_final == CASES[case]['T'] and config.D_coef == -0.1 and (config.S_left, config.S_right) == (1.0, 0.0)
+    info = case_info(case)
+    config = BLConfig.with_gravity() if info['gravity'] else BLConfig()
+    assert config.T_final == info['T'] and config.D_coef == -0.1 and (config.S_left, config.S_right) == (1.0, 0.0)
     if nu != 0.1:
         config = dataclasses.replace(config, D_coef=-float(nu))
+    if ic is not None and info['ic'] is not None and tuple(map(float, ic)) != info['ic']:
+        raise ValueError(f'case {case!r} has the step {info["ic"]}; ic = {ic} contradicts it')
+    ic = ic if ic is not None else info['ic']
     if ic is not None:
-        if not CASES[case]['gravity']:
+        if not info['gravity']:
             raise ValueError('the initial step (ic) is an argument of the gravity case only')
         config = dataclasses.replace(config, ic_steepness=float(ic[0]), ic_center=float(ic[1]))
     return config, BLPhysics(config)
@@ -324,7 +349,7 @@ def section6_row(rows_h, rows_y, beta_k, beta_h, exclude):
 def apriori_constants(case, P, r):
     """2a's a priori constants (Section 2.3): the interior on Q_q, q = m p + 1
     (m = 2; m = 3 at N/P = 20), and each line's block constants."""
-    p, T = int(round(math.sqrt(P))), CASES[case]['T']
+    p, T = int(round(math.sqrt(P))), case_info(case)['T']
     _, physics = physics_for(case)
     g = cf.bl_grid(P, r, T)
     rows = []
@@ -403,8 +428,8 @@ def load_reference(reference_dir, case):
 
 
 def run(variant, case, P, r, out_root, reference_dir, guess=None, tag='', quad_scale=1.0, k_max=K_MAX):
-    p, T = int(round(math.sqrt(P))), CASES[case]['T']
-    guess = guess or CASES[case]['guess']
+    p, T = int(round(math.sqrt(P))), case_info(case)['T']
+    guess = guess or case_info(case)['guess']
     config, physics = physics_for(case)
     space = TrialSpace(variant, p, T)
     g = cf.bl_grid(P, r, T)
@@ -541,7 +566,7 @@ def delta_table(reference_dir, variants=('cheb', 'sine'), cases=tuple(CASES), si
         (x, t), u = load_reference(reference_dir, case)
         for variant in variants:
             for p in sizes:
-                space = TrialSpace(variant, p, CASES[case]['T'])
+                space = TrialSpace(variant, p, case_info(case)['T'])
                 out[(variant, case, p * p)] = delta_P(space.evaluate, x, t, u, lifted=space.lifted)
     return out
 

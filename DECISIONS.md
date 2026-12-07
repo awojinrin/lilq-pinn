@@ -17,6 +17,36 @@ v3-dev three-way comparison run.
 
 ---
 
+## 2026-12-07 -- Package 6, batch 3: item 2, gravity Buckley-Leverett with steepness 30 (`experiments/p6_2_bl_gravity30.py`)
+
+- **A gravity case named by its step** (`p3_2.case_info`): `gravity30` (item 2), and for item 5
+  `gravity<k>` / `gravity<k>c<x0>`. The name carries the data, so the finite-difference reference
+  (`bl_fd_ref_gravity30_nu0.1.npz`), the fine references (`bl_reference/gravity30_p88`) and the run
+  folders (`bl_sine_gravity30/...`) follow from it through Package 5 item 1's code unchanged. The two
+  delivered cases are untouched (`CASES`); `CASES[case]` lookups on these paths go through `case_info`.
+  `p5_1.chosen_record` now reads every `chosen_*.json` (it read only the delivered case names, and
+  would have dropped a named case's record).
+- **Folders.** Package 5 item 1's code takes `results/package6/P6_2_bl_gravity30` as its results
+  root, so its usual layout (`P5_1_weights/...`) sits inside the item's folder. No code path is
+  duplicated, and no module constant is overridden.
+- **The finite-difference reference** by our procedure (`p2_2.refine`): 4,000 intervals doubled until
+  two solutions agree to 1e-6; the 8,000-interval solution is the check and the field stored, as for
+  the delivered gravity file (Section 4 says "4,000 intervals, with the 8,000-interval solution as
+  its check"; the two differ by ~1e-7 relative on the delivered case, and both figures are recorded).
+- **Fine references** p = 88 and 80, sine space, weight 10^4, from zero; Package 5 item 1's `choose`
+  keeps its recorded fallback (64 with 56) if p = 88 or 80 does not stop by the rule. Reported:
+  their H^{2,1} difference, and p = 88's L2 difference from the finite-difference reference overall
+  and for t > 0 (`references.json`). H^{2,1} ratios only where delta_X > 3 x that difference.
+- **Viscous p = 40, 48** against the delivered viscous references (`--package5`), weight 10^4.
+- **Clean timings** through `p5_3_lil.Problem('bl', bl_variant=, bl_case=)` (defaults: item 3's).
+- **Laptop rehearsal** with fine references at p = 48 and 40 (the advisor's own reference size):
+  their H^{2,1} difference 3.71e-3 (his "3.7e-3"); p = 48 against the finite-difference reference
+  8.7e-7 in L2 (8.6e-7 for t > 0); the 4,000- and 8,000-interval solutions differ by 2.3e-7. H^{2,1}
+  errors at P = 64 to 1,024, weight 10^4, both spaces: two to three figures of
+  `expected_bl_gravity30.json` (0.957 / 0.961 ... 0.0139 / 0.0139).
+
+---
+
 ## 2026-12-07 -- Package 6, batch 2: item 1, the Bratu-type runs (`experiments/p6_1_bratu_type.py`)
 
 - **Runs** as Section 3: p = 5..33 at weight 10^4; weights 10, 10^3, 10^6 at p = 5..25; N/P = 5 and 20

@@ -122,7 +122,8 @@ class Problem:
     """One LiL system of item 3: ``residual``, ``jacobian`` (numpy, the analytic
     Jacobian of item 2), ``error``, ``beta0``, ``torch_residual(device)``."""
 
-    def __init__(self, bench, P, reference_dir, lam=LAM, points_dir=None, problem=None):
+    def __init__(self, bench, P, reference_dir, lam=LAM, points_dir=None, problem=None, bl_variant='sine',
+                 bl_case='viscous'):
         """``setup_s``: the system and the initial coefficients (the method's setup);
         the reference and the error evaluator are built outside it. Poisson-Boltzmann
         (Addendum 3, Section 3.1) is item 2's system: Package 4's LiL-Q set of seed 0 on
@@ -130,7 +131,10 @@ class Problem:
         boundary weight ``pb.LAM``, from zero; its error is item 2's relative L2 error.
         The Bratu-type problem (Package 6, ``bench='bratu_type'``): Bratu's rows with the
         manufactured source of ``problem`` (default the paper's data); its error is the
-        relative L2 error against u* on the 201 x 201 grid. ``reference_dir`` is not used."""
+        relative L2 error against u* on the 201 x 201 grid. ``reference_dir`` is not used.
+        Buckley-Leverett: ``bl_variant`` ('sine', 'cheb') and ``bl_case`` (a case of
+        ``p3_2.case_info``: 'viscous', or a named gravity step such as 'gravity30', Package 6);
+        the defaults are item 3's."""
         self.bench, self.P, self.p = bench, P, isqrt(P)
         t0 = time.perf_counter()
         if bench == 'pb':
@@ -175,17 +179,18 @@ class Problem:
             self.weight = p41.LAM0
             self.space = 'sine x Chebyshev on the Gauss-Legendre set, 3p per direction (Package 4)'
         elif bench == 'bl':
-            space, physics, _, self.rows = p51.bl_setup('sine', 'viscous', P, lam)
-            self.guess = p32.CASES['viscous']['guess']
+            space, physics, _, self.rows = p51.bl_setup(bl_variant, bl_case, P, lam)
+            self.guess = p32.case_info(bl_case)['guess']
             self.beta0 = p32.initial_guess(space, physics, self.guess)
             self.setup_s = time.perf_counter() - t0
-            ref = p32.load_reference(reference_dir, 'viscous')
+            ref = p32.load_reference(reference_dir, bl_case)
             e = p32.error_fn(space, ref)
             self.error = lambda b: e(b)['eps_ref']
             self.values = p32.values_fn(space, ref[0])
             self._torch = self.rows.torch_residual
             self.weight = lam
-            self.space = 'lifted sine x Chebyshev on the CGL set, N/P = 10 (Package 3 split)'
+            self.space = ({'sine': 'lifted sine x Chebyshev', 'cheb': 'tensor Chebyshev'}[bl_variant]
+                          + f' on the CGL set, N/P = 10 (Package 3 split); case {bl_case}')
         else:
             raise ValueError(bench)
 

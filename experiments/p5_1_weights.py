@@ -137,7 +137,7 @@ class ScalarRows:
 
 
 def bl_setup(variant, case, P, lam, nu=0.1, ic=None):
-    p, T = int(round(math.sqrt(P))), p32.CASES[case]['T']
+    p, T = int(round(math.sqrt(P))), p32.case_info(case)['T']
     _, physics = p32.physics_for(case, nu, ic)
     space = p32.TrialSpace(variant, p, T)
     grid = cf.bl_grid(P, RATIO, T)
@@ -153,7 +153,7 @@ def quadrature(family, n=N_X):
     if family == 'burgers':
         return gauss_legendre_2d(n, ((-1.0, 1.0), (0.0, 1.0)))
     _, case = bl_parts(family)
-    return gauss_legendre_2d(n, ((0.0, 1.0), (0.0, p32.CASES[case]['T'])))
+    return gauss_legendre_2d(n, ((0.0, 1.0), (0.0, p32.case_info(case)['T'])))
 
 
 def scalar_mats(bench, p, x, y):
@@ -211,7 +211,7 @@ def bl_reference_run(case, p_ref, out_root, reference_dir, lam=LAM_REFERENCE):
     err = p32.error_fn(space, p32.load_reference(reference_dir, case))
     t0 = time.perf_counter()
     beta, k_s, stall, chi, tracker, logger, scaled = logged_run(
-        rows, p32.initial_guess(space, physics, p32.CASES[case]['guess']), run_dir,
+        rows, p32.initial_guess(space, physics, p32.case_info(case)['guess']), run_dir,
         lambda b: err(b)['eps_ref'], k_max=K_MAX, stop_n_s=2)
     np.save(run_dir / 'beta_reference.npy', beta)          # before run.json, which marks the reference finished
     write_run_json(run_dir / 'run.json', {
@@ -239,8 +239,9 @@ def reference_ok(case, p_ref, out_root):
 def chosen_record(out_root):
     """Every case's ``choose`` record, keyed by case."""
     d = reference_dir_bl(out_root)
-    return {case: json.loads((d / CHOSEN.format(case=case)).read_text())
-            for case in sorted(p32.CASES) if (d / CHOSEN.format(case=case)).exists()}
+    prefix, suffix = CHOSEN.split('{case}')
+    return {f.name[len(prefix):-len(suffix)]: json.loads(f.read_text())
+            for f in sorted(d.glob(CHOSEN.format(case='*')))}  # every case's record, delivered or named (Package 6)
 
 
 def p_ref_of(out_root, case, p_ref=None, require_chosen=False):
@@ -297,7 +298,7 @@ def load_bl_reference(case, p_ref, out_root):
 
 def bl_reference_x(case, p_ref, out_root, x, t):
     beta, _ = load_bl_reference(case, p_ref, out_root)
-    space = p32.TrialSpace('sine', p_ref, p32.CASES[case]['T'])
+    space = p32.TrialSpace('sine', p_ref, p32.case_info(case)['T'])
     mats, lift = bl_mats(space, x, t)
     return {c: mats[c] @ beta + lift[c] for c in H21}
 
@@ -348,7 +349,7 @@ class Context:
         if self.family in SCALAR_SIZES:
             return scalar_mats(self.family, p, self.x, self.y), None
         variant, case = bl_parts(self.family)
-        return bl_mats(p32.TrialSpace(variant, p, p32.CASES[case]['T']), self.x, self.y)
+        return bl_mats(p32.TrialSpace(variant, p, p32.case_info(case)['T']), self.x, self.y)
 
     def deltas(self, P, driver='gelsy'):
         """delta_L2 as delivered and delta_X."""
@@ -359,7 +360,7 @@ class Context:
             return p216.delta_P(self.family, p, self.l2_ref), dX
         from experiments.p2_9_bases import delta_P
         variant, case = bl_parts(self.family)
-        space = p32.TrialSpace(variant, p, p32.CASES[case]['T'])
+        space = p32.TrialSpace(variant, p, p32.case_info(case)['T'])
         (x, t), u = self.l2_ref
         return delta_P(space.evaluate, x, t, u, lifted=space.lifted), dX
 
@@ -382,7 +383,7 @@ def run(family, P, lam, out_root, reference_dir, ctx=None, k_max=K_MAX):
     else:
         variant, case = bl_parts(family)
         space, physics, grid, rows = bl_setup(variant, case, P, lam)
-        guess = p32.CASES[case]['guess']
+        guess = p32.case_info(case)['guess']
         beta0 = p32.initial_guess(space, physics, guess)
         e = p32.error_fn(space, ctx.l2_ref)
         l2 = lambda b: e(b)['eps_ref']  # noqa: E731
@@ -584,7 +585,7 @@ def main(argv=None):
     ap.add_argument('--family', choices=families())
     ap.add_argument('--P', type=int)
     ap.add_argument('--lam', type=float)
-    ap.add_argument('--case', choices=tuple(p32.CASES))
+    ap.add_argument('--case', type=lambda c: p32.case_info(c) and c)   # a delivered case or a named gravity step
     ap.add_argument('--p-ref', type=int, help="the fine reference's size (default: each case's chosen_<case>.json, else 88)")
     ap.add_argument('--only', nargs='*', choices=families())
     ap.add_argument('--expected-bratu', help='summarize: expected_weight_bratu.json')
