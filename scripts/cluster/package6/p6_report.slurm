@@ -9,6 +9,7 @@
 
 source scripts/cluster/env.sh
 set -euo pipefail
+python experiments/p4_checks.py provenance --out "$PKG" --name report
 # Each summary under its own time limit (5 x 5 min + 15 min, inside the 45 min walltime), so that a
 # stall cannot cost the tarball. The comparisons with the advisor's expected files run at the assembly
 # on the laptop (his files are not in the bundle).

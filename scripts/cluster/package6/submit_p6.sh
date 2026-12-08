@@ -9,7 +9,7 @@
 #          -> p6_timed_b (timed-cpu): item 4's ladders (after item 2's references)
 #        p6_beltrami (timed-cpu): item 3, Beltrami
 #   -> p6_report (afterany): the summaries, sacct, su_per_job.csv and results/package6.tar.gz.
-# 8 jobs: 486 SU requested (walltime x rate), about 300 expected. The advisor's projection
+# 8 jobs: 486 SU requested (walltime x rate), about 301 expected. The advisor's projection
 # for items 1 to 5: about 300 SU, cap 500.
 # Run from a login node:
 #   DRY_RUN=1 bash scripts/cluster/package6/submit_p6.sh     (checks every job; submits nothing)
@@ -17,7 +17,7 @@
 LILQ_WAVE=p6
 source "$(dirname "$0")/../submit_lib.sh"
 P=$S/package6
-confirm_balance "486 SU requested, about 300 expected (8 jobs; the advisor's projection about 300, cap 500)"
+confirm_balance "486 SU requested, about 301 expected (8 jobs; the advisor's projection about 300, cap 500)"
 
 submit pre  $P/p6_preflight.slurm
 after="--dependency=afterok:$pre"

@@ -17,6 +17,101 @@ v3-dev three-way comparison run.
 
 ---
 
+## 2026-12-08 -- Package 6, Addendum 1: square collocation on the Bratu-type problem
+
+**What he asked (Addendum 1, 8 December 2026).** P2-3's square Chebyshev collocation (`SQ-CGL`: Newton
+from zero, stopped when the relative change of the unknowns is below 1e-9) on item 1's Bratu-type
+problem at p = 5, 9, ..., 33 ((p - 2)^2 unknowns); H2 and L2 errors with item 1's quadrature and norms,
+relative to the norm of u*; times as in Package 2, on the CPU node, in the same job as item 1's timed
+LiL-Q runs at weight 10^4; one table with LiL-Q beside it; the solution values at the collocation points
+stored at every size; in the first report.
+
+**How it is built.** Nothing in the method changes: no tolerance, step cap or layout.
+- `baselines/square_chebyshev.py`: `Rows`, `newton` take an optional `problem` (its lambda and its
+  source s, so the rows read Lap u + lambda e^u - s = 0). Without it, the classical branch is the code
+  as it was; a test checks that a problem with s = 0 and the classical lambda gives the classical
+  solution. The basis is item 1's: tensor Chebyshev T_i(2x - 1) T_j(2y - 1), x index outer, so item 1's
+  `Norms` applies to the coefficients unchanged.
+- `experiments/p6_1_bratu_type.py square`: one diagnostic run (kappa, rank, residuals), then
+  `p2_3_classical.timed` (Package 2's protocol: one warm-up, the median of three clean runs; assembly
+  and solve summed to the stop; the setup, the basis at the rows, apart and recorded). Errors from
+  `Norms(PAPER).errors(p)`. Stored per size under `square/p<p>/`: `solution.npz` (the p x p CGL grid,
+  boundary included, and the coefficients), `history.csv`, `run.json` last (the resume marker).
+- `summarize` writes `square_vs_lilq.csv` (his table, with LiL-Q at N/P = 10, weight 10^4 beside it: the
+  returned iterate's errors and its clean time) and, given `--expected-square`, `compare_square_expected.csv`.
+- The job: step `item1_square` in `p6_timed_a`, right after item 1's `time`, so both are timed on the
+  same whole node in one job. Laptop 38 s (wall-clock of the whole stage, 8 December); the requested SUs
+  stay 486 (the walltime rounds to the same 15 min), about 301 expected.
+
+**His expected file is not in the folder.** The addendum names `expected_square_bratu_type.json`; the
+CP6 directory does not have it. The comparison uses the table printed in the addendum, transcribed at
+the assembly (outside the repo, as his other files). The first report says so.
+
+**Laptop check (8 December, not a result).** All eight sizes: 5 Newton steps as his table; H2 within
+0.33 %, L2 within 0.31 % of his values (two figures expected: 5 %). kappa up to 1.6e6 at p = 33; the
+stored boundary values below 4e-14.
+
+**How to revisit.** If his json arrives, pass it as `--expected-square` at the assembly; nothing reruns.
+
+---
+
+## 2026-12-08 -- Package 6, items 1 to 5: the scans for implicit state and missed bugs (the user's rule: before Grace, again after the rehearsals)
+
+**Record of the two scans.** The scan before the rehearsal was started but its findings were not written
+down, and the one after the rehearsal covered only concurrent writes and resumption (it found the torn
+`save_provenance`, fixed in 61e44f6). Neither looked at the OpenMP library, which the rule has included
+since Package 5 (17 November). Both were therefore redone over everything Package 6 changed (e376e3b..61e44f6:
+27 code files, about 3,400 lines) before any hand-off. Found and changed:
+
+1. **Hardware record for every job** (Section 1: "For every job: node, processor or GPU model, thread count
+   and library versions in `hardware.json`"). Only the three timed jobs wrote one; the preflight, both
+   reference jobs, the untimed job (whose item 5 processes write none of their own) and the report did not.
+   Every job now writes `provenance/<job>` (the untimed one after its 3-thread setting, so it records 3).
+2. **The OpenMP library, checked before any run.** Package 5's check (`openmp_check`, now a function of
+   that generator, its output byte-for-byte unchanged) in every Package 6 compute job: each of the six
+   drivers is imported as its runs import it and the job stops unless it loaded the GCC module's
+   library, the one every LiL run on Grace since Package 1 loaded. Every driver imports numpy before
+   torch (checked by recording the import order of each), so the check is expected to pass.
+3. **Resume markers whole or absent.** A resubmitted job skips the work whose marker exists (`run.json`,
+   item 3's row file, `ladder.json`, item 5's file); a process stopped by `timeout` while writing one
+   would leave a torn marker, skipped on resubmission and failing the summary. `write_run_json`, the
+   Package 6 markers and `save_provenance` now all write through `lilq.references.write_text_atomic`
+   (one copy of the logic; the provenance fix of 61e44f6 now uses it). The files' contents are unchanged.
+4. **Inputs.** The preflight also checks Package 5's Halton points (`data/package5`), which items 3 to 5
+   read (they were bundled and tracked; the check was missing).
+
+**One more scan after these changes and a passing suite** (the user's request), over the changes above and
+the decision logic of K1 to K3, item 3's runner, item 4's ladder, decisions and K4, and item 5's decisions:
+5. Item 5 wrote its resume marker (`<problem>.json`) before its CSV; a stop between the two would skip the
+   problem with the CSV missing. The marker is now written last.
+6. Items 1 and 2's clean timings resume on `timing/<...>/run.json`, written in place by Package 5's
+   `p5_3_lil._save`; now through `write_text_atomic` too (contents unchanged).
+Checked and unchanged: K1 to K3's cutoffs are Section 9's (K1 1e-10 relative to the source and a zero
+boundary residual, to 1e-14 of max |u*| since sin(pi) is not 0 in floating point; K2 the rule's step and
+the returned iterate equal, the rest to three figures; K3 two figures and 1e-10); K3's rows match his file
+by size, and each of his lists has one row per size; item 4's smallest level meeting a tolerance never
+falls back to level 0 by default (tolerances outside the ladder's errors are skipped); level 0 of a ladder
+is the direct solve itself; the Beltrami folders item 3 reads are the preflight's inputs.
+
+**Looked at, not acting:**
+- The two `lru_cache`s (`bratu_type._lambdified`, `buckley_leverett._reference_cached`) are keyed on
+  every datum and return functions or arrays the callers do not change. The sympy build is cached once per
+  process, so a timed solve evaluates the source but does not build it; the warm-up absorbs the build, as
+  the advisor's `ref_bratu_type.py` builds it once at import.
+- The problem configurations' dictionaries (`_m`, `_bases`) hold only the matrices for norms and errors,
+  off the clock; `system()` builds new rows on every call, so each timed repetition does the full work.
+- Every random draw has its seed in the call (scrambled Halton with its seed, `default_rng(100 + draw)`);
+  no module attribute is set at run time (Poisson-Boltzmann's data are arguments).
+- The eight untimed processes write separate folders; the only shared files are the provenance records
+  (atomic). No process reads another's output before the wait.
+- Threads: torch, OpenMP and BLAS follow `OMP_NUM_THREADS` (3 in the untimed lanes, 48 on the timed nodes).
+
+**The rehearsal's `hardware.json` diff** against Package 5's Grace records is not informative on the
+laptop (Windows/WSL loads the wheel's OpenMP library in either order, as in Package 5); the check in item 2
+does that on Grace, before the first run.
+
+---
+
 ## 2026-12-08 -- Package 6, batch 6: the Grace jobs for items 1 to 5 (stage p6), the measured cost, the rehearsal
 
 **Jobs** (`scripts/cluster/package6/_generate_jobs.py`, `submit_p6.sh`; results/package6 under one commit lock).

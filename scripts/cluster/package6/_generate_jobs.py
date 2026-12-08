@@ -29,6 +29,17 @@ def _package5_generator():
 g5 = _package5_generator()
 UNTIL_END, UNTIL_END3, WAIT_ALL, THREADS4 = g5.UNTIL_END, g5.UNTIL_END3, g5.WAIT_ALL, g5.THREADS4
 HEAD, TAIL, _inputs_check = g5.HEAD, g5.TAIL, g5._inputs_check
+# Package 6's drivers. Every job first imports each one as its runs do and stops unless it loaded the GCC
+# module's OpenMP library (Package 5's check; DECISIONS.md, 17 November 2026: the library decides the
+# arithmetic and the speed), then records its node, threads and libraries (Section 1: "for every job").
+DRIVERS = ('p6_checks', 'p6_1_bratu_type', 'p6_2_bl_gravity30', 'p6_3_estimate', 'p6_4_ladders', 'p6_5_reuse')
+OPENMP_CHECK = g5.openmp_check(DRIVERS)
+
+
+def job_record(name):
+    """The OpenMP check, then the job's hardware.json and environment.txt (results/package6/provenance/<name>)."""
+    return OPENMP_CHECK + f'python experiments/p4_checks.py provenance --out "$PKG" --name {name}\n'
+
 
 STAGE = 'p6'
 REF2 = '"$RESULTS/package2_stage2/reference"'      # the delivered finite-difference references (Package 2, stage 2)
@@ -56,7 +67,7 @@ INPUTS = ([f'{REF2}/{f}' for f in ('bl_fd_ref_viscous_nu0.1.npz', 'bl_fd_ref_gra
           + [f'{P5}/P3_1_beltrami_certified/{s}_L1_lam1e4/{f}' for s in ('B1', 'B2')
              for f in ('iterations.csv', 'coefficients/beta_1.npy')]
           + [f'{P4}/P4_2_pb_inclusions/lilq/terminal.csv']
-          + [f'data/package4/halton_seed{s}.npz' for s in (0, 1, 2)])
+          + [f'data/package{k}/halton_seed{s}.npz' for k in (4, 5) for s in (0, 1, 2)])
 
 # ---------------------------------------------------------------- the measured times
 # Laptop wall-clock of each step (seconds), the rehearsal of 7 December 2026 (24 threads, one step at a
@@ -65,6 +76,8 @@ WARMUP = 4 / 3                     # item 3's first four groups ran before the w
 LAPTOP_S = {
     # item 1
     'item1_runs': 1263, 'item1_time': 65, 'item1_constants': 226,
+    # Addendum 1 (8 December 2026): square collocation at item 1's sizes, measured 8 December (38 s)
+    'item1_square': 38,
     # item 2: one family's logged runs. Measured: P = 1,600 and 2,304 (Chebyshev, gravity30) 16 and 28 min;
     # the smaller sizes (16 runs at most) about 0.5 min each, Package 5 item 1's rate (96 runs, 49 min)
     'item2_family': 16 * 60 + 28 * 60 + 16 * 30, 'item2_time': 1142,
@@ -113,8 +126,9 @@ echo "cpu-mem billing: ${{billing:-unknown}} per hour (expected 24)"
 [[ "${{billing:-0}}" -le 24 ]] || {{ echo "CPU-MEM IS BILLED AT $billing, NOT 24: STOPPING (nothing else runs)"; exit 1; }}
 # Every input the jobs read (fail now, not later): the delivered finite-difference references,
 # Package 5 item 1's fine viscous references and its record, the two Beltrami runs item 3 starts from,
-# Package 4's Poisson-Boltzmann row (K2), the shipped Halton points
-''' + _inputs_check(INPUTS) + f'''python -m pytest tests/ -q $(printf -- '--ignore=%s ' $LILQ_COMPONENT_A_TESTS)
+# Package 4's Poisson-Boltzmann row (K2), the shipped Halton points (Package 4's for K2, Package 5's for
+# items 3 to 5)
+''' + _inputs_check(INPUTS) + job_record('preflight') + f'''python -m pytest tests/ -q $(printf -- '--ignore=%s ' $LILQ_COMPONENT_A_TESTS)
 # Section 9: K1 to K3 before anything else. A failure stops the stage (every other job waits for
 # this one, afterok) and is written to the advisor. K3's three rows are recorded here and compared
 # with expected_estimate.json at the assembly (his files are not in the bundle); its linear half is
@@ -128,7 +142,7 @@ echo "PREFLIGHT OK"
 REF_ITEM2_BODY = f'''# Item 2 (Section 4): the finite-difference reference, then the fine references p = {P_NEIGHBOUR} (limit
 # {LIMIT_NEIGHBOUR}) and p = {P_FINE} (limit {LIMIT_FINE}), then the choice (Package 5 item 1's: if either does not finish or
 # does not stop by the rule, the fallback p = 64 with 56, run by `choose`), then the figures' fields.
-python {I2} fd-reference --out "$PKG"
+''' + job_record('ref_item2') + f'''python {I2} fd-reference --out "$PKG"
 fine() {{   # fine <limit> <p>
     timeout "$1" python {I2} fine --p "$2" --out "$PKG" || echo "FINE REFERENCE p = $2: STOPPED OR FAILED (exit $?)"
 }}
@@ -143,14 +157,14 @@ python {I2} plot --out "$PKG" || echo "ITEM 2 PLOT FAILED (exit $?)"
 REF_ITEM5_BODY = f'''# Item 5 (Section 7): each changed Buckley-Leverett case, by item 2's procedure: the finite-difference
 # reference, the fine references p = 64 and 56, the choice, their difference. One case after another
 # (each fine solve holds several GB).
-python {I5} references --out "$PKG"
+''' + job_record('ref_item5') + f'''python {I5} references --out "$PKG"
 '''
 
 THREADS3 = 'export OMP_NUM_THREADS=3 OPENBLAS_NUM_THREADS=3 MKL_NUM_THREADS=3'
 ITEM2_FAMILIES = ('bl_sine_gravity30', 'bl_cheb_gravity30', 'bl_sine_viscous', 'bl_cheb_viscous')
 UNTIMED_BODY = f'''LILQ_WALL_S=__WALL_S__   # the walltime, in seconds
 {UNTIL_END}{THREADS3}
-# Eight processes side by side, 3 threads each (24 in all): item 1's logged runs (two processes), item
+''' + job_record('untimed') + f'''# Eight processes side by side, 3 threads each (24 in all): item 1's logged runs (two processes), item
 # 2's runs (one process per family: P = 1,600 and 2,304 are the longest runs), item 5's three problems
 # (two). Then item 1's constants (they read the runs of both item 1 processes) and the figure's field,
 # at 24 threads.
@@ -177,6 +191,8 @@ def timed_body(steps):
         item, what = s.split('_', 1)
         if s == 'item1_time':
             lines.append(f'until_end python {I1} time --out "$PKG"')
+        elif s == 'item1_square':           # Addendum 1: timed in the same job as item 1's LiL-Q runs
+            lines.append(f'until_end python {I1} square --out "$PKG"')
         elif s == 'item2_time':
             lines.append(f'until_end python {I2} time --out "$PKG" --package5 {P5} --reference-dir {REF2}')
         elif item == 'item3':
@@ -186,13 +202,14 @@ def timed_body(steps):
         else:
             raise ValueError(s)
     return (f'LILQ_WALL_S=__WALL_S__   # the walltime, in seconds\n{UNTIL_END3}'
-            f'python experiments/p4_checks.py provenance --out "$PKG" --name __NAME__\n'
+            + job_record('__NAME__') +
             '# One step at a time on the whole node (48 threads): every clean time by the protocol (warm-up,\n'
             '# median of three, logging off). A step stopped at the walltime keeps what it wrote; a resubmitted\n'
             '# job skips the finished ones.\n' + '\n'.join(lines) + '\n')
 
 
-REPORT_BODY = f'''# Each summary under its own time limit (5 x 5 min + 15 min, inside the 45 min walltime), so that a
+REPORT_BODY = f'''python experiments/p4_checks.py provenance --out "$PKG" --name report
+# Each summary under its own time limit (5 x 5 min + 15 min, inside the 45 min walltime), so that a
 # stall cannot cost the tarball. The comparisons with the advisor's expected files run at the assembly
 # on the laptop (his files are not in the bundle).
 timeout 5m python {I1} summarize --out "$PKG" || echo "ITEM 1 SUMMARY FAILED OR STOPPED (exit $?)"
@@ -207,7 +224,7 @@ timeout 15m python scripts/cluster/package2/stage_report.py --stage {STAGE} --re
 
 # ---------------------------------------------------------------- the jobs
 
-TIMED_A = ('item1_time', 'item2_time') + tuple(f'item3_{g}' for g in ITEM3_TIMED)
+TIMED_A = ('item1_time', 'item1_square', 'item2_time') + tuple(f'item3_{g}' for g in ITEM3_TIMED)
 TIMED_B = tuple(f'item4_{g}' for g in ITEM4)
 UNTIMED = ('item1_runs', 'item1_constants', 'item2_runs', 'item5_pb', 'item5_bratu_type', 'item5_bl')
 # Beltrami B2 -> B3 (item 3): Package 5's Grace run of B3 took 1,133 s per iteration on a whole node; the
@@ -245,7 +262,8 @@ def jobs():
 # references (afterany). Expected {untimed_s() / 3600:.2f} h (the longest process).
 # Submit: through scripts/cluster/package6/submit_p6.sh
 ''', UNTIMED_BODY),
-        'p6_timed_a.slurm': ('timed-a', 'timed-cpu', walltime(expected_s(TIMED_A)), f'''# Package 6 on one whole node (48 threads): the clean timings of items 1 and 2 (weight 10^4), then
+        'p6_timed_a.slurm': ('timed-a', 'timed-cpu', walltime(expected_s(TIMED_A)), f'''# Package 6 on one whole node (48 threads): the clean timings of items 1 and 2 (weight 10^4) with
+# Addendum 1's square collocation after item 1's, then
 # item 3's estimates (every group but Beltrami). Expected {expected_s(TIMED_A) / 3600:.2f} h.
 # Submit: through scripts/cluster/package6/submit_p6.sh
 ''', timed_body(TIMED_A).replace('__NAME__', 'timed_a')),
@@ -257,8 +275,7 @@ def jobs():
 # about 80 GB), from Package 5 item 1's stored coefficients. Expected {BELTRAMI_S / 3600:.2f} h.
 # Submit: through scripts/cluster/package6/submit_p6.sh
 ''', f'''LILQ_WALL_S=__WALL_S__   # the walltime, in seconds
-{UNTIL_END3}python experiments/p4_checks.py provenance --out "$PKG" --name beltrami
-until_end python {I3} run --group beltrami --out "$PKG" --package5 {P5}
+{UNTIL_END3}''' + job_record('beltrami') + f'''until_end python {I3} run --group beltrami --out "$PKG" --package5 {P5}
 '''),
         'p6_report.slurm': ('report', 'cpu', '00:45:00', '''# Package 6, items 1 to 5: after the jobs (afterany). The summaries, then sacct, su_per_job.csv and
 # results/package6.tar.gz (scripts/cluster/package2/stage_report.py).

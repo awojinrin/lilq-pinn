@@ -24,6 +24,11 @@ as the warm-up, three timed passes with the diagnostics off, each the median of 
   ``expected_bratu_type.json``) and on the 201 x 201 grid of the delivered Bratu runs (``eL2``, with
   P2-16's ``delta_P``), with delta_P on the Gauss-Legendre rule beside the first.
 
+**Square collocation** (``square``; Addendum 1 of 8 December 2026): P2-3's ``SQ-CGL`` (Newton from zero,
+relative change below 1e-9) on this problem at p = 5, 9, ..., 33, timed by Package 2's protocol in the job of
+the clean LiL-Q timings, errors in H2 and L2 by item 1's norms; ``square_vs_lilq.csv`` puts LiL-Q at
+weight 10^4 beside it.
+
 **P2-16's constants and realized ratio** (``constants``): c1, c2 (m = 2, and 3 at N/P = 20, as P2-16)
 on each run's interior points, and rho_r at every iterate of the N/P = 5, 10, 20 runs at weight 10^4,
 p = 5 to 25. rho_r's quadrature carries the run's boundary weight (P2-16: "weighted as the collocation
@@ -33,13 +38,15 @@ norm"; there both were 10) and the source at its interior nodes.
 (``solution_plot.npz``).
 
 Outputs under ``<out>/P6_1_bratu_type/``: ``runs/p<p>_NP<r>_lam<w>/{run.json, iterations.csv,
-betas.npy, errors_by_iterate.csv}``; ``timing/p<p>/`` (``p5_3_lil``'s record); ``terminal.csv``,
+betas.npy, errors_by_iterate.csv}``; ``timing/p<p>/`` (``p5_3_lil``'s record); ``square/p<p>/{run.json,
+history.csv, solution.npz}``, ``square_vs_lilq.csv``; ``terminal.csv``,
 ``constants.csv``, ``rho_r.csv``, ``compare_expected.csv``, ``solution_plot.npz``.
 
 Usage::
 
     python experiments/p6_1_bratu_type.py runs --out <root> [--p 5 9] [--weights 1e4] [--ratios 10]
     python experiments/p6_1_bratu_type.py time --out <root> [--p 5 9]
+    python experiments/p6_1_bratu_type.py square --out <root> [--p 5 9]
     python experiments/p6_1_bratu_type.py constants --out <root>
     python experiments/p6_1_bratu_type.py plot --out <root>
     python experiments/p6_1_bratu_type.py summarize --out <root> [--expected expected_bratu_type.json]
@@ -177,6 +184,101 @@ def time_runs(out_root, sizes=SIZES):
     save_provenance(Path(out_root) / ITEM / 'timing')
 
 
+# ---------------------------------------------------------------- Addendum 1: square collocation
+
+def square_dir(out_root, p=None):
+    d = Path(out_root) / ITEM / 'square'
+    return d if p is None else d / f'p{p}'
+
+
+def square_runs(out_root, sizes=SIZES, problem=PAPER, repeats=None):
+    """Addendum 1 (8 December 2026): square Chebyshev collocation (P2-3's ``SQ-CGL``, settings unchanged:
+    Newton from zero, relative change of the unknowns below 1e-9) on the Bratu-type problem at item 1's
+    sizes. One diagnostic run (residuals, kappa, rank), then Package 2's clean time (``p2_3.timed``: one
+    warm-up, the median of three; assembly and solve summed to the stop, setup apart). Errors in H2 and in
+    L2 with item 1's quadrature and norms (``Norms``; the coefficients are those of item 1's tensor
+    Chebyshev basis). Stored: the solution values at the p x p collocation points (boundary included)."""
+    import baselines.square_chebyshev as sc
+    from experiments import p2_3_classical as p23
+    from lilq.references import save_npz_atomic, write_text_atomic
+    repeats = p23.REPEATS if repeats is None else repeats
+    norms = Norms(problem)
+    for p in sizes:
+        d = square_dir(out_root, p)
+        if (d / 'run.json').exists():
+            continue
+        d.mkdir(parents=True, exist_ok=True)
+        r = sc.newton('SQ-CGL', p, problem=problem)
+        clean = []
+
+        def one():
+            c = sc.newton('SQ-CGL', p, problem=problem, diagnostics=False)
+            clean.append(c)
+            return c
+        t = p23.timed(one, r['k_stop'], repeats)
+        e = norms.errors(p)(r['beta'])
+        g = sc.cgl(p)
+        save_npz_atomic(d / 'solution.npz', x=g, y=g.copy(), u=r['space'].grid_values(r['beta'], g), beta=r['beta'],
+                        meta=np.array(json.dumps({'grid': f'{p} x {p} CGL points on [0, 1], u[i, j] at (x[i], y[j])',
+                                                  'beta': 'tensor Chebyshev T_i(2x - 1) T_j(2y - 1), x-index outer'})))
+        write_csv(d / 'history.csv', [{k: h.get(k) for k in ('k', 'norm_R', 'norm_Rlin', 'rel_dbeta', 'chi',
+                                                             't_assemble_s', 't_solve_s')} for h in r['history']])
+        rec = {'addendum': 'Package 6, Addendum 1 (8 December 2026)', 'method': 'SQ-CGL (P2-3)', 'p': p,
+               'unknowns': r['free_coeff'], 'P_trial': r['P_trial'], 'N': r['N'], 'newton_steps': r['k_stop'],
+               'stop': r['stop'], 'tol': sc.TOL, 'K_max': sc.K_MAX, 'kappa': r['kappa'], 'rank': r['rank'],
+               **e, 'time_s': t['t_stop_s'], 't_assemble_s': t['t_assemble_s'], 't_solve_s': t['t_solve_s'],
+               'time_runs_s': json.loads(t['t_stop_runs_s']),
+               'setup_s': float(np.median([c['t_setup_s'] for c in clean[1:]])),
+               'timing_matches': t['k_stop_clean'] == [r['k_stop']], 'k_stop_clean': t['k_stop_clean'],
+               'timing': f"Package 2's: one warm-up, then the median of {repeats} clean runs; assembly and solve "
+                         'summed to the stop; setup (the basis at the rows) apart',
+               'problem': problem.describe(), 'thread_env': capture_blas_thread_env(), 'commit': current_commit(),
+               'slurm_job_id': os.environ.get('SLURM_JOB_ID')}
+        write_text_atomic(d / 'run.json', json.dumps(rec, indent=2, default=float))   # the resume marker, last
+        print(f"  square p = {p}: {r['k_stop']} steps, H2 {e['eH2']:.3e}, L2 {e['eL2_quad']:.3e}, "
+              f"{t['t_stop_s']:.4g} s", flush=True)
+    save_provenance(square_dir(out_root))
+
+
+def square_table(out_root, lilq_rows=None):
+    """Addendum 1's table: p, unknowns, Newton steps, H2 error, L2 error, time; beside it LiL-Q at weight
+    10^4 (item 1's N/P = 10 runs: the returned iterate's errors and its clean time from the same job)."""
+    lil = {r['p']: r for r in (lilq_rows or []) if r['ratio'] == RATIO and r['lam'] == MAIN_WEIGHT}
+    out = []
+    for p in SIZES:
+        f = square_dir(out_root, p) / 'run.json'
+        if not f.exists():
+            continue
+        s = json.loads(f.read_text())
+        q = lil.get(p, {})
+        out.append({'p': p, 'unknowns': s['unknowns'], 'newton_steps': s['newton_steps'], 'eH2': s['eH2'],
+                    'eL2_quad': s['eL2_quad'], 'eL2_grid': s['eL2'], 'time_s': s['time_s'], 'setup_s': s['setup_s'],
+                    'timing_matches': s['timing_matches'],
+                    'lilq_P': q.get('P'), 'lilq_returned_iterate': q.get('returned_iterate'),
+                    'lilq_eH2': q.get('eH2'), 'lilq_eL2_quad': q.get('eL2_quad'), 'lilq_time_s': q.get('time_s'),
+                    'lilq_timing_matches': q.get('timing_matches')})
+    if out:
+        write_csv(Path(out_root) / ITEM / 'square_vs_lilq.csv', out)
+    return out
+
+
+def compare_square_expected(rows, expected):
+    """Our square rows beside the advisor's (``expected``: ``{p: {'steps', 'eH2', 'eL2'}}``, his
+    ``expected_square_bratu_type.json`` or the table of Addendum 1); two figures expected."""
+    out = []
+    for r in rows:
+        e = expected.get(r['p']) or expected.get(str(r['p']))
+        if e is None:
+            continue
+        row = {'p': r['p'], 'newton_steps': r['newton_steps'], 'newton_steps_advisor': e['steps']}
+        for ours, theirs in (('eH2', 'eH2'), ('eL2_quad', 'eL2')):
+            row[ours], row[f'{ours}_advisor'] = r[ours], e[theirs]
+            row[f'{ours}_rel_diff'] = abs(r[ours] - e[theirs]) / abs(e[theirs])
+        row['two_figures'] = all(row[f'{k}_rel_diff'] <= 0.05 for k in ('eH2', 'eL2_quad'))
+        out.append(row)
+    return out
+
+
 # ---------------------------------------------------------------- the terminal values
 
 def terminal_row(run_dir, deltas):
@@ -201,7 +303,7 @@ def terminal_row(run_dir, deltas):
     return row
 
 
-def summarize(out_root, expected=None):
+def summarize(out_root, expected=None, expected_square=None):
     root = Path(out_root) / ITEM
     norms, deltas, rows = Norms(), {}, []
     for p, r, w in plan():
@@ -220,6 +322,10 @@ def summarize(out_root, expected=None):
     write_csv(root / 'terminal.csv', rows)
     if expected:
         write_csv(root / 'compare_expected.csv', compare_expected(rows, expected))
+    square = square_table(out_root, rows)
+    if expected_square and square:
+        write_csv(root / 'compare_square_expected.csv',
+                  compare_square_expected(square, json.loads(Path(expected_square).read_text())))
     return rows
 
 
@@ -286,12 +392,13 @@ def plot(out_root, p=PLOT_P):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description='Package 6, item 1: the Bratu-type problem.')
-    ap.add_argument('stage', choices=('runs', 'time', 'constants', 'plot', 'summarize'))
+    ap.add_argument('stage', choices=('runs', 'time', 'square', 'constants', 'plot', 'summarize'))
     ap.add_argument('--out', required=True)
     ap.add_argument('--p', type=int, nargs='+')
     ap.add_argument('--weights', type=float, nargs='+')
     ap.add_argument('--ratios', type=int, nargs='+')
     ap.add_argument('--expected')
+    ap.add_argument('--expected-square', help="Addendum 1's expected values: {p: {steps, eH2, eL2}}")
     a = ap.parse_args(argv)
     if a.stage == 'runs':
         runs = [(p, r, w) for p, r, w in plan() if (not a.p or p in a.p) and (not a.weights or w in a.weights)
@@ -299,12 +406,14 @@ def main(argv=None):
         run_all(a.out, runs)
     elif a.stage == 'time':
         time_runs(a.out, tuple(a.p) if a.p else SIZES)
+    elif a.stage == 'square':
+        square_runs(a.out, tuple(a.p) if a.p else SIZES)
     elif a.stage == 'constants':
         constants(a.out)
     elif a.stage == 'plot':
         plot(a.out)
     else:
-        summarize(a.out, a.expected)
+        summarize(a.out, a.expected, a.expected_square)
 
 
 if __name__ == '__main__':

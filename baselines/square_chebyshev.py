@@ -6,7 +6,10 @@ The classical baseline of Package 2 (the advisor's instructions of 4 October
 2026, Section 4.1), ported from the advisor's pilot
 (``analysis_scripts/bratu_pilot/bratu_pilot.py``, attached to the package).
 The problem is 2D Bratu, Laplacian(u) + lambda e^u = 0 on (0,1)^2, u = 0 on
-the boundary, lambda = 6.2, from zero (the lower branch).
+the boundary, lambda = 6.2, from zero (the lower branch). With ``problem`` (an
+object with ``lam`` and ``source(x, y)``, as ``problems.bratu_type.Manufactured``
+and P2-16's rows take it): Laplacian(u) + lambda e^u = s, the Bratu-type problem
+of Package 6 (its Addendum 1); without it the code path is the classical one.
 
 **One code path.** Every method is the same Newton (Gauss-Newton) iteration:
 ``assemble`` builds the linearized system from the trial space's values and
@@ -225,24 +228,34 @@ def free_coefficients(label, p):
 
 
 class Rows:
-    """The trial space evaluated at a layout's rows, once per solve."""
+    """The trial space evaluated at a layout's rows, once per solve; with ``problem``, its lambda and its
+    source at the interior rows (None: the classical problem, s = 0 and lambda = ``LAM``)."""
 
-    def __init__(self, space: TrialSpace, layout: Layout):
+    def __init__(self, space: TrialSpace, layout: Layout, problem=None):
         self.space, self.layout = space, layout
         self.PhiI, self.LapI = space.rows(layout.xi, layout.yi)
         self.PhiB = space.rows(layout.xb, layout.yb)[0] if len(layout.xb) else np.zeros((0, space.n))
+        self.lam = None if problem is None else float(problem.lam)
+        self.source = None if problem is None else np.asarray(problem.source(layout.xi, layout.yi), float)
 
 
 def assemble(rows: Rows, beta, lam=LAM):
     """The linearized system at beta, weighted per row:
     A beta_new = f with A = [w_i (Lap + lam e^u Phi); w_b Phi_b],
-    f = [w_i lam e^u (u - 1); 0], and the nonlinear residual R at beta."""
+    f = [w_i (lam e^u (u - 1) + s); 0], and the nonlinear residual R at beta (s = 0 and ``lam`` for the
+    classical problem; the rows' lambda and source when they carry a problem)."""
     L = rows.layout
+    if rows.lam is not None:
+        lam = rows.lam
     uI = rows.PhiI @ beta
     e = lam * np.exp(uI)
     A = np.vstack([L.wi[:, None] * (rows.LapI + e[:, None] * rows.PhiI), L.wb[:, None] * rows.PhiB])
-    f = np.concatenate([L.wi * e * (uI - 1), np.zeros(len(L.wb))])
-    R = np.concatenate([L.wi * (rows.LapI @ beta + e), L.wb * (rows.PhiB @ beta)])
+    if rows.source is None:
+        f = np.concatenate([L.wi * e * (uI - 1), np.zeros(len(L.wb))])
+        R = np.concatenate([L.wi * (rows.LapI @ beta + e), L.wb * (rows.PhiB @ beta)])
+    else:
+        f = np.concatenate([L.wi * (e * (uI - 1) + rows.source), np.zeros(len(L.wb))])
+        R = np.concatenate([L.wi * (rows.LapI @ beta + e - rows.source), L.wb * (rows.PhiB @ beta)])
     return A, f, R
 
 
@@ -252,15 +265,15 @@ def solve_linear(A, f, square):
     return sla.lstsq(A, f, lapack_driver='gelsy', cond=np.finfo(float).eps, check_finite=False)[0]
 
 
-def newton(label, p, k_max=K_MAX, tol=TOL, reference=None, lam_bc=10.0, diagnostics=True):
-    """Newton from zero for one method and size. ``reference``: an
+def newton(label, p, k_max=K_MAX, tol=TOL, reference=None, lam_bc=10.0, diagnostics=True, problem=None):
+    """Newton from zero for one method and size (``problem``: see ``Rows``). ``reference``: an
     ``(axis, field)`` pair, the reference solution on the tensor grid
     axis x axis, for the per-iteration error. Returns a dict with the
     history, the stop, the plateau iterate, the final coefficients, kappa
     and the rank of the last system (SVD)."""
     space, layout = method(label, p, lam_bc)
     t0 = time.perf_counter()
-    rows = Rows(space, layout)
+    rows = Rows(space, layout, problem)
     t_setup = time.perf_counter() - t0
     beta = np.zeros(space.n)
     hist, prev_Rlin, k_stop = [], None, None

@@ -23,7 +23,8 @@ echo "cpu-mem billing: ${billing:-unknown} per hour (expected 24)"
 [[ "${billing:-0}" -le 24 ]] || { echo "CPU-MEM IS BILLED AT $billing, NOT 24: STOPPING (nothing else runs)"; exit 1; }
 # Every input the jobs read (fail now, not later): the delivered finite-difference references,
 # Package 5 item 1's fine viscous references and its record, the two Beltrami runs item 3 starts from,
-# Package 4's Poisson-Boltzmann row (K2), the shipped Halton points
+# Package 4's Poisson-Boltzmann row (K2), the shipped Halton points (Package 4's for K2, Package 5's for
+# items 3 to 5)
 inputs=("$RESULTS/package2_stage2/reference"/bl_fd_ref_viscous_nu0.1.npz
         "$RESULTS/package2_stage2/reference"/bl_fd_ref_gravity_nu0.1.npz
         "$RESULTS/package5"/P5_1_weights/terminal.csv
@@ -37,11 +38,19 @@ inputs=("$RESULTS/package2_stage2/reference"/bl_fd_ref_viscous_nu0.1.npz
         "$RESULTS/package4"/P4_2_pb_inclusions/lilq/terminal.csv
         data/package4/halton_seed0.npz
         data/package4/halton_seed1.npz
-        data/package4/halton_seed2.npz)
+        data/package4/halton_seed2.npz
+        data/package5/halton_seed0.npz
+        data/package5/halton_seed1.npz
+        data/package5/halton_seed2.npz)
 for f in "${inputs[@]}"; do
     [[ -f "$f" ]] || { echo "MISSING INPUT: $f"; exit 1; }
 done
 echo "inputs OK (${#inputs[@]} files)"
+# The OpenMP library each driver loads: the GCC module's, as Package 1's runs (DECISIONS.md, 17 November 2026)
+for m in p6_checks p6_1_bratu_type p6_2_bl_gravity30 p6_3_estimate p6_4_ladders p6_5_reuse; do
+    python -c "import sys; sys.path.insert(0, '.'); import experiments.$m; from lilq.provenance import require_openmp; require_openmp('module')"
+done
+python experiments/p4_checks.py provenance --out "$PKG" --name preflight
 python -m pytest tests/ -q $(printf -- '--ignore=%s ' $LILQ_COMPONENT_A_TESTS)
 # Section 9: K1 to K3 before anything else. A failure stops the stage (every other job waits for
 # this one, afterok) and is written to the advisor. K3's three rows are recorded here and compared

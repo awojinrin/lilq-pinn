@@ -60,3 +60,26 @@ def test_newton_converges_and_the_square_system_is_the_n_equals_p_hard_system():
 def test_diagnostics_off_gives_the_same_coefficients():
     on, off = sc.newton('LS-hard-CGL-1.5', 6), sc.newton('LS-hard-CGL-1.5', 6, diagnostics=False)
     assert np.array_equal(on['beta'], off['beta']) and 'kappa' not in off
+
+
+def test_a_problem_with_no_source_and_the_classical_lambda_is_the_classical_problem():
+    class Classical:                                   # Addendum 1's hook (``problem``) at the classical data
+        lam = sc.LAM
+
+        @staticmethod
+        def source(x, y):
+            return np.zeros_like(np.asarray(x, float) + np.asarray(y, float))
+    a, b = sc.newton('SQ-CGL', 9), sc.newton('SQ-CGL', 9, problem=Classical())
+    assert a['k_stop'] == b['k_stop']
+    assert np.abs(a['beta'] - b['beta']).max() < 1e-10 * np.abs(a['beta']).max()
+
+
+def test_the_problem_hook_solves_the_bratu_type_problem():
+    pytest.importorskip('sympy')
+    from problems.bratu_type import PAPER
+    r = sc.newton('SQ-CGL', 9, problem=PAPER)
+    assert r['stop'] == 'tolerance' and r['k_stop'] == 5                 # Addendum 1's table, p = 9
+    space, layout = sc.method('SQ-CGL', 9, 10.0)
+    R = sc.assemble(sc.Rows(space, layout, PAPER), r['beta'])[2]
+    scale = np.abs(PAPER.source(layout.xi, layout.yi)).max()
+    assert np.abs(R).max() < 1e-8 * scale                                # the problem's own residual, at its scale

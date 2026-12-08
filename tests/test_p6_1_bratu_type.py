@@ -1,4 +1,5 @@
-"""Package 6, item 1: the run plan, one small run end to end, the comparison with the advisor's values."""
+"""Package 6, item 1: the run plan, one small run end to end, the comparison with the advisor's values;
+Addendum 1's square collocation on the same problem."""
 
 import json
 
@@ -55,3 +56,50 @@ def test_constants_and_plot(small, monkeypatch):
     z = np.load(small / i1.ITEM / 'solution_plot.npz')
     assert z['u'].shape == z['u_star'].shape == (201, 201)
     assert np.max(np.abs(z['u'] - z['u_star'])) < 0.05
+
+
+# ---------------------------------------------------------------- Addendum 1: square collocation
+
+# Addendum 1's table (8 December 2026), the rows at p = 5 and 9: Newton steps, H2 and L2 errors
+ADDENDUM_1 = {5: {'steps': 5, 'eH2': 5.87e-1, 'eL2': 2.32e-1}, 9: {'steps': 5, 'eH2': 1.01e-1, 'eL2': 6.90e-3}}
+
+
+@pytest.fixture(scope='module')
+def square(tmp_path_factory):
+    out = tmp_path_factory.mktemp('p61sq')
+    i1.square_runs(out, sizes=(5, 9), repeats=1)
+    return out
+
+
+def test_square_runs_match_the_addendum_and_store_the_solution(square):
+    for p in (5, 9):
+        d = i1.square_dir(square, p)
+        rec = json.loads((d / 'run.json').read_text())
+        assert rec['unknowns'] == (p - 2) ** 2 and rec['stop'] == 'tolerance' and rec['tol'] == 1e-9
+        assert rec['newton_steps'] == ADDENDUM_1[p]['steps'] and rec['timing_matches']
+        assert rec['eH2'] == pytest.approx(ADDENDUM_1[p]['eH2'], rel=0.05)            # two figures
+        assert rec['eL2_quad'] == pytest.approx(ADDENDUM_1[p]['eL2'], rel=0.05)
+        assert rec['time_s'] > 0 and len(rec['time_runs_s']) == 1
+        z = np.load(d / 'solution.npz')
+        assert z['u'].shape == (p, p) and z['x'].shape == (p,)
+        assert np.abs(z['u'][[0, -1], :]).max() < 1e-10 * np.abs(z['u']).max()      # zero on the boundary
+        assert np.abs(z['u'][:, [0, -1]]).max() < 1e-10 * np.abs(z['u']).max()
+        assert (d / 'history.csv').exists()
+
+
+def test_square_runs_resume_and_the_table_sits_beside_lilq(square):
+    f = i1.square_dir(square, 9) / 'run.json'
+    before = f.read_bytes()
+    i1.square_runs(square, sizes=(9,), repeats=1)                     # done before: skipped, not rerun
+    assert f.read_bytes() == before
+    lil = [{'p': 9, 'ratio': i1.RATIO, 'lam': i1.MAIN_WEIGHT, 'P': 81, 'returned_iterate': 6, 'eH2': 9.75e-2,
+            'eL2_quad': 7.31e-3, 'time_s': 0.5, 'timing_matches': True},
+           {'p': 9, 'ratio': 5, 'lam': i1.MAIN_WEIGHT, 'P': 81, 'eH2': 1.0}]           # another ratio: not used
+    rows = i1.square_table(square, lil)
+    assert [r['p'] for r in rows] == [5, 9]
+    assert rows[1]['lilq_eH2'] == 9.75e-2 and rows[1]['lilq_time_s'] == 0.5 and rows[0]['lilq_eH2'] is None
+    assert (square / i1.ITEM / 'square_vs_lilq.csv').exists()
+    cmp = i1.compare_square_expected(rows, {str(p): v for p, v in ADDENDUM_1.items()})
+    assert [c['p'] for c in cmp] == [5, 9] and all(c['two_figures'] for c in cmp)
+    off = i1.compare_square_expected(rows, {9: {**ADDENDUM_1[9], 'eH2': 2 * ADDENDUM_1[9]['eH2']}})
+    assert not off[0]['two_figures']                                   # a real difference is reported, not hidden

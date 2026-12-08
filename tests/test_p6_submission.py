@@ -75,6 +75,11 @@ def test_every_step_of_items_1_to_5_is_in_a_job():
     unt = t['p6_untimed']
     assert unt.index('wait "$pid"') < unt.index('p6_1_bratu_type.py constants') < unt.index('p6_1_bratu_type.py plot')
     assert 'p6_1_bratu_type.py time --out "$PKG"' in t['p6_timed_a']
+    # Addendum 1: square collocation, timed in the same job as item 1's LiL-Q runs, right after them
+    ta = t['p6_timed_a']
+    assert ta.count('p6_1_bratu_type.py square --out "$PKG"') == 1
+    assert ta.index('p6_1_bratu_type.py time ') < ta.index('p6_1_bratu_type.py square ') \
+        < ta.index('p6_2_bl_gravity30.py time ')
     # item 2: references (80, then 88 if 80 stopped by the rule, then the choice), the four families, timings
     r2 = t['p6_ref_item2']
     assert r2.index('fd-reference') < r2.index('fine 40m 80') < r2.index('ref-ok --case gravity30 --p-ref 80') \
@@ -106,6 +111,29 @@ def test_the_groups_are_the_drivers():
     from experiments import p6_3_estimate as i3, p6_4_ladders as i4
     assert set(GEN.ITEM3_TIMED) | {'beltrami'} == set(i3.GROUPS)
     assert set(GEN.ITEM4) == set(i4.GROUPS)
+
+
+def test_every_job_checks_the_openmp_library_and_records_itself_before_any_run():
+    """Section 1 ("for every job": node, threads, library versions) and Package 5's OpenMP check: each job
+    imports every Package 6 driver and stops unless it loaded the GCC module's library, then writes its
+    own provenance record, before its first driver call. The report job runs no driver: record only."""
+    import importlib.util as iu
+    for d in GEN.DRIVERS:
+        assert iu.find_spec(f'experiments.{d}') is not None or (REPO / 'experiments' / f'{d}.py').exists(), d
+    for job in JOBS:
+        body = _text(job).split('set -euo pipefail\n', 1)[1]
+        record = body.index(f'p4_checks.py provenance --out "$PKG" --name {job[3:]}')
+        first_run = min((body.index(f'python {m}') for m in (GEN.I1, GEN.I2, GEN.I3, GEN.I4, GEN.I5, GEN.CHK)
+                         if f'python {m}' in body), default=None)
+        if job == 'p6_report':
+            assert 'require_openmp' not in body
+            assert record < body.index('summarize')
+            continue
+        check = body.index(f"for m in {' '.join(GEN.DRIVERS)}; do")
+        assert "require_openmp('module')" in body[check:record]
+        assert check < record < first_run, job
+    untimed = _text('p6_untimed')
+    assert untimed.index('OMP_NUM_THREADS=3') < untimed.index('--name untimed')   # the record shows the 3 threads
 
 
 def test_every_input_is_checked_and_exists_in_the_package5_and_package4_results():

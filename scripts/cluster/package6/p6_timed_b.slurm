@@ -17,6 +17,10 @@ LILQ_WALL_S=6300   # the walltime, in seconds
 until_end() { local left=$((LILQ_WALL_S - SECONDS - 300))
     (( left > 0 )) || { echo "NOT RUN, NO TIME LEFT: $*"; return 0; }
     timeout "${left}s" "$@" || echo "STOPPED OR FAILED (exit $?): $*"; }
+# The OpenMP library each driver loads: the GCC module's, as Package 1's runs (DECISIONS.md, 17 November 2026)
+for m in p6_checks p6_1_bratu_type p6_2_bl_gravity30 p6_3_estimate p6_4_ladders p6_5_reuse; do
+    python -c "import sys; sys.path.insert(0, '.'); import experiments.$m; from lilq.provenance import require_openmp; require_openmp('module')"
+done
 python experiments/p4_checks.py provenance --out "$PKG" --name timed_b
 # One step at a time on the whole node (48 threads): every clean time by the protocol (warm-up,
 # median of three, logging off). A step stopped at the walltime keeps what it wrote; a resubmitted
