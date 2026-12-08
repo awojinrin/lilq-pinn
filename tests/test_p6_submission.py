@@ -252,7 +252,11 @@ def test_item2_reference_falls_back_when_p88_hits_its_limit(tmp_path):
                          timeout=30)
     assert out.returncode == 0, out.stdout + out.stderr
     assert 'FINE REFERENCE p = 88: STOPPED OR FAILED (exit 124)' in out.stdout
-    calls = [c.split()[2] for c in (tmp_path / 'log').read_text().splitlines()]
+    log = (tmp_path / 'log').read_text().splitlines()
+    n = len(GEN.DRIVERS)                       # first the OpenMP check of every driver, then the job's record
+    assert all(c.startswith('python -c ') and 'require_openmp' in c for c in log[:n])
+    assert log[n] == 'python experiments/p4_checks.py provenance --out pkg --name ref_item2'
+    calls = [c.split()[2] for c in log[n + 1:]]
     assert calls == ['fd-reference', 'fine', 'ref-ok', 'fine', 'choose', 'plot']
 
 
