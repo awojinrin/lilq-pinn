@@ -128,3 +128,15 @@ def test_logged_run_saves_the_returned_iterate(tmp_path):
     betas = np.load(d / 'betas.npy')
     assert k_s == 2                                                   # as the reference at p = 10
     np.testing.assert_array_equal(np.load(d / 'beta_returned.npy'), betas[k_s + 1])
+
+
+def test_data_default_is_the_delivered_and_changes_the_problem():
+    import numpy as np
+    x, y = np.array([0.1, -0.3]), np.array([0.2, 0.4])
+    assert pb.delivered() == pb.Data()
+    np.testing.assert_array_equal(pb.rho(x, y), pb.rho(x, y, pb.Data()))
+    d = pb.Data(kap2=8.0)
+    assert not np.allclose(pb.rho(x, y), pb.rho(x, y, d))
+    np.testing.assert_array_equal(pb.u_exact(x, y), pb.u_exact(x, y, d))           # kappa changes the source only
+    S = pb.lilq_system(6, 0, data=d)
+    assert S.kap2 == 8.0 and pb.Norms(nr=10, nth=40, data=pb.Data(width=4.0)).data.width == 4.0

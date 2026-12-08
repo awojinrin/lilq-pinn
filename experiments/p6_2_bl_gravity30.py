@@ -96,28 +96,35 @@ def is_gravity(family):
     return p51.bl_parts(family)[1] == CASE
 
 
+def has_own_reference(case):
+    """A named gravity case (item 2's, and item 5's changed ones) has its references here; the delivered
+    cases (``p3_2.CASES``) have Package 2's and Package 5's."""
+    return case not in p32.CASES
+
+
 def context(family, out_root, package5_root, reference_dir):
     """Package 5 item 1's ``Context``: this item's references for the new case, the delivered ones for
     the viscous case (``package5_root``, the Package 2 ``reference_dir``)."""
-    if is_gravity(family):
-        return p51.Context(family, own_reference_dir(out_root), item_root(out_root), require_chosen=True)
     case = p51.bl_parts(family)[1]
+    if has_own_reference(case):
+        return p51.Context(family, own_reference_dir(out_root), item_root(out_root), require_chosen=True)
     return p51.Context(family, reference_dir, package5_root, p51.p_ref_of(package5_root, case))
 
 
 # ---------------------------------------------------------------- references
 
-def fd_reference(out_root, **refine_kw):
-    """The finite-difference reference of the case, written as the delivered ones are. ``refine_kw``:
-    ``refine``'s ``first``, ``last``, ``agreement`` (tests only; the defaults are the procedure's)."""
+def fd_reference(out_root, case=CASE, **refine_kw):
+    """The finite-difference reference of the case (item 2's; item 5's changed cases by the same
+    procedure), written as the delivered ones are. ``refine_kw``: ``refine``'s ``first``, ``last``,
+    ``agreement`` (tests only; the defaults are the procedure's)."""
     from experiments.p2_2_nu_refinement import AGREEMENT, FIRST_INTERVALS, refine
     from lilq.references import save_npz_atomic
     from problems.buckley_leverett import TEST_GRID
-    path = own_reference_dir(out_root) / f'bl_fd_ref_{CASE}_nu0.1.npz'
+    path = own_reference_dir(out_root) / f'bl_fd_ref_{case}_nu0.1.npz'
     if path.exists():
         return path
     path.parent.mkdir(parents=True, exist_ok=True)
-    config, _ = p32.physics_for(CASE)
+    config, _ = p32.physics_for(case)
     u, rec = refine(config, **refine_kw)
     x = np.linspace(*config.x_domain, TEST_GRID[0])
     t = np.linspace(0.0, config.T_final, TEST_GRID[1])
@@ -133,34 +140,34 @@ def fd_reference(out_root, **refine_kw):
     return path
 
 
-def fine(out_root, p):
-    """One fine reference (p = 88 or 80): Package 5 item 1's ``bl_reference_run`` for the case."""
-    if p51.reference_ok(CASE, p, item_root(out_root)) is None:
+def fine(out_root, p, case=CASE):
+    """One fine reference (p = 88 or 80; item 5: 64 and 56): Package 5 item 1's ``bl_reference_run``."""
+    if p51.reference_ok(case, p, item_root(out_root)) is None:
         return
-    p51.bl_reference_run(CASE, p, item_root(out_root), own_reference_dir(out_root))
+    p51.bl_reference_run(case, p, item_root(out_root), own_reference_dir(out_root))
 
 
-def choose(out_root, p_ref=P_FINE):
-    return p51.choose(CASE, item_root(out_root), own_reference_dir(out_root), p_ref=p_ref)
+def choose(out_root, p_ref=P_FINE, case=CASE):
+    return p51.choose(case, item_root(out_root), own_reference_dir(out_root), p_ref=p_ref)
 
 
-def reference_record(out_root):
+def reference_record(out_root, case=CASE):
     """Section 4's figures: Package 5 item 1's record (the H^{2,1} difference of the two fine solutions,
     their L2 differences from the finite-difference reference), and the L2 difference of the finer one
     from the finite-difference reference for t > 0 (t = 0 is the initial step itself, as stored)."""
     root = item_root(out_root)
-    p_ref = p51.p_ref_of(root, CASE, require_chosen=True)
-    rec = p51.bl_reference_record(CASE, p_ref, root)
-    beta, _ = p51.load_bl_reference(CASE, p_ref, root)
-    (x, t), u = p32.load_reference(own_reference_dir(out_root), CASE)
-    space = p32.TrialSpace('sine', p_ref, p32.case_info(CASE)['T'])
+    p_ref = p51.p_ref_of(root, case, require_chosen=True)
+    rec = p51.bl_reference_record(case, p_ref, root)
+    beta, _ = p51.load_bl_reference(case, p_ref, root)
+    (x, t), u = p32.load_reference(own_reference_dir(out_root), case)
+    space = p32.TrialSpace('sine', p_ref, p32.case_info(case)['T'])
     v = p32.values_fn(space, (x, t))(beta).reshape(len(x), len(t))
     pos = t > 0
     rec['l2_vs_fd_t_positive'] = float(np.linalg.norm(v[:, pos] - u[:, pos]) / np.linalg.norm(u[:, pos]))
     rec['l2_vs_fd_recomputed'] = float(np.linalg.norm(v - u) / np.linalg.norm(u))
-    with np.load(own_reference_dir(out_root) / f'bl_fd_ref_{CASE}_nu0.1.npz') as z:
+    with np.load(own_reference_dir(out_root) / f'bl_fd_ref_{case}_nu0.1.npz') as z:
         rec['fd_refinement'] = json.loads(str(z['meta']))
-    rec['chosen'] = p51.chosen_record(root).get(CASE)
+    rec['chosen'] = p51.chosen_record(root).get(case)
     return rec
 
 

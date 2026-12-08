@@ -37,6 +37,8 @@ systems and the fine quadrature follow the same script.
 
 import numpy as np
 from numpy.polynomial import legendre as Lg
+from dataclasses import dataclass
+
 from scipy.stats import qmc
 
 from lilq.basis import Chebyshev1D
@@ -49,6 +51,25 @@ KEYS = ['v', 'x', 'y', 'xx', 'xy', 'yy']
 AREA = np.pi * (1 + 0.3 ** 2 / 2) - sum(np.pi * r * r for _, _, r in HOLES)
 
 
+@dataclass(frozen=True)
+class Data:
+    """The data of the manufactured problem (Package 6, item 5: reuse on changed data): the three
+    amplitudes of the Gaussians at the holes, kappa^2 and the width. ``None`` everywhere below means the
+    module's (delivered) values, ``delivered()``."""
+    ampl: tuple = (2.0, -1.5, 0.8)
+    kap2: float = 4.0
+    width: float = 6.0
+
+
+def delivered():
+    """The module's data (AMPL, KAP2, WIDTH), read at call time."""
+    return Data(tuple(AMPL), KAP2, WIDTH)
+
+
+def _data(data):
+    return delivered() if data is None else data
+
+
 def R(th):
     return 1 + 0.3 * np.cos(5 * th)
 
@@ -59,12 +80,14 @@ def dR(th):
 
 # ---------------------------------------------------------------- the manufactured solution
 
-def exact(x, y):
-    """u* and its derivatives: a dict with keys v, x, y, xx, xy, yy."""
+def exact(x, y, data=None):
+    """u* and its derivatives: a dict with keys v, x, y, xx, xy, yy. ``data``: :class:`Data` (None: the
+    delivered data)."""
+    data = _data(data)
     x, y = np.asarray(x, float), np.asarray(y, float)
     out = {k: np.zeros(np.broadcast(x, y).shape) for k in KEYS}
-    w = WIDTH
-    for a, (cx, cy, _) in zip(AMPL, HOLES):
+    w = data.width
+    for a, (cx, cy, _) in zip(data.ampl, HOLES):
         X, Y = x - cx, y - cy
         e = a * np.exp(-w * (X * X + Y * Y))
         out['v'] += e
@@ -76,13 +99,14 @@ def exact(x, y):
     return out
 
 
-def u_exact(x, y):
-    return exact(x, y)['v']
+def u_exact(x, y, data=None):
+    return exact(x, y, data)['v']
 
 
-def rho(x, y):
-    d = exact(x, y)
-    return -(d['xx'] + d['yy']) + KAP2 * np.sinh(d['v'])
+def rho(x, y, data=None):
+    data = _data(data)
+    d = exact(x, y, data)
+    return -(d['xx'] + d['yy']) + data.kap2 * np.sinh(d['v'])
 
 
 # ---------------------------------------------------------------- geometry and point sets
@@ -226,11 +250,11 @@ class Norms:
     """Relative L2 and H2 errors on the fine quadrature, and the best-approximation errors of the trial space.
     H2: the function, both first derivatives and the three second derivatives, weighted equally."""
 
-    def __init__(self, nr=70, nth=420):
-        self.nr, self.nth = nr, nth
+    def __init__(self, nr=70, nth=420, data=None):
+        self.nr, self.nth, self.data = nr, nth, _data(data)
         self.X, self.Y, W = fine_quadrature(nr, nth)
         self.sw = np.sqrt(W)
-        d = exact(self.X, self.Y)
+        d = exact(self.X, self.Y, self.data)
         self.ref = [d[k] for k in KEYS]
         self.den0 = np.linalg.norm(self.ref[0] * self.sw)
         self.den2 = np.sqrt(sum(np.sum((r * self.sw) ** 2) for r in self.ref))
@@ -272,13 +296,16 @@ class System:
     ``assemble``/``residual`` with ``exclude`` follow the Section 6 recipe's interface (blocks
     'interior' and 'boundary')."""
 
-    def __init__(self, p, Xi, Yi, Wi, Xb, Yb, Wb):
-        """``p``: the trial space, an int (tensor Chebyshev, P = p^2) or a :class:`RandomFeatures`."""
+    def __init__(self, p, Xi, Yi, Wi, Xb, Yb, Wb, data=None):
+        """``p``: the trial space, an int (tensor Chebyshev, P = p^2) or a :class:`RandomFeatures`.
+        ``data``: :class:`Data` (None: the delivered data)."""
+        self.data = data = _data(data)
+        self.kap2 = data.kap2
         bi = space_basis(Xi, Yi, p, ['v', 'xx', 'yy'])
         self.V, self.Lap = bi['v'], bi['xx'] + bi['yy']
         self.Vb = space_basis(Xb, Yb, p, ['v'])['v']
         self.wi, self.wb = np.sqrt(Wi), np.sqrt(Wb)
-        self.rho, self.g = rho(Xi, Yi), u_exact(Xb, Yb)
+        self.rho, self.g = rho(Xi, Yi, data), u_exact(Xb, Yb, data)
         self.p, self.P = p, space_size(p)
         self.n_interior, self.n_boundary = len(Xi), len(Xb)
         self.N = len(Xi) + len(Xb)
@@ -287,21 +314,21 @@ class System:
 
     def residual(self, b, exclude=()):
         assert not exclude
-        return np.concatenate([(-self.Lap @ b + KAP2 * np.sinh(self.V @ b) - self.rho) * self.wi,
+        return np.concatenate([(-self.Lap @ b + self.kap2 * np.sinh(self.V @ b) - self.rho) * self.wi,
                                (self.Vb @ b - self.g) * self.wb])
 
     def linearized(self, b):
         u = self.V @ b
-        c = KAP2 * np.cosh(u)
+        c = self.kap2 * np.cosh(u)
         A = np.vstack([(-self.Lap + c[:, None] * self.V) * self.wi[:, None], self.Vb * self.wb[:, None]])
-        return A, np.concatenate([(self.rho - KAP2 * np.sinh(u) + c * u) * self.wi, self.g * self.wb])
+        return A, np.concatenate([(self.rho - self.kap2 * np.sinh(u) + c * u) * self.wi, self.g * self.wb])
 
     def assemble(self, b, exclude=()):
         assert not exclude
         return self.linearized(b)
 
 
-def lilq_system(p, seed, ratio=RATIO, lam=LAM, nb=None, interior=None):
+def lilq_system(p, seed, ratio=RATIO, lam=LAM, nb=None, interior=None, data=None):
     """The LiL-Q set: ``ratio * P`` Halton points in Omega with equal squared weights summing to 1, and the
     boundary set of about 12p points with squared weights lam times arc length per point / total length.
     ``interior`` gives the Halton points instead of drawing them (shipped point sets). ``p`` may be a
@@ -315,7 +342,7 @@ def lilq_system(p, seed, ratio=RATIO, lam=LAM, nb=None, interior=None):
     if nb is None:
         nb = 12 * (p if isinstance(p, (int, np.integer)) else int(round(P ** 0.5)))
     Xb, Yb, Wb = boundary(nb)
-    return System(p, Xi, Yi, np.full(len(Xi), 1 / len(Xi)), Xb, Yb, lam * Wb)
+    return System(p, Xi, Yi, np.full(len(Xi), 1 / len(Xi)), Xb, Yb, lam * Wb, data)
 
 
 def square_system(p, seed, kind, halton_points=None):

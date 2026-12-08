@@ -52,15 +52,16 @@ def _relative(num, den):
     return num / den
 
 
-def enriched_step(config, space, c, plus, points='own'):
-    """Steps 1 to 3: ``(c0, c_plus, A, f, rank)``."""
+def enriched_step(config, space, c, plus, points='own', return_rows=False):
+    """Steps 1 to 3: ``(c0, c_plus, A, f, rank)``, and the rows of V+ (to continue the iteration there,
+    Package 6 item 4) when ``return_rows``."""
     if points not in ('own', 'same'):
         raise ValueError(f"points must be 'own' or 'same', not {points!r}")
     c0 = config.embed(np.asarray(c, float), space, plus)
     rows = config.system(plus, None if points == 'own' else space)
     A, f = rows.assemble(c0)
     c_plus, rank = lstsq(A, f)
-    return c0, c_plus, A, f, rank
+    return (c0, c_plus, A, f, rank, rows) if return_rows else (c0, c_plus, A, f, rank)
 
 
 def estimate(config, space, c, plus, points='own', repeats=3, t_solve=None):

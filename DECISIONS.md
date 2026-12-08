@@ -17,6 +17,39 @@ v3-dev three-way comparison run.
 
 ---
 
+## 2026-12-07 -- Package 6, batch 5: items 4 (ladders, K4) and 5 (reuse on changed data)
+
+- **The warm start** (6.1, step 4): `iterate_to_rule(first_step=(c+, ||r0||))` continues Algorithm 1 in
+  V_{j+1} from the enriched step as its step 0. It returns exactly what iterating from the embedded c
+  returns (same step, same coefficients; tested), without repeating the step.
+- **The stop rule's estimate** is relative to the norm of X of the function after the step, as Section
+  6.1 says. His `ref_ladder.py` / `ref_reuse_*.py` divide by the reference's norm and decide on
+  `1.5 x estimate <= tol` without q. Both are recorded (`estimate_relative_after`,
+  `estimate_relative_reference`; item 5 also `decision_ref_script`); the tables use the text's rule.
+- **Every level, the last included.** Each ladder runs to its last level (6.2); the last level is
+  iterated from its warm start too (its error and solves, no estimate), so K4 covers it.
+- **Clean times:** the whole ladder three times; per level the median cumulative time through that
+  level's enriched step (off the clock: errors, norms, q). The direct solve per level, median of three
+  (building the rows + iterating). The passes' coefficients are compared and the difference recorded.
+- **Systems (Kovasznay):** the rule and the tables use the largest relative value over the fields
+  (every delivered field meets the tolerance); every field is in `levels.csv`.
+- **K4** (1%, per level, per field) is reported, not a stop (Section 9 stops only on K1-K3).
+- **Poisson-Boltzmann data as arguments:** `poisson_boltzmann.Data` (amplitudes, kappa^2, width),
+  through `exact`, `u_exact`, `rho`, `Norms`, `System`, `lilq_system`; None = the module's values
+  (`delivered()`, read at call time, so the network code's use of the module values is unchanged). The
+  delivered results are bit-for-bit unchanged (coefficients, errors, residuals, rho hashed before and
+  after). His scripts set module attributes instead; that is not done here (no module state changes).
+- **Item 5's Buckley-Leverett references** by item 2's procedure, now taking the case as an argument
+  (`fd_reference`, `fine`, `choose`, `reference_record`; default item 2's case): the finite-difference
+  reference, the lifted sine space at p = 64 and 56 (`choose` with p_ref = 64), their difference. They
+  sit beside item 2's (one place for every named gravity case's references); the unchanged case uses
+  item 2's. If 64 or 56 does not stop by the rule, `choose`'s fallback is the same pair (no other size
+  is named), so the record says the reference failed and the row is reported without it.
+- **Item 5's random-feature space** is item 4's draw-0 ladder level P = 505, enriched to its next level
+  (757), i.e. `RandomFeatures(252, 4, 54)` appended (Section 7: "of the ladder of item 4").
+
+---
+
 ## 2026-12-07 -- Package 6, batch 4b: item 3's system configurations (Kovasznay, Beltrami, Darcy)
 
 - **One assembly per problem, shared.** The estimate needs each system's rows at any size on any point

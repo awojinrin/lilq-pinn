@@ -26,15 +26,23 @@ REPEATS = 3
 SHORT_RUN_S, SHORT_REPEATS = 1.0, 5
 
 
-def iterate_to_rule(rows, beta, n_s=N_S, k_max=K_MAX, on_iterate=None):
+def iterate_to_rule(rows, beta, n_s=N_S, k_max=K_MAX, on_iterate=None, first_step=None):
     """Algorithm 1 without the converged exit, diagnostics off: solve until
     the rule fires (tau_chi = 0.1, tau_r = 0.01). ``rows`` has
     ``assemble(beta)`` and ``residual(beta)``. Returns the returned iterate,
     the step at which the rule fired (or None), the stall level ||r|| there
     and chi there. ``on_iterate(beta)``, if given, sees every new iterate
-    (Package 5, item 2: the run that gives the coefficients stores them all)."""
-    r_prev, run, rn, chi = None, 0, None, None
-    for k in range(k_max):
+    (Package 5, item 2: the run that gives the coefficients stores them all).
+
+    ``first_step``: ``(beta_1, ||r_0||)``, a step 0 already taken on these rows
+    (Package 6, item 4: the enriched step counts as the first iterate of the
+    next level). The iteration continues from beta_1 at step 1, exactly as if
+    it had taken that step itself (the rule cannot fire at step 0)."""
+    r_prev, run, rn, chi, k0 = None, 0, None, None, 0
+    if first_step is not None:
+        beta, r_prev = first_step[0], float(first_step[1])
+        rn, k0 = r_prev, 1
+    for k in range(k0, k_max):
         A, f = rows.assemble(beta)
         new = sla.lstsq(A, f, lapack_driver='gelsy', cond=EPS_MACH, check_finite=False)[0]
         if on_iterate is not None:
