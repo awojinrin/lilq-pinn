@@ -17,6 +17,74 @@ v3-dev three-way comparison run.
 
 ---
 
+## 2026-12-08 -- Package 6, batch 6: the Grace jobs for items 1 to 5 (stage p6), the measured cost, the rehearsal
+
+**Jobs** (`scripts/cluster/package6/_generate_jobs.py`, `submit_p6.sh`; results/package6 under one commit lock).
+Package 5's layout: untimed work on `cpu-mem` (24 cores, billed 24, checked by the preflight), every clean time
+on a whole node (`timed-cpu`), as Section 2 requires.
+- `p6_preflight`: sympy == 1.14.0 (the version checked here against `ref_bratu_type.py`; the user's decision to
+  follow his construction), the billing, every input (Package 2's references, Package 5 item 1's viscous
+  references and terminal.csv, the two Beltrami runs, Package 4's row for K2, the Halton points), the suite,
+  then K1, K2, K3. Every other job waits on it (afterok): a failed check stops the stage (Section 9).
+- `p6_ref_item2` (fd, p = 80 then 88 with Package 5's limits, the choice with its fallback, the figure's fields);
+  `p6_ref_item5` (the five changed cases, p = 64 and 56).
+- `p6_untimed`: eight processes at 3 threads (item 1 in two, item 2 one per family, item 5 in two), then item
+  1's constants (they read both item 1 processes' runs) at 24 threads; after both reference jobs (afterany).
+- `p6_timed_a` (items 1 and 2 timed, item 3 but Beltrami), `p6_timed_b` (item 4), both after item 2's
+  references; `p6_beltrami` (B1 -> B2, B2 -> B3; B3 about 80 GB); `p6_report` (summaries, tarball).
+
+**K3 on Grace without his file.** His files are not in the bundle (as in Package 5). `k3` without `--expected`
+decides the linear half and records our three rows; `k3_compare` fills in his values at the assembly. All of K3
+passed on the laptop with his file (batch 4a).
+
+**Section 2's warm-up, added.** Item 3's solve times (`_median_time`) and item 4's ladder and direct solves took
+the median of three with no warm-up; each now runs one untimed call or pass first. The estimate's own steps
+already followed an identical untimed step. Cost: about a third more on those solves (in the plan below).
+
+**K4's measure** (`k4_rel_diff`): a direct error of exactly 0 gave a division by zero (laptop only: the
+rehearsal's gravity30 reference is p = 48, the ladder's last level). Now 0 if both are 0, else infinity (fails).
+
+**Item 3's comparison** records q to two figures and both relative differences beside the two-figure verdict.
+
+**The cost** (laptop wall-clock of every step, 7-8 December, 24 threads, one step at a time; `LAPTOP_S`).
+Grace over laptop 1.5 (Package 5's timed job: about 25 min on the laptop, 35 min on Grace); side-by-side lanes
+1.2 more (Package 5 item 1: six lanes of about 8 laptop-minutes each took 14 min). Beltrami from Package 5's
+Grace B3 iteration (1,133 s; four assembly + solve passes plus B1 -> B2). Walltimes 1.35 x expected, rounded up
+to 15 min: the largest margin that keeps the request under his cap of 500.
+
+| job | class | expected h | walltime | SU expected | SU requested |
+|---|---|---|---|---|---|
+| preflight | cpu-mem | 0.25 | 1:00 | 6 | 24 |
+| ref-item2 | cpu-mem | 0.62 | 2:00 | 15 | 48 |
+| ref-item5 | cpu-mem | 1.19 | 1:45 | 29 | 42 |
+| untimed | cpu-mem | 1.65 | 2:15 | 40 | 54 |
+| timed-a | timed-cpu | 1.68 | 2:30 | 81 | 120 |
+| timed-b | timed-cpu | 1.24 | 1:45 | 59 | 84 |
+| beltrami | timed-cpu | 1.43 | 2:00 | 68 | 96 |
+| report | cpu | 0.10 | 0:45 | 2 | 18 |
+| total | | | | about 300 | 486 |
+
+His projection: about 300, cap 500. The 25% rule (Section 10) would be crossed above 375 SU used.
+
+**The laptop rehearsal against his files** (full protocol; references at the rehearsal's sizes):
+- Item 1: 25 of 26 rows to two figures. p = 5, weight 10: H2 error 0.8%, L2 11% from his; his run has 21
+  iterations, the rule returns iterate 4. Reported as both (Section 9's rule).
+- Item 3: 34 rows in both, every q to two figures, est/err to two figures but one (gravity30 Chebyshev P = 64:
+  0.884 against 0.888, 0.4%). His file has Poisson-Boltzmann P = 36 and the random-feature ladder's sizes, which
+  are not in Section 5.4's table: compared in item 4.
+- Item 4: the Bratu-type ladder to four figures; K4 holds on every ladder but the Poisson-Boltzmann Chebyshev
+  ones at their finest levels (seed 0 p = 34: 1.2%; seed 1 p = 34: 3.4%; seed 2 p = 30: 4.8%), levels beyond
+  his file (it stops at p = 26). The cause, shown: past the stall the error wanders from iterate to iterate while
+  the residual is flat (seed 2 p = 30: 1.10e-6 to 1.22e-6 over steps 2 to 9 of the direct route, residual
+  3.05e-6 throughout; seed 1 p = 34: 1.388e-8 to 1.432e-8), and the rule stops the two routes at different points
+  of that plateau (3 and 5 solves). The 1% margin is below that spread there. Not a stop (K1 to K3 only); reported
+  with both values and the plateau's spread, recomputed from Grace's coefficients at the assembly.
+- Item 5: all 43 decisions his (27 Poisson-Boltzmann, 10 Bratu-type, 6 Buckley-Leverett); 0 unsafe; 7 conservative
+  on Poisson-Boltzmann, his count. Buckley-Leverett errors 0.3% to 4.9% above his (steepness 60: 0.1683 against
+  0.1605), with our p = 64 references by item 2's procedure; reported as both.
+
+**Grace setup:** `pip install sympy==1.14.0` in the venv before the preflight.
+
 ## 2026-12-07 -- Package 6, batch 5: items 4 (ladders, K4) and 5 (reuse on changed data)
 
 - **The warm start** (6.1, step 4): `iterate_to_rule(first_step=(c+, ||r0||))` continues Algorithm 1 in

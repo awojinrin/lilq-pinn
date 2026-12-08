@@ -9,7 +9,8 @@ problems are ``experiments.p6_problems``' configurations; nothing here knows a p
 
 Per estimate (5.1): ||d||_X, the norm of X after the step, the reference's norm, the errors before and
 after, q with its two residual norms, the rank of A+, the rows, and the time of steps 2 and 3 (clean,
-median of three) beside the time of the solve that returned c (clean, median of three: building the
+median of three, after the untimed step itself) beside the time of the solve that returned c (clean: a
+warm-up, then the median of three; building the
 rows of V and iterating to the rule, as the advisor's ``ref_estimate.py`` / ``ref_ladder.py`` time it).
 Beltrami starts from Package 5 item 1's stored coefficients (no new solve; the time beside it is that
 run's logged seconds per iteration, marked as such). Linear problems also record the check of Section
@@ -110,7 +111,8 @@ def configs(group, out_root=None, package5=None, reference_dir=None):
 
 
 def _median_time(fn, n=REPEATS):
-    times, out = [], None
+    """Section 2's clean time: one untimed warm-up call, then the median of ``n`` timed calls."""
+    times, out = [], fn()
     for _ in range(n):
         t0 = time.perf_counter()
         out = fn()
@@ -255,7 +257,11 @@ def compare_expected(lines, expected_path):
                    'expected_q': e['q'], 'present': r is not None}
             if r is not None:
                 row.update({'estimate_over_error': r['estimate_over_error'], 'q': r['q'],
-                            'two_figures': f"{r['estimate_over_error']:.2g}" == f"{e['estimate_over_error']:.2g}"})
+                            'two_figures': f"{r['estimate_over_error']:.2g}" == f"{e['estimate_over_error']:.2g}",
+                            'q_two_figures': f"{r['q']:.2g}" == f"{e['q']:.2g}",
+                            'estimate_over_error_relative_difference':
+                                abs(r['estimate_over_error'] - e['estimate_over_error']) / abs(e['estimate_over_error']),
+                            'q_relative_difference': abs(r['q'] - e['q']) / abs(e['q'])})
             out.append(row)
     return out
 

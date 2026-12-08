@@ -64,6 +64,7 @@ case "$LILQ_WAVE" in
     p5e)  export PKG="$RESULTS/package5_item3_c4_diagnostic" ;;  # Package 5, item 3: the C4 diagnostic, Buckley-Leverett LM (17 November 2026)
     a3e)  export PKG="$RESULTS/package5_a3_estimate" ;;   # Package 5, Addendum 3: the estimate stage (Section 7, steps 1 and 2)
     a3f)  export PKG="$RESULTS/package5_a3_full" ;;       # Package 5, Addendum 3: the remaining runs, after the estimate
+    p6)   export PKG="$RESULTS/package6" ;;               # Package 6 (7 December 2026), items 1 to 5
     *)    export PKG="$RESULTS/wave$LILQ_WAVE" ;;
 esac
 export A="$PKG/A_calibration" B="$PKG/B_instrumentation" C="$PKG/C_oversampling"

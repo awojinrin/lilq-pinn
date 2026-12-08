@@ -62,6 +62,7 @@ K2_RTOL = 1e-3
 K3_RTOL = 0.05
 K3_ROWS = (('bratu_type', 13, 17), ('burgers', 17, 21), ('pb_cheb', 14, 18))   # (key, p, p + 4); P = p^2
 K3_LINEAR_TOL = 1e-10
+K3_COLUMNS = (('error_returned_relative', 'error'), ('estimate_relative', 'estimate'), ('q', 'q'))   # (ours, his)
 ITEM1_SIZES = (5, 9, 13, 17, 21, 25, 29, 33)
 ITEM1_RATIO = 10
 # The ten data sets of item 5 (``ref_reuse_bratu_bl.py``): the paper's and nine changes.
@@ -167,23 +168,34 @@ def k3_config(key):
             'pb_cheb': lambda: pr.PoissonBoltzmann('cheb', seed=0)}[key]()
 
 
-def k3_rows(expected_path):
+def k3_rows(expected_path=None):
+    """The three rows, ours beside the advisor's. Without ``expected_path`` (Grace: his files are not
+    in the bundle) ours are recorded with ``advisor`` None and ``passed`` None; the comparison is then
+    made at the assembly on the laptop (``k3_compare``), as Package 5's comparisons were."""
     from experiments.p4_common import iterate_to_rule
     from lilq import estimate as es
-    exp = json.loads(Path(expected_path).read_text())
+    exp = json.loads(Path(expected_path).read_text()) if expected_path else None
     out = []
     for key, p, p_plus in K3_ROWS:
         cfg = k3_config(key)
         c, k_s, _, _ = iterate_to_rule(cfg.system(p), cfg.start(p))
         o, _ = es.estimate(cfg, p, c, p_plus, 'own', repeats=0)
-        e = next(r for r in exp[key] if r['P'] == p * p)
-        cols = {}
-        for ours, theirs in (('error_returned_relative', 'error'), ('estimate_relative', 'estimate'), ('q', 'q')):
-            rel = abs(o[ours] - e[theirs]) / abs(e[theirs])
-            cols[theirs] = {'ours': o[ours], 'advisor': e[theirs], 'relative_difference': rel, 'within': rel <= K3_RTOL}
-        out.append({'row': f'{key} P = {p * p}, + 4 own', 'rule_step': k_s, 'columns': cols,
-                    'passed': all(c['within'] for c in cols.values())})
-    return out
+        cols = {theirs: {'ours': o[ours], 'advisor': None, 'relative_difference': None, 'within': None}
+                for ours, theirs in K3_COLUMNS}
+        out.append({'key': key, 'P': p * p, 'row': f'{key} P = {p * p}, + 4 own', 'rule_step': k_s,
+                    'columns': cols, 'passed': None})
+    return k3_compare(out, exp) if exp is not None else out
+
+
+def k3_compare(rows, expected):
+    """Fill in the advisor's values (``expected``: his expected_estimate.json, loaded) and the verdicts."""
+    for r in rows:
+        e = next(x for x in expected[r['key']] if x['P'] == r['P'])
+        for theirs, col in r['columns'].items():
+            rel = abs(col['ours'] - e[theirs]) / abs(e[theirs])
+            col.update(advisor=e[theirs], relative_difference=rel, within=rel <= K3_RTOL)
+        r['passed'] = all(c['within'] for c in r['columns'].values())
+    return rows
 
 
 def k3_linear(sizes=(5, 10, 15, 20), enrich=(2, 5), points='own'):
@@ -218,11 +230,14 @@ def k3_linear(sizes=(5, 10, 15, 20), enrich=(2, 5), points='own'):
     return {'tol': K3_LINEAR_TOL, 'rows': rows, 'passed': all(r['passed'] for r in rows)}
 
 
-def k3(out_root, expected_path):
+def k3(out_root, expected_path=None):
+    """Without ``expected_path`` the verdict is the linear half's; the rows wait for the assembly
+    (``rows_compared`` False)."""
     rows = k3_rows(expected_path)
     lin = k3_linear()
-    out = {'check': 'K3', 'rtol': K3_RTOL, 'rows': rows, 'linear': lin,
-           'passed': all(r['passed'] for r in rows) and lin['passed']}
+    compared = expected_path is not None
+    out = {'check': 'K3', 'rtol': K3_RTOL, 'rows': rows, 'rows_compared': compared, 'linear': lin,
+           'passed': (all(r['passed'] for r in rows) if compared else True) and lin['passed']}
     d = Path(out_root) / ITEM
     d.mkdir(parents=True, exist_ok=True)
     (d / 'k3.json').write_text(json.dumps(out, indent=2))
@@ -232,7 +247,7 @@ def k3(out_root, expected_path):
 def main(argv=None):
     ap = argparse.ArgumentParser(description='Package 6: checks K1 (LiL rows), K2 and K3.')
     ap.add_argument('check', choices=('k1', 'k2', 'k3'))
-    ap.add_argument('--expected', help='K3: expected_estimate.json')
+    ap.add_argument('--expected', help='K3: expected_estimate.json (without it: the linear half, the rows recorded for the assembly)')
     ap.add_argument('--out', required=True)
     ap.add_argument('--package5')
     ap.add_argument('--package4')

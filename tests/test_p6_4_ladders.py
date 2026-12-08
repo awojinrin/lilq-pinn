@@ -49,3 +49,9 @@ def test_decisions_table():
     assert (r['level_chosen'], r['level_smallest_meeting'], r['cost_ratio'], r['chosen_meets_tol']) == (1, 1, 1.5, True)
     for r in rows[1:]:                # no level's 1.5 x estimate meets them; the last level has no estimate
         assert r['level_chosen'] is None and r['level_smallest_meeting'] == 2 and r['cost_ratio'] is None
+
+
+def test_k4_measure_handles_fields_and_a_zero_direct_error():
+    assert lad.k4_rel_diff(1.01e-3, 1.0e-3) == pytest.approx(0.01)
+    assert lad.k4_rel_diff({'u': 2.0, 'p': 1.0}, {'u': 2.0, 'p': 1.1}) == pytest.approx(0.1 / 1.1)
+    assert lad.k4_rel_diff(0.0, 0.0) == 0.0 and lad.k4_rel_diff(1e-9, 0.0) == float('inf')

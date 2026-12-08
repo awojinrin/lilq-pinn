@@ -17,10 +17,12 @@ Every ladder runs to its last level whatever the tolerance (6.2), so every toler
 run (``decisions``). The last level is iterated too (its error, no estimate). theta = 0.4, sigma = 1.5,
 both arguments.
 
-**Clean times** (median of three): the whole ladder is run three times; per level, the cumulative time
+**Clean times** (Section 2: a warm-up, then the median of three): the whole ladder is run once untimed,
+then three times; per level, the cumulative time
 from the start through that level's enriched step (the last level: through its iteration). On the
 clock: building the rows, the solves, the rule, the enriched step. Off: errors, norms, q. Every level
-also solved directly from the start, timed the same way (building the rows + iterating). The three
+also solved directly from the start, timed the same way (a warm-up solve, then three; building the rows +
+iterating). The three
 passes must give the same coefficients (recorded: ``passes_max_coefficient_difference``).
 
 **Fields.** For a system (Kovasznay) the norms are per field; the rule and the tables use the largest
@@ -119,6 +121,15 @@ def _ratio(a, b):
     return a / b
 
 
+def k4_rel_diff(err, err_direct):
+    """K4's measure at one level: the largest |e - e_direct| / e_direct over the fields. A direct error of
+    exactly 0 (the level is the reference itself, as when the fine reference has the level's size) gives 0
+    if the ladder's error is 0 too, otherwise infinity (fails)."""
+    e = err if isinstance(err, dict) else {'e': err}
+    d = err_direct if isinstance(err_direct, dict) else {'e': err_direct}
+    return max((abs(e[k] - d[k]) / d[k]) if d[k] != 0 else (0.0 if e[k] == 0 else math.inf) for k in e)
+
+
 def ladder_pass(cfg, spaces):
     """One pass of the ladder to its last level: per level the returned coefficients, the solves, the
     rule's step and the cumulative clean time; and the enriched step's pieces (off the clock)."""
@@ -150,7 +161,9 @@ def ladder_pass(cfg, spaces):
 
 
 def direct(cfg, space, repeats=REPEATS):
-    times, res = [], None
+    """The level solved from the start of the problem: one untimed warm-up solve, then the median of
+    ``repeats`` timed ones (Section 2)."""
+    times, res = [], iterate_to_rule(cfg.system(space), cfg.start(space))
     for _ in range(repeats):
         t0 = time.perf_counter()
         res = iterate_to_rule(cfg.system(space), cfg.start(space))
@@ -161,6 +174,7 @@ def direct(cfg, space, repeats=REPEATS):
 
 def run_ladder(cfg, spaces, theta=THETA, sigma=SIGMA, repeats=REPEATS):
     """Every level's record (``levels``), K4, and the passes' agreement."""
+    ladder_pass(cfg, spaces)                       # Section 2: one untimed warm-up pass
     passes = [ladder_pass(cfg, spaces) for _ in range(max(1, repeats))]
     first = passes[0]
     diff = max(float(np.max(np.abs(p[j]['c'] - first[j]['c']))) for p in passes for j in range(len(spaces)))
@@ -188,8 +202,7 @@ def run_ladder(cfg, spaces, theta=THETA, sigma=SIGMA, repeats=REPEATS):
                         'estimate_relative_reference': _ratio(est, ref), 'estimate_over_error': _ratio(est, err),
                         'q': row['q'], 'error_after_step_relative': _ratio(err_after, ref),
                         'rank_plus': row['rank_plus'], 'rows_plus': row['rows_plus']})
-        k4 = _ratio({'e': err} if not isinstance(err, dict) else err, {'e': err_d} if not isinstance(err_d, dict) else err_d)
-        rec['k4_rel_diff'] = max(abs(v - 1.0) for v in k4.values())
+        rec['k4_rel_diff'] = k4_rel_diff(err, err_d)
         levels.append(rec)
     return {'levels': levels, 'theta': theta, 'sigma': sigma, 'passes': len(passes),
             'passes_max_coefficient_difference': diff,

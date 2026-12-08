@@ -57,6 +57,9 @@ confirm_balance() {   # confirm_balance <the advisor's SU estimate for this wave
     elif [[ "$LILQ_WAVE" == a3e ]]; then   # Package 5, Addendum 3: the estimate stage (19 November 2026)
         what="Package 5, Addendum 3, the estimate stage"
         echo "Package 5, Addendum 3, the estimate stage (results/package5_a3_estimate), code at $(code_commit)."
+    elif [[ "$LILQ_WAVE" == p6 ]]; then   # Package 6 (7 December 2026), items 1 to 5: results/package6
+        what="Package 6, items 1 to 5"
+        echo "Package 6, items 1 to 5 (results/package6), code at $(code_commit)."
     elif [[ "$LILQ_WAVE" == a3f ]]; then   # Package 5, Addendum 3: the remaining runs, after the estimate
         what="Package 5, Addendum 3, the remaining runs"
         echo "Package 5, Addendum 3, the remaining runs (results/package5_a3_full), code at $(code_commit)."
