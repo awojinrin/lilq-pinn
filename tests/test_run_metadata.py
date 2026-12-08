@@ -81,3 +81,23 @@ def test_first_stall_iteration_none_when_never_stalled():
 
 def test_first_stall_iteration_none_for_empty_rows():
     assert first_stall_iteration([]) is None
+
+
+def test_run_json_is_written_whole_or_not_at_all(tmp_path, monkeypatch):
+    """A resubmitted job skips a run whose run.json exists, so a process stopped while writing it must
+    leave none (Package 6, the scan before Grace): the text goes to a temporary file, then a rename."""
+    import pathlib
+    path = tmp_path / 'run' / 'run.json'
+    real = pathlib.Path.write_text
+
+    def torn(self, text, *a, **k):          # the process dies half-way through the write
+        real(self, text[: len(text) // 2], *a, **k)
+        raise KeyboardInterrupt
+    monkeypatch.setattr(pathlib.Path, 'write_text', torn)
+    with pytest.raises(KeyboardInterrupt):
+        write_run_json(path, {'N_total': 1})
+    assert not path.exists()
+    monkeypatch.setattr(pathlib.Path, 'write_text', real)
+    write_run_json(path, {'N_total': 1})
+    assert json.loads(path.read_text())['N_total'] == 1
+    assert [p.name for p in path.parent.iterdir() if p.name != 'run.json'] == [p.name for p in path.parent.glob('.*tmp')]

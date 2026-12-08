@@ -96,10 +96,12 @@ def write_run_json(path: Union[str, Path], metadata: Dict[str, Any]) -> None:
     """Writes ``run.json``, with the commit of the running code added
     (Addendum v2.2 Section 2.8.4)."""
     from lilq.source_lock import current_commit
+    from lilq.references import write_text_atomic
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
-    with open(path, "w") as f:
-        json.dump({**metadata, "commit": current_commit()}, f, indent=2, default=_json_default)
+    # Whole or not at all: a resubmitted job skips a run whose run.json exists, so a process stopped
+    # while writing it (timeout) must not leave a torn one behind (Package 6, the scan before Grace).
+    write_text_atomic(path, json.dumps({**metadata, "commit": current_commit()}, indent=2, default=_json_default))
 
 
 def _json_default(obj: Any) -> Any:

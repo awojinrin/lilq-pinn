@@ -338,7 +338,9 @@ def _save(d, record, rows, betas=None, beta=None, tag=''):
         np.save(d / 'beta.npy', np.asarray(beta))
     record.update(commit=current_commit(), thread_env=capture_blas_thread_env(), scipy_version=scipy.__version__,
                   tag=tag, slurm_job_id=os.environ.get('SLURM_JOB_ID'))
-    (d / 'run.json').write_text(json.dumps(record, indent=2, default=_plain))
+    from lilq.references import write_text_atomic
+    # run.json last, whole or absent: Package 6's timing steps skip a size whose run.json exists.
+    write_text_atomic(d / 'run.json', json.dumps(record, indent=2, default=_plain))
     return record
 
 

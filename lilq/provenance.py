@@ -372,8 +372,7 @@ def save_provenance(output_dir: Path, repo_root: Optional[Path] = None) -> None:
 
     # Each file is written whole under a name of this process's own, then renamed: processes running
     # side by side that end together (Package 6's untimed job) leave one whole copy, never a torn one.
+    from lilq.references import write_text_atomic
     hardware = json.dumps(capture_hardware_json(repo_root), indent=2)
     for name, text in (("hardware.json", hardware), ("environment.txt", capture_environment_text())):
-        tmp = output_dir / f".{name}.{os.getpid()}.tmp"
-        tmp.write_text(text)
-        os.replace(tmp, output_dir / name)
+        write_text_atomic(output_dir / name, text)

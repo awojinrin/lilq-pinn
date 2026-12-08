@@ -60,6 +60,7 @@ from experiments import p3_2_bl_certified as p32
 from experiments import p5_1_weights as p51
 from experiments.p4_common import write_csv
 from lilq.provenance import save_provenance
+from lilq.references import write_text_atomic
 from lilq.source_lock import current_commit
 
 ITEM = 'P6_2_bl_gravity30'
@@ -239,7 +240,7 @@ def summarize(out_root, package5_root, reference_dir, expected=None):
                        timed_returned_iterate=tj['returned_iterate'])
         rows.append(row)
     write_csv(root / 'terminal.csv', rows)
-    (root / 'references.json').write_text(json.dumps(records, indent=2, default=str))
+    write_text_atomic(root / 'references.json', json.dumps(records, indent=2, default=str))
     if expected:
         write_csv(root / 'compare_expected.csv', compare_expected(rows, expected))
     return rows, records

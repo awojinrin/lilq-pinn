@@ -49,6 +49,7 @@ from experiments import p6_problems as pp
 from experiments.p4_common import iterate_to_rule
 from experiments.p6_4_ladders import SIGMA, THETA, _ratio, rf_ladder_spaces, worst
 from lilq import estimate as es
+from lilq.references import write_text_atomic
 
 ITEM = 'P6_5_reuse'
 PB_TOL, BRATU_TOL, BL_TOL = 1e-3, 1e-3, 1e-1
@@ -86,7 +87,7 @@ def bl_references(out_root):
         print(f"{case}: references done ({out[case].get('chosen')})", flush=True)
     d = Path(out_root) / ITEM
     d.mkdir(parents=True, exist_ok=True)
-    (d / 'bl_references.json').write_text(json.dumps(out, indent=2, default=float))
+    write_text_atomic(d / 'bl_references.json', json.dumps(out, indent=2, default=float))
     return out
 
 
@@ -150,11 +151,13 @@ def run_problem(problem, out_root):
         out.append(r)
         print(f"{block:<10} {name:<30} err {r['error_relative']:.3e} est/err {r['estimate_over_error']:.2f} "
               f"q {r['q']:.3f} {r['decision']:<7} ({r['outcome']})", flush=True)
-    path.write_text(json.dumps(out, indent=2, default=float))
     with open(d / f'{problem}.csv', 'w', newline='') as fh:
         w = csv.DictWriter(fh, fieldnames=list(out[0]))
         w.writeheader()
         w.writerows(out)
+    # The resume marker last, whole or absent: a process stopped before it leaves no marker, so a
+    # resubmitted job redoes the problem rather than skipping it with its CSV missing.
+    write_text_atomic(path, json.dumps(out, indent=2, default=float))
     return out
 
 

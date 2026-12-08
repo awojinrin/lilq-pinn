@@ -424,11 +424,19 @@ def cpu_jobs():
 # here otherwise (set -e), before any run. Each driver call also carries --require-openmp, so that a
 # process that loaded another library stops before its first run.
 OPENMP_REQUIRED = 'module'
-OPENMP_CHECK = ('''# The OpenMP library each driver loads: the GCC module's, as Package 1's runs (DECISIONS.md, 17 November 2026)
-for m in p5_3_networks p5_3_lil; do
+
+
+def openmp_check(modules, kind=OPENMP_REQUIRED):
+    """The job lines that import each driver of ``modules`` as its runs do and stop the job (set -e)
+    unless it loaded the ``kind`` OpenMP library (Package 6 uses it for its own drivers)."""
+    return ('''# The OpenMP library each driver loads: the GCC module's, as Package 1's runs (DECISIONS.md, 17 November 2026)
+for m in __MODULES__; do
     python -c "import sys; sys.path.insert(0, '.'); import experiments.$m; from lilq.provenance import require_openmp; require_openmp('__KIND__')"
 done
-'''.replace('__KIND__', OPENMP_REQUIRED))
+'''.replace('__MODULES__', ' '.join(modules)).replace('__KIND__', kind))
+
+
+OPENMP_CHECK = openmp_check(('p5_3_networks', 'p5_3_lil'))
 REQ = f'--require-openmp {OPENMP_REQUIRED}'
 
 

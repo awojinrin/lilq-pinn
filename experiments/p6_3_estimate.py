@@ -61,6 +61,7 @@ import numpy as np
 from experiments import p6_problems as pp
 from experiments.p4_common import iterate_to_rule
 from lilq import estimate as es
+from lilq.references import write_text_atomic
 
 ITEM = 'P6_3_estimate'
 REPEATS = 3
@@ -190,7 +191,7 @@ def run_group(group, out_root, package5=None, reference_dir=None, repeats=REPEAT
                     out['estimates'].append(o)
                     print(f'{config_id} {label} {plus_label} {pts}: est/err {o["estimate_over_error"]} '
                           f'q {o["q"]:.3g}', flush=True)
-            path.write_text(json.dumps(_jsonable(out), indent=2))
+            write_text_atomic(path, json.dumps(_jsonable(out), indent=2))   # the resume marker: whole or absent
             done.append(path)
     return done
 

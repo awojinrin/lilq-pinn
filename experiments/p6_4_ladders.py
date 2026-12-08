@@ -62,6 +62,7 @@ import numpy as np
 from experiments import p6_problems as pp
 from experiments.p4_common import iterate_to_rule
 from lilq import estimate as es
+from lilq.references import write_text_atomic
 
 ITEM = 'P6_4_ladders'
 THETA, SIGMA = 0.4, 1.5
@@ -272,7 +273,7 @@ def run_group(group, out_root, package5=None, reference_dir=None, repeats=REPEAT
         res['ladder'] = ladder_id
         _write_csv(d / 'levels.csv', res['levels'])
         _write_csv(d / 'decisions.csv', res['decisions'])
-        (d / 'ladder.json').write_text(json.dumps(res, indent=2, default=float))
+        write_text_atomic(d / 'ladder.json', json.dumps(res, indent=2, default=float))   # the resume marker: whole or absent
         print(f"{ladder_id}: K4 {'pass' if res['K4']['passed'] else 'FAIL'} (max {res['K4']['max_rel_diff']:.2e}); "
               f"passes agree to {res['passes_max_coefficient_difference']:.1e}", flush=True)
         done.append(d)
