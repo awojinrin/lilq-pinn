@@ -259,3 +259,14 @@ def test_thread_info_reports_the_pools_in_effect():
     info = capture_thread_info()
     assert isinstance(info["threadpools"], list) and info["threadpools"]
     assert all("num_threads" in pool for pool in info["threadpools"])
+
+
+def test_save_provenance_writes_whole_files_and_leaves_no_temporary(tmp_path):
+    """Written under a temporary name and renamed (side-by-side processes ending together leave one whole
+    copy): after two calls, both files parse and no temporary file is left."""
+    import json as _json
+    from lilq.provenance import save_provenance
+    save_provenance(tmp_path)
+    save_provenance(tmp_path)
+    assert sorted(p.name for p in tmp_path.iterdir()) == ['environment.txt', 'hardware.json']
+    assert isinstance(_json.loads((tmp_path / 'hardware.json').read_text()), dict)

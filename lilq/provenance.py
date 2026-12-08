@@ -370,9 +370,10 @@ def save_provenance(output_dir: Path, repo_root: Optional[Path] = None) -> None:
     output_dir = Path(output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
 
-    hardware = capture_hardware_json(repo_root)
-    with open(output_dir / "hardware.json", "w") as f:
-        json.dump(hardware, f, indent=2)
-
-    with open(output_dir / "environment.txt", "w") as f:
-        f.write(capture_environment_text())
+    # Each file is written whole under a name of this process's own, then renamed: processes running
+    # side by side that end together (Package 6's untimed job) leave one whole copy, never a torn one.
+    hardware = json.dumps(capture_hardware_json(repo_root), indent=2)
+    for name, text in (("hardware.json", hardware), ("environment.txt", capture_environment_text())):
+        tmp = output_dir / f".{name}.{os.getpid()}.tmp"
+        tmp.write_text(text)
+        os.replace(tmp, output_dir / name)
