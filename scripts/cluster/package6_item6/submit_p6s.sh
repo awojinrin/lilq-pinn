@@ -22,8 +22,8 @@ confirm_balance "9,366 SU requested, at most 8,049 expected (20 jobs; the adviso
 submit pre $P/p6s_preflight.slurm
 nets=""
 for job in p6s_lil_bratu_type p6s_lil_bl p6s_lil_pb p6s_cpu_bratu_type_nominal p6s_cpu_bratu_type_lil p6s_cpu_bl_nominal p6s_cpu_bl_lil p6s_cpu_pb_nominal p6s_cpu_pb_lil p6s_gpu_bratu_type_nominal p6s_gpu_bratu_type_lil p6s_gpu_bl_nominal p6s_gpu_bl_lil p6s_gpu_pb_nominal p6s_gpu_pb_lil; do
-    submit id $P/$job.slurm --dependency=afterok:$pre
-    nets="$nets:$id"
+    submit j $P/$job.slurm --dependency=afterok:$pre      # not "id": submit() has a local of that name
+    nets="$nets:$j"
 done
 after="--dependency=afterok:$pre,afterany$nets"
 submit rcpu $P/p6s_repeat_cpu.slurm $after

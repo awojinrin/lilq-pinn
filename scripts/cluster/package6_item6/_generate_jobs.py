@@ -296,8 +296,8 @@ confirm_balance "{req:,.0f} SU requested, at most {up:,.0f} expected ({len(js)} 
 submit pre $P/p6s_preflight.slurm
 nets=""
 for job in {' '.join(lil + nets)}; do
-    submit id $P/$job.slurm --dependency=afterok:$pre
-    nets="$nets:$id"
+    submit j $P/$job.slurm --dependency=afterok:$pre      # not "id": submit() has a local of that name
+    nets="$nets:$j"
 done
 after="--dependency=afterok:$pre,afterany$nets"
 submit rcpu $P/p6s_repeat_cpu.slurm $after
