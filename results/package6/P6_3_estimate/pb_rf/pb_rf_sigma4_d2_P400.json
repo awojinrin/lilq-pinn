@@ -1,0 +1,78 @@
+{
+  "group": "pb_rf",
+  "config": "pb_rf_sigma4_d2",
+  "space": "P400",
+  "P": 400,
+  "solve": {
+    "rule_step": 3,
+    "returned_iterate": 4,
+    "stall_level": 0.0009535923093172929,
+    "chi": 8.763409073828357e-06,
+    "t_solve_s": 0.5381747875362635,
+    "t_solve_runs_s": [
+      0.5357434749603271,
+      0.5381747875362635,
+      0.5547800902277231
+    ]
+  },
+  "estimates": [
+    {
+      "points": "own",
+      "P": 400,
+      "P_plus": 600,
+      "rows": 5089,
+      "rank": 600,
+      "estimate": 0.0029184886323151277,
+      "norm_after": 10.390162144815218,
+      "reference_norm": 10.390161995232797,
+      "error_returned": 0.002916010487220238,
+      "error_after": 0.00010194733493021437,
+      "estimate_relative": 0.0002808896178571793,
+      "error_returned_relative": 0.00028065110905471527,
+      "estimate_over_error": 1.0008498409404736,
+      "error_after_over_error": 0.03496123740878528,
+      "q": 0.03403458720439784,
+      "residual_after": 3.400947031451767e-05,
+      "residual_step": 0.0009992620186714965,
+      "t_estimate_s": 0.31230730190873146,
+      "t_estimate_runs_s": [
+        0.31897888518869877,
+        0.31230730190873146,
+        0.3088213112205267
+      ],
+      "t_solve_s": 0.5381747875362635,
+      "t_estimate_over_solve": 0.5803083108713774,
+      "enrichment": "+50%",
+      "plus": "P600"
+    },
+    {
+      "points": "same",
+      "P": 400,
+      "P_plus": 600,
+      "rows": 3440,
+      "rank": 600,
+      "estimate": 0.0029188340107236203,
+      "norm_after": 10.390162039606551,
+      "reference_norm": 10.390161995232797,
+      "error_returned": 0.002916010487220238,
+      "error_after": 0.00010225751862057233,
+      "estimate_relative": 0.0002809228587641691,
+      "error_returned_relative": 0.00028065110905471527,
+      "estimate_over_error": 1.0009682830414215,
+      "error_after_over_error": 0.035067610033889814,
+      "q": 0.03426687055070383,
+      "residual_after": 3.26572472086293e-05,
+      "residual_step": 0.0009530268356518636,
+      "t_estimate_s": 0.27219204045832157,
+      "t_estimate_runs_s": [
+        0.2779762037098408,
+        0.27219204045832157,
+        0.26961110159754753
+      ],
+      "t_solve_s": 0.5381747875362635,
+      "t_estimate_over_solve": 0.5057688445503045,
+      "enrichment": "+50%",
+      "plus": "P600"
+    }
+  ]
+}

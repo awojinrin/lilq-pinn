@@ -1,0 +1,31 @@
+provenance lock OK: commit 18ac56a24922, tree 6af2fd7c3ec6
+job 20869003 on c306: 48 threads, 48 cores usable, OverSubscribe=NO
+no GPU visible
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+$SCRATCH/lilq-run/lilq-pinn/results/package6/provenance/timed_b
+bratu_type: K4 pass (max 2.41e-07); passes agree to 0.0e+00
+1 ladders written
+burgers: K4 pass (max 5.13e-05); passes agree to 0.0e+00
+burgers_coarse: K4 pass (max 3.01e-05); passes agree to 0.0e+00
+2 ladders written
+pb_cheb_s0: K4 pass (max 3.41e-03); passes agree to 0.0e+00
+pb_cheb_s1: K4 pass (max 6.23e-03); passes agree to 0.0e+00
+pb_cheb_s2: K4 FAIL (max 5.95e-02); passes agree to 0.0e+00
+3 ladders written
+pb_rf_d0: K4 pass (max 2.53e-03); passes agree to 0.0e+00
+pb_rf_d1: K4 pass (max 4.64e-04); passes agree to 0.0e+00
+pb_rf_d2: K4 pass (max 1.55e-03); passes agree to 0.0e+00
+3 ladders written
+kovasznay: K4 pass (max 3.03e-04); passes agree to 0.0e+00
+1 ladders written
+bl_sine_viscous: K4 pass (max 3.34e-06); passes agree to 0.0e+00
+bl_cheb_viscous: K4 pass (max 5.83e-03); passes agree to 0.0e+00
+2 ladders written
+bl_sine_gravity30: K4 pass (max 1.46e-04); passes agree to 0.0e+00
+bl_cheb_gravity30: K4 pass (max 4.41e-03); passes agree to 0.0e+00
+2 ladders written

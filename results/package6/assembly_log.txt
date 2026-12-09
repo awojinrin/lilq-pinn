@@ -1,0 +1,23 @@
+Package 6 assembly, 2026-12-09T06:57:54.178766+00:00
+from package6 (runs at 18ac56a), assembled at a2db6b6
+copied P6_1_bratu_type/
+copied P6_2_bl_gravity30/
+copied P6_3_estimate/
+copied P6_4_ladders/
+copied P6_5_reuse/
+copied P6_checks/
+copied provenance/
+copied slurm_logs/
+copied COMMIT
+copied sacct.txt
+copied su_per_job.csv
+copied report_log.txt
+item 1: summarized with expected_bratu_type.json and, for Addendum 1, the transcribed table expected_square_from_addendum1_table.json (the advisor's expected_square_bratu_type.json was not in his folder)
+item 2: summarized here (Grace's summary was stopped by the report job's 5-minute limit: terminal.csv and references.json are this assembly's, from Grace's run records)
+tables: rewritten from Grace's logs; every column but delta_P's within 0e+00 relative of Grace's (242 CSVs; Grace's kept); delta_P's columns differ by up to 1.7e-07 (table_rerun_differences.json)
+JSON summaries: Grace's 11 files hold in the rerun within 0e+00 relative (but delta_P's round-off); the rerun's kept, with the comparisons
+written at the assembly: P6_1_bratu_type/compare_expected.csv, P6_1_bratu_type/compare_square_expected.csv, P6_2_bl_gravity30/compare_expected.csv, P6_2_bl_gravity30/references.json, P6_2_bl_gravity30/terminal.csv, P6_3_estimate/compare_expected.json
+checks.json: K1 passed, K2 passed, K3 passed, K4 FAILED (K4 fails on pb_cheb_s2)
+reference_norms.json: items 1, 2, 4 and 5 (43 item 5 data sets)
+su.csv: 8 jobs, 236.8 SU charged at Grace's rates
+provenance.json: 1 commit(s) between the runs and the assembly

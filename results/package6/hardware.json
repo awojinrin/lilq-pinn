@@ -1,0 +1,116 @@
+{
+  "cluster": "Grace (TAMU HPRC)",
+  "cpu_source": "Every clean timing ran in the two whole-node jobs: timed-a (items 1 and 2, Addendum 1's square collocation beside item 1 in the same job, item 3) and timed-b (item 4). Both nodes are of the same model. The other jobs (24 cores and 96 GB of a shared node, or a whole node for the Beltrami step) ran no timings; their nodes are in jobs.",
+  "timed_jobs": {
+    "provenance/timed_a": {
+      "job": "20869002",
+      "name": "lilq-p6-timed-a",
+      "node": "c062",
+      "cpu": {
+        "model": "Intel(R) Xeon(R) Gold 6248R CPU @ 3.00GHz",
+        "machine": "x86_64",
+        "logical_cores": 48,
+        "usable_cores": 48,
+        "hostname": "c062",
+        "system": "Linux 4.18.0-553.125.1.el8_10.x86_64"
+      },
+      "partition": "medium",
+      "record": "provenance/timed_a/hardware.json"
+    },
+    "provenance/timed_b": {
+      "job": "20869003",
+      "name": "lilq-p6-timed-b",
+      "node": "c306",
+      "cpu": {
+        "model": "Intel(R) Xeon(R) Gold 6248R CPU @ 3.00GHz",
+        "machine": "x86_64",
+        "logical_cores": 48,
+        "usable_cores": 48,
+        "hostname": "c306",
+        "system": "Linux 4.18.0-553.125.1.el8_10.x86_64"
+      },
+      "partition": "medium",
+      "record": "provenance/timed_b/hardware.json"
+    }
+  },
+  "jobs": {
+    "20869004": {
+      "log": "lilq-p6-beltrami.20869004.out",
+      "node": "c020",
+      "threads": 48,
+      "cores_usable": 48,
+      "oversubscribe": "NO",
+      "name": "lilq-p6-beltrami",
+      "partition": "medium",
+      "alloc_tres": "billing=48,cpu=48,mem=360G,node=1",
+      "elapsed": "01:29:39"
+    },
+    "20868998": {
+      "log": "lilq-p6-preflight.20868998.out",
+      "node": "c058",
+      "threads": 24,
+      "cores_usable": 24,
+      "oversubscribe": "OK",
+      "name": "lilq-p6-preflight",
+      "partition": "medium",
+      "alloc_tres": "billing=24,cpu=24,mem=96G,node=1",
+      "elapsed": "00:13:24"
+    },
+    "20868999": {
+      "log": "lilq-p6-ref-item2.20868999.out",
+      "node": "c058",
+      "threads": 24,
+      "cores_usable": 24,
+      "oversubscribe": "OK",
+      "name": "lilq-p6-ref-item2",
+      "partition": "medium",
+      "alloc_tres": "billing=24,cpu=24,mem=96G,node=1",
+      "elapsed": "00:37:10"
+    },
+    "20869000": {
+      "log": "lilq-p6-ref-item5.20869000.out",
+      "node": "c149",
+      "threads": 24,
+      "cores_usable": 24,
+      "oversubscribe": "OK",
+      "name": "lilq-p6-ref-item5",
+      "partition": "medium",
+      "alloc_tres": "billing=24,cpu=24,mem=96G,node=1",
+      "elapsed": "00:29:32"
+    },
+    "20869002": {
+      "log": "lilq-p6-timed-a.20869002.out",
+      "node": "c062",
+      "threads": 48,
+      "cores_usable": 48,
+      "oversubscribe": "NO",
+      "name": "lilq-p6-timed-a",
+      "partition": "medium",
+      "alloc_tres": "billing=48,cpu=48,mem=360G,node=1",
+      "elapsed": "01:18:39"
+    },
+    "20869003": {
+      "log": "lilq-p6-timed-b.20869003.out",
+      "node": "c306",
+      "threads": 48,
+      "cores_usable": 48,
+      "oversubscribe": "NO",
+      "name": "lilq-p6-timed-b",
+      "partition": "medium",
+      "alloc_tres": "billing=48,cpu=48,mem=360G,node=1",
+      "elapsed": "00:56:39"
+    },
+    "20869001": {
+      "log": "lilq-p6-untimed.20869001.out",
+      "node": "c031",
+      "threads": 24,
+      "cores_usable": 24,
+      "oversubscribe": "OK",
+      "name": "lilq-p6-untimed",
+      "partition": "medium",
+      "alloc_tres": "billing=24,cpu=24,mem=96G,node=1",
+      "elapsed": "00:50:32"
+    }
+  },
+  "gpu": null
+}

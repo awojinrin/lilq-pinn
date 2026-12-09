@@ -1,0 +1,207 @@
+{
+  "gravity30c0.5": {
+    "case": "gravity30c0.5",
+    "p_ref": 64,
+    "p_neighbour": 56,
+    "n_gl": 128,
+    "l2_vs_fd": 1.0296687948771856e-06,
+    "l2_vs_fd_neighbour": 2.2297239023372632e-06,
+    "h21_diff_neighbour": 0.0010562603943533632,
+    "rule_step": 5,
+    "rule_step_neighbour": 5,
+    "l2_vs_fd_t_positive": 1.0322370055164766e-06,
+    "l2_vs_fd_recomputed": 1.0296687948771856e-06,
+    "fd_refinement": {
+      "problem": "Buckley-Leverett, gravity with the initial step 1 - 1/(1 + exp(-30 (x - 0.5))), nu = 0.1 (D = -0.1), N_g = -5, M = 1, T = 0.175",
+      "method": "finite differences (problems.buckley_leverett.reference_solution), refined by doubling from 4000 intervals until two successive solutions agree to 1e-06",
+      "grid": "201 x 201, u[i, j] at (x[i], t[j])",
+      "n_intervals": 8000,
+      "steps": [
+        {
+          "n_intervals": 4000,
+          "rel_diff_to_previous": null
+        },
+        {
+          "n_intervals": 8000,
+          "rel_diff_to_previous": 2.1263530698684476e-07
+        }
+      ],
+      "passed": true,
+      "commit": "18ac56a249222156acbf3565e9b6c5a43d86c231"
+    },
+    "chosen": {
+      "p_ref": 64,
+      "p_neighbour": 56,
+      "fallback": false,
+      "reason": "p = 64 and 56 stopped by the rule",
+      "tried": {
+        "64": "stopped by the rule",
+        "56": "stopped by the rule"
+      }
+    }
+  },
+  "gravity30c0.3": {
+    "case": "gravity30c0.3",
+    "p_ref": 64,
+    "p_neighbour": 56,
+    "n_gl": 128,
+    "l2_vs_fd": 1.2999444261614848e-06,
+    "l2_vs_fd_neighbour": 1.3544321474263248e-06,
+    "h21_diff_neighbour": 0.00039245045755031033,
+    "rule_step": 5,
+    "rule_step_neighbour": 5,
+    "l2_vs_fd_t_positive": 1.041978425506725e-07,
+    "l2_vs_fd_recomputed": 1.2999444261614848e-06,
+    "fd_refinement": {
+      "problem": "Buckley-Leverett, gravity with the initial step 1 - 1/(1 + exp(-30 (x - 0.3))), nu = 0.1 (D = -0.1), N_g = -5, M = 1, T = 0.175",
+      "method": "finite differences (problems.buckley_leverett.reference_solution), refined by doubling from 4000 intervals until two successive solutions agree to 1e-06",
+      "grid": "201 x 201, u[i, j] at (x[i], t[j])",
+      "n_intervals": 8000,
+      "steps": [
+        {
+          "n_intervals": 4000,
+          "rel_diff_to_previous": null
+        },
+        {
+          "n_intervals": 8000,
+          "rel_diff_to_previous": 2.6872285332688204e-07
+        }
+      ],
+      "passed": true,
+      "commit": "18ac56a249222156acbf3565e9b6c5a43d86c231"
+    },
+    "chosen": {
+      "p_ref": 64,
+      "p_neighbour": 56,
+      "fallback": false,
+      "reason": "p = 64 and 56 stopped by the rule",
+      "tried": {
+        "64": "stopped by the rule",
+        "56": "stopped by the rule"
+      }
+    }
+  },
+  "gravity20": {
+    "case": "gravity20",
+    "p_ref": 64,
+    "p_neighbour": 56,
+    "n_gl": 128,
+    "l2_vs_fd": 3.0973713158453266e-06,
+    "l2_vs_fd_neighbour": 3.188616875120414e-06,
+    "h21_diff_neighbour": 0.0006973155895047115,
+    "rule_step": 4,
+    "rule_step_neighbour": 4,
+    "l2_vs_fd_t_positive": 6.680102574224345e-08,
+    "l2_vs_fd_recomputed": 3.0973713158453266e-06,
+    "fd_refinement": {
+      "problem": "Buckley-Leverett, gravity with the initial step 1 - 1/(1 + exp(-20 (x - 0.4))), nu = 0.1 (D = -0.1), N_g = -5, M = 1, T = 0.175",
+      "method": "finite differences (problems.buckley_leverett.reference_solution), refined by doubling from 4000 intervals until two successive solutions agree to 1e-06",
+      "grid": "201 x 201, u[i, j] at (x[i], t[j])",
+      "n_intervals": 8000,
+      "steps": [
+        {
+          "n_intervals": 4000,
+          "rel_diff_to_previous": null
+        },
+        {
+          "n_intervals": 8000,
+          "rel_diff_to_previous": 1.958705709114912e-07
+        }
+      ],
+      "passed": true,
+      "commit": "18ac56a249222156acbf3565e9b6c5a43d86c231"
+    },
+    "chosen": {
+      "p_ref": 64,
+      "p_neighbour": 56,
+      "fallback": false,
+      "reason": "p = 64 and 56 stopped by the rule",
+      "tried": {
+        "64": "stopped by the rule",
+        "56": "stopped by the rule"
+      }
+    }
+  },
+  "gravity45": {
+    "case": "gravity45",
+    "p_ref": 64,
+    "p_neighbour": 56,
+    "n_gl": 128,
+    "l2_vs_fd": 7.191529517488751e-07,
+    "l2_vs_fd_neighbour": 2.2501122060703917e-06,
+    "h21_diff_neighbour": 0.0033564404309602645,
+    "rule_step": 4,
+    "rule_step_neighbour": 4,
+    "l2_vs_fd_t_positive": 6.080673190442877e-07,
+    "l2_vs_fd_recomputed": 7.191529517488751e-07,
+    "fd_refinement": {
+      "problem": "Buckley-Leverett, gravity with the initial step 1 - 1/(1 + exp(-45 (x - 0.4))), nu = 0.1 (D = -0.1), N_g = -5, M = 1, T = 0.175",
+      "method": "finite differences (problems.buckley_leverett.reference_solution), refined by doubling from 4000 intervals until two successive solutions agree to 1e-06",
+      "grid": "201 x 201, u[i, j] at (x[i], t[j])",
+      "n_intervals": 8000,
+      "steps": [
+        {
+          "n_intervals": 4000,
+          "rel_diff_to_previous": null
+        },
+        {
+          "n_intervals": 8000,
+          "rel_diff_to_previous": 2.7105808461728334e-07
+        }
+      ],
+      "passed": true,
+      "commit": "18ac56a249222156acbf3565e9b6c5a43d86c231"
+    },
+    "chosen": {
+      "p_ref": 64,
+      "p_neighbour": 56,
+      "fallback": false,
+      "reason": "p = 64 and 56 stopped by the rule",
+      "tried": {
+        "64": "stopped by the rule",
+        "56": "stopped by the rule"
+      }
+    }
+  },
+  "gravity60": {
+    "case": "gravity60",
+    "p_ref": 64,
+    "p_neighbour": 56,
+    "n_gl": 128,
+    "l2_vs_fd": 3.998616736595817e-06,
+    "l2_vs_fd_neighbour": 1.0524884547778825e-05,
+    "h21_diff_neighbour": 0.011675501762398817,
+    "rule_step": 4,
+    "rule_step_neighbour": 4,
+    "l2_vs_fd_t_positive": 2.9564587046766752e-06,
+    "l2_vs_fd_recomputed": 3.998616736595817e-06,
+    "fd_refinement": {
+      "problem": "Buckley-Leverett, gravity with the initial step 1 - 1/(1 + exp(-60 (x - 0.4))), nu = 0.1 (D = -0.1), N_g = -5, M = 1, T = 0.175",
+      "method": "finite differences (problems.buckley_leverett.reference_solution), refined by doubling from 4000 intervals until two successive solutions agree to 1e-06",
+      "grid": "201 x 201, u[i, j] at (x[i], t[j])",
+      "n_intervals": 8000,
+      "steps": [
+        {
+          "n_intervals": 4000,
+          "rel_diff_to_previous": null
+        },
+        {
+          "n_intervals": 8000,
+          "rel_diff_to_previous": 2.9632564169426677e-07
+        }
+      ],
+      "passed": true,
+      "commit": "18ac56a249222156acbf3565e9b6c5a43d86c231"
+    },
+    "chosen": {
+      "p_ref": 64,
+      "p_neighbour": 56,
+      "fallback": false,
+      "reason": "p = 64 and 56 stopped by the rule",
+      "tried": {
+        "64": "stopped by the rule",
+        "56": "stopped by the rule"
+      }
+    }
+  }
+}

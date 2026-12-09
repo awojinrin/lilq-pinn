@@ -1,0 +1,10 @@
+{
+  "p_ref": 64,
+  "p_neighbour": 56,
+  "fallback": false,
+  "reason": "p = 64 and 56 stopped by the rule",
+  "tried": {
+    "64": "stopped by the rule",
+    "56": "stopped by the rule"
+  }
+}

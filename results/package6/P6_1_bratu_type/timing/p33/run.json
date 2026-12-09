@@ -1,0 +1,70 @@
+{
+  "benchmark": "bratu_type",
+  "P": 1089,
+  "p": 33,
+  "method": "LiL-Q",
+  "method_key": "lilq",
+  "device": "cpu",
+  "trial_space": "tensor Chebyshev on the CGL set, N/P = 10 (P2-16); the Bratu-type problem (Package 6)",
+  "boundary_weight": 10000.0,
+  "initial_coefficients": "zero",
+  "setup_s": 0.4205427262932062,
+  "rule_step": 4,
+  "returned_iterate": 5,
+  "stopping_reason": "rule fired",
+  "iterates": 5,
+  "logged_pass_s": 3.697281925007701,
+  "time_s": 3.704399771988392,
+  "timing": {
+    "stamps": [
+      0.0,
+      0.7041404880583286,
+      1.4445642959326506,
+      2.1865486297756433,
+      2.9268240369856358,
+      3.667156370356679
+    ],
+    "total_s": 3.704399771988392,
+    "timings": [
+      {
+        "total_s": 3.7152920439839363,
+        "runs_s": [
+          3.7152920439839363
+        ]
+      },
+      {
+        "total_s": 3.7031799890100956,
+        "runs_s": [
+          3.7031799890100956
+        ]
+      },
+      {
+        "total_s": 3.704399771988392,
+        "runs_s": [
+          3.704399771988392
+        ]
+      }
+    ],
+    "spread": 0.0032707173320729588,
+    "iterate_counts": [
+      6
+    ],
+    "logged_count": 6,
+    "max_beta_rel_diff": 0.0,
+    "beta_rtol": 1e-10,
+    "matches_logged_pass": true
+  },
+  "timing_matches": true,
+  "timed": true,
+  "final_loss": 1.4721538953420057e-13,
+  "final_error": 1.4495988643929335e-10,
+  "commit": "18ac56a249222156acbf3565e9b6c5a43d86c231",
+  "thread_env": {
+    "OMP_NUM_THREADS": "48",
+    "OPENBLAS_NUM_THREADS": "48",
+    "MKL_NUM_THREADS": "48"
+  },
+  "scipy_version": "1.13.1",
+  "tag": "",
+  "slurm_job_id": "20869002"
+}

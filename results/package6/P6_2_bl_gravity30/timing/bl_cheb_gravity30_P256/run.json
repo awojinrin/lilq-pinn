@@ -1,0 +1,85 @@
+{
+  "benchmark": "bl",
+  "P": 256,
+  "p": 16,
+  "method": "LiL-Q",
+  "method_key": "lilq",
+  "device": "cpu",
+  "trial_space": "tensor Chebyshev on the CGL set, N/P = 10 (Package 3 split); case gravity30",
+  "boundary_weight": 10000.0,
+  "initial_coefficients": "zero",
+  "setup_s": 0.03193157538771629,
+  "rule_step": 7,
+  "returned_iterate": 8,
+  "stopping_reason": "rule fired",
+  "iterates": 8,
+  "logged_pass_s": 0.49306480027735233,
+  "time_s": 0.4615920837968588,
+  "timing": {
+    "stamps": [
+      0.0,
+      0.055202338844537735,
+      0.11298973299562931,
+      0.17037826031446457,
+      0.22839529253542423,
+      0.28630632162094116,
+      0.3439985625445843,
+      0.40134874917566776,
+      0.45952774584293365
+    ],
+    "total_s": 0.4615920837968588,
+    "timings": [
+      {
+        "total_s": 0.46158523112535477,
+        "runs_s": [
+          0.46980059146881104,
+          0.46091906540095806,
+          0.46158523112535477,
+          0.4616707731038332,
+          0.46108044497668743
+        ]
+      },
+      {
+        "total_s": 0.4615920837968588,
+        "runs_s": [
+          0.47165320813655853,
+          0.46013467758893967,
+          0.4615920837968588,
+          0.46021444723010063,
+          0.4630926288664341
+        ]
+      },
+      {
+        "total_s": 0.46172029338777065,
+        "runs_s": [
+          0.4608340635895729,
+          0.46172029338777065,
+          0.46304853074252605,
+          0.46736951917409897,
+          0.44778318889439106
+        ]
+      }
+    ],
+    "spread": 0.0002926052510099364,
+    "iterate_counts": [
+      9
+    ],
+    "logged_count": 9,
+    "max_beta_rel_diff": 0.0,
+    "beta_rtol": 1e-10,
+    "matches_logged_pass": true
+  },
+  "timing_matches": true,
+  "timed": true,
+  "final_loss": 0.6692122525628483,
+  "final_error": 0.019987427478242788,
+  "commit": "18ac56a249222156acbf3565e9b6c5a43d86c231",
+  "thread_env": {
+    "OMP_NUM_THREADS": "48",
+    "OPENBLAS_NUM_THREADS": "48",
+    "MKL_NUM_THREADS": "48"
+  },
+  "scipy_version": "1.13.1",
+  "tag": "",
+  "slurm_job_id": "20869002"
+}

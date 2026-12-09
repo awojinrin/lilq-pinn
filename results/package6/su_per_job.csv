@@ -1,0 +1,8 @@
+job_id,job_name,alloc_tres,elapsed_h,state,su_per_hour,su,note
+20868998,lilq-p6-preflight,"billing=24,cpu=24,mem=96G,node=1",0.2233,COMPLETED,24,5.4,
+20868999,lilq-p6-ref-item2,"billing=24,cpu=24,mem=96G,node=1",0.6194,COMPLETED,24,14.9,
+20869000,lilq-p6-ref-item5,"billing=24,cpu=24,mem=96G,node=1",0.4922,COMPLETED,24,11.8,
+20869001,lilq-p6-untimed,"billing=24,cpu=24,mem=96G,node=1",0.8422,COMPLETED,24,20.2,
+20869002,lilq-p6-timed-a,"billing=48,cpu=48,mem=360G,node=1",1.3108,COMPLETED,48,62.9,
+20869003,lilq-p6-timed-b,"billing=48,cpu=48,mem=360G,node=1",0.9442,COMPLETED,48,45.3,
+20869004,lilq-p6-beltrami,"billing=48,cpu=48,mem=360G,node=1",1.4942,COMPLETED,48,71.7,

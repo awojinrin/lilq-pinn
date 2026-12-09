@@ -1,0 +1,17 @@
+provenance lock OK: commit 18ac56a24922, tree 6af2fd7c3ec6
+job 20869000 on c149: 24 threads, 24 cores usable, OverSubscribe=OK
+no GPU visible
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+$SCRATCH/lilq-run/lilq-pinn/results/package6/provenance/ref_item5
+gravity30c0.5: references done ({'p_ref': 64, 'p_neighbour': 56, 'fallback': False, 'reason': 'p = 64 and 56 stopped by the rule', 'tried': {'64': 'stopped by the rule', '56': 'stopped by the rule'}})
+gravity30c0.3: references done ({'p_ref': 64, 'p_neighbour': 56, 'fallback': False, 'reason': 'p = 64 and 56 stopped by the rule', 'tried': {'64': 'stopped by the rule', '56': 'stopped by the rule'}})
+gravity20: references done ({'p_ref': 64, 'p_neighbour': 56, 'fallback': False, 'reason': 'p = 64 and 56 stopped by the rule', 'tried': {'64': 'stopped by the rule', '56': 'stopped by the rule'}})
+/sw/eb/sw/SciPy-bundle/2024.05-gfbf-2024a/lib/python3.12/site-packages/scipy/integrate/_ivp/bdf.py:416: RuntimeWarning: invalid value encountered in subtract
+  D[order + 2] = d - D[order + 1]
+gravity45: references done ({'p_ref': 64, 'p_neighbour': 56, 'fallback': False, 'reason': 'p = 64 and 56 stopped by the rule', 'tried': {'64': 'stopped by the rule', '56': 'stopped by the rule'}})
+gravity60: references done ({'p_ref': 64, 'p_neighbour': 56, 'fallback': False, 'reason': 'p = 64 and 56 stopped by the rule', 'tried': {'64': 'stopped by the rule', '56': 'stopped by the rule'}})

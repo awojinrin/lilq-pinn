@@ -1,0 +1,184 @@
+{
+  "check": "K3",
+  "rtol": 0.05,
+  "rows": [
+    {
+      "key": "bratu_type",
+      "P": 169,
+      "row": "bratu_type P = 169, + 4 own",
+      "rule_step": 2,
+      "columns": {
+        "error": {
+          "ours": 0.011281903823292494,
+          "advisor": 0.01128190110876453,
+          "relative_difference": 2.406090903785871e-07,
+          "within": true
+        },
+        "estimate": {
+          "ours": 0.011238587651651992,
+          "advisor": 0.011238584995886371,
+          "relative_difference": 2.3630782899081442e-07,
+          "within": true
+        },
+        "q": {
+          "ours": 0.09491557304244568,
+          "advisor": 0.09491557427043511,
+          "relative_difference": 1.293770218218456e-08,
+          "within": true
+        }
+      },
+      "passed": true
+    },
+    {
+      "key": "burgers",
+      "P": 289,
+      "row": "burgers P = 289, + 4 own",
+      "rule_step": 4,
+      "columns": {
+        "error": {
+          "ours": 0.11176871927774243,
+          "advisor": 0.1117684011259084,
+          "relative_difference": 2.8465275590030975e-06,
+          "within": true
+        },
+        "estimate": {
+          "ours": 0.0975803714816884,
+          "advisor": 0.09758006994255534,
+          "relative_difference": 3.0901713149967862e-06,
+          "within": true
+        },
+        "q": {
+          "ours": 0.42621835964042853,
+          "advisor": 0.4262185511332814,
+          "relative_difference": 4.4928324293533276e-07,
+          "within": true
+        }
+      },
+      "passed": true
+    },
+    {
+      "key": "pb_cheb",
+      "P": 196,
+      "row": "pb_cheb P = 196, + 4 own",
+      "rule_step": 3,
+      "columns": {
+        "error": {
+          "ours": 0.0703837152585916,
+          "advisor": 0.0703837152307023,
+          "relative_difference": 3.96246516506411e-10,
+          "within": true
+        },
+        "estimate": {
+          "ours": 0.07082630083542997,
+          "advisor": 0.07082630065201935,
+          "relative_difference": 2.589583506924076e-09,
+          "within": true
+        },
+        "q": {
+          "ours": 0.1036709693491496,
+          "advisor": 0.10367096942335262,
+          "relative_difference": 7.157550386791126e-10,
+          "within": true
+        }
+      },
+      "passed": true
+    }
+  ],
+  "rows_compared": true,
+  "linear": {
+    "tol": 1e-10,
+    "rows": [
+      {
+        "N": 5,
+        "N_plus": 7,
+        "rel_max_diff": 0.0,
+        "estimate_over_error": {
+          "u_x": 0.9256759846387128,
+          "u_y": 0.8629495311599692
+        },
+        "q": 0.20709094221672344,
+        "passed": true
+      },
+      {
+        "N": 5,
+        "N_plus": 10,
+        "rel_max_diff": 0.0,
+        "estimate_over_error": {
+          "u_x": 0.9924118578054459,
+          "u_y": 0.9845662140430134
+        },
+        "q": 0.030108051324197097,
+        "passed": true
+      },
+      {
+        "N": 10,
+        "N_plus": 12,
+        "rel_max_diff": 0.0,
+        "estimate_over_error": {
+          "u_x": 0.9410532397164985,
+          "u_y": 0.9031498376045525
+        },
+        "q": 0.11719352513811122,
+        "passed": true
+      },
+      {
+        "N": 10,
+        "N_plus": 15,
+        "rel_max_diff": 0.0,
+        "estimate_over_error": {
+          "u_x": 0.9996572413696796,
+          "u_y": 0.9994303047650267
+        },
+        "q": 0.0008902508481360117,
+        "passed": true
+      },
+      {
+        "N": 15,
+        "N_plus": 17,
+        "rel_max_diff": 0.0,
+        "estimate_over_error": {
+          "u_x": 0.950476269494981,
+          "u_y": 0.9371058678612559
+        },
+        "q": 0.06963232846450573,
+        "passed": true
+      },
+      {
+        "N": 15,
+        "N_plus": 20,
+        "rel_max_diff": 0.0,
+        "estimate_over_error": {
+          "u_x": 0.9969931052693678,
+          "u_y": 0.9964162183779821
+        },
+        "q": 0.004244092575259171,
+        "passed": true
+      },
+      {
+        "N": 20,
+        "N_plus": 22,
+        "rel_max_diff": 0.0,
+        "estimate_over_error": {
+          "u_x": 0.9559097345996377,
+          "u_y": 0.9499377116439612
+        },
+        "q": 0.054660731436535805,
+        "passed": true
+      },
+      {
+        "N": 20,
+        "N_plus": 25,
+        "rel_max_diff": 0.0,
+        "estimate_over_error": {
+          "u_x": 0.9999177040677723,
+          "u_y": 0.9999058872162749
+        },
+        "q": 0.00012075989071288469,
+        "passed": true
+      }
+    ],
+    "passed": true
+  },
+  "passed": true,
+  "note": "Grace's k3.json with the advisor's values of expected_estimate.json filled in at the assembly (Grace had not his file); the rows and the linear half are Grace's."
+}

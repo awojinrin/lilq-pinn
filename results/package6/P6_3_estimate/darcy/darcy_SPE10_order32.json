@@ -1,0 +1,66 @@
+{
+  "group": "darcy",
+  "config": "darcy_SPE10",
+  "space": "order32",
+  "P": 3169,
+  "solve": {
+    "linear": true,
+    "rank": 3169,
+    "t_solve_s": 25.688294403254986,
+    "t_solve_runs_s": [
+      28.047183897346258,
+      25.688294403254986,
+      23.79739610478282
+    ]
+  },
+  "estimates": [
+    {
+      "points": "own",
+      "P": 3169,
+      "P_plus": 3997,
+      "rows": 39600,
+      "rank": 3997,
+      "estimate": {
+        "p": 1234.6667867681197
+      },
+      "norm_after": {
+        "p": 401307.45873637305
+      },
+      "reference_norm": {
+        "p": 91548.50152346767
+      },
+      "error_returned": {
+        "p": 3131.64468908603
+      },
+      "error_after": {
+        "p": 2670.393529173301
+      },
+      "estimate_relative": {
+        "p": 0.013486477290418823
+      },
+      "error_returned_relative": {
+        "p": 0.03420749260743782
+      },
+      "estimate_over_error": {
+        "p": 0.39425506701670454
+      },
+      "error_after_over_error": {
+        "p": 0.8527128056639959
+      },
+      "q": 2.535016350084698,
+      "residual_after": 38.36357079824187,
+      "residual_step": 15.133460893441612,
+      "t_estimate_s": 43.609832568094134,
+      "t_estimate_runs_s": [
+        34.23644790612161,
+        44.519077660515904,
+        43.609832568094134
+      ],
+      "t_solve_s": 25.688294403254986,
+      "t_estimate_over_solve": 1.6976538762561166,
+      "enrichment": "+4",
+      "plus": "order36",
+      "step_vs_difference": 0.0
+    }
+  ]
+}

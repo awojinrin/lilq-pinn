@@ -1,0 +1,326 @@
+{
+  "note": "Relative error = absolute error / the reference's norm below, in the same norm. The quadrature norms (H2, H^{2,1}, L2 on the Gauss-Legendre rule of the norm of X) use weights that sum to 1 over the domain; the grid L2 is the Euclidean norm over the 201 x 201 test grid, as the tables' grid errors. Item 3's records (P6_3_estimate/*/*.json) give reference_norm per estimate.",
+  "item1_bratu_type": {
+    "H2": 9.733405347894598,
+    "L2_quadrature": 0.29705104983642455,
+    "L2_grid_euclidean": 59.4102099595337
+  },
+  "item2_buckley_leverett": {
+    "gravity30": {
+      "H21": 12.299638226304134,
+      "p_ref": 88,
+      "L2_grid_euclidean": 121.8121884508855
+    },
+    "viscous": {
+      "H21": 7.0766708733120325,
+      "p_ref": 88,
+      "L2_grid_euclidean": 98.8505435905947
+    }
+  },
+  "item4_ladders_from_level0": {
+    "bl_cheb_gravity30": {
+      "X": 12.29963822630416
+    },
+    "bl_cheb_viscous": {
+      "X": 7.076670873312066
+    },
+    "bl_sine_gravity30": {
+      "X": 12.29963822630416
+    },
+    "bl_sine_viscous": {
+      "X": 7.076670873312067
+    },
+    "bratu_type": {
+      "X": 9.73340534789456
+    },
+    "burgers": {
+      "X": 6.388037694257268
+    },
+    "burgers_coarse": {
+      "X": 6.388037694257268
+    },
+    "kovasznay": {
+      "u": 1.2000953737175506,
+      "v": 0.10027203673950949,
+      "p": 0.34573661957288904
+    },
+    "pb_cheb_s0": {
+      "X": 10.390161995232797
+    },
+    "pb_cheb_s1": {
+      "X": 10.390161995232797
+    },
+    "pb_cheb_s2": {
+      "X": 10.390161995232797
+    },
+    "pb_rf_d0": {
+      "X": 10.390161995232797
+    },
+    "pb_rf_d1": {
+      "X": 10.390161995232797
+    },
+    "pb_rf_d2": {
+      "X": 10.390161995232797
+    }
+  },
+  "item5_reuse": [
+    {
+      "problem": "pb",
+      "block": "cheb p=22",
+      "data": "baseline",
+      "reference_norm": 10.39016199523279
+    },
+    {
+      "problem": "pb",
+      "block": "cheb p=22",
+      "data": "amplitudes (1.5, -2.0, 1.2)",
+      "reference_norm": 11.128918610624323
+    },
+    {
+      "problem": "pb",
+      "block": "cheb p=22",
+      "data": "amplitudes halved",
+      "reference_norm": 5.195080997616395
+    },
+    {
+      "problem": "pb",
+      "block": "cheb p=22",
+      "data": "amplitudes doubled",
+      "reference_norm": 20.78032399046558
+    },
+    {
+      "problem": "pb",
+      "block": "cheb p=22",
+      "data": "kappa^2 = 8",
+      "reference_norm": 10.39016199523279
+    },
+    {
+      "problem": "pb",
+      "block": "cheb p=22",
+      "data": "kappa^2 = 1",
+      "reference_norm": 10.39016199523279
+    },
+    {
+      "problem": "pb",
+      "block": "cheb p=22",
+      "data": "width 9",
+      "reference_norm": 11.847966048439718
+    },
+    {
+      "problem": "pb",
+      "block": "cheb p=22",
+      "data": "width 12",
+      "reference_norm": 12.883925451683345
+    },
+    {
+      "problem": "pb",
+      "block": "cheb p=22",
+      "data": "width 4",
+      "reference_norm": 8.806086560238056
+    },
+    {
+      "problem": "pb",
+      "block": "cheb p=26",
+      "data": "baseline",
+      "reference_norm": 10.39016199523279
+    },
+    {
+      "problem": "pb",
+      "block": "cheb p=26",
+      "data": "amplitudes (1.5, -2.0, 1.2)",
+      "reference_norm": 11.128918610624323
+    },
+    {
+      "problem": "pb",
+      "block": "cheb p=26",
+      "data": "amplitudes halved",
+      "reference_norm": 5.195080997616395
+    },
+    {
+      "problem": "pb",
+      "block": "cheb p=26",
+      "data": "amplitudes doubled",
+      "reference_norm": 20.78032399046558
+    },
+    {
+      "problem": "pb",
+      "block": "cheb p=26",
+      "data": "kappa^2 = 8",
+      "reference_norm": 10.39016199523279
+    },
+    {
+      "problem": "pb",
+      "block": "cheb p=26",
+      "data": "kappa^2 = 1",
+      "reference_norm": 10.39016199523279
+    },
+    {
+      "problem": "pb",
+      "block": "cheb p=26",
+      "data": "width 9",
+      "reference_norm": 11.847966048439718
+    },
+    {
+      "problem": "pb",
+      "block": "cheb p=26",
+      "data": "width 12",
+      "reference_norm": 12.883925451683345
+    },
+    {
+      "problem": "pb",
+      "block": "cheb p=26",
+      "data": "width 4",
+      "reference_norm": 8.806086560238056
+    },
+    {
+      "problem": "pb",
+      "block": "rf P=505",
+      "data": "baseline",
+      "reference_norm": 10.39016199523279
+    },
+    {
+      "problem": "pb",
+      "block": "rf P=505",
+      "data": "amplitudes (1.5, -2.0, 1.2)",
+      "reference_norm": 11.128918610624323
+    },
+    {
+      "problem": "pb",
+      "block": "rf P=505",
+      "data": "amplitudes halved",
+      "reference_norm": 5.195080997616395
+    },
+    {
+      "problem": "pb",
+      "block": "rf P=505",
+      "data": "amplitudes doubled",
+      "reference_norm": 20.78032399046558
+    },
+    {
+      "problem": "pb",
+      "block": "rf P=505",
+      "data": "kappa^2 = 8",
+      "reference_norm": 10.39016199523279
+    },
+    {
+      "problem": "pb",
+      "block": "rf P=505",
+      "data": "kappa^2 = 1",
+      "reference_norm": 10.39016199523279
+    },
+    {
+      "problem": "pb",
+      "block": "rf P=505",
+      "data": "width 9",
+      "reference_norm": 11.847966048439718
+    },
+    {
+      "problem": "pb",
+      "block": "rf P=505",
+      "data": "width 12",
+      "reference_norm": 12.883925451683345
+    },
+    {
+      "problem": "pb",
+      "block": "rf P=505",
+      "data": "width 4",
+      "reference_norm": 8.806086560238056
+    },
+    {
+      "problem": "bratu_type",
+      "block": "p=21",
+      "data": "paper",
+      "reference_norm": 9.733405347894598
+    },
+    {
+      "problem": "bratu_type",
+      "block": "p=21",
+      "data": "amplitude 0.25",
+      "reference_norm": 4.866702673947299
+    },
+    {
+      "problem": "bratu_type",
+      "block": "p=21",
+      "data": "amplitude 1.0",
+      "reference_norm": 19.466810695789196
+    },
+    {
+      "problem": "bratu_type",
+      "block": "p=21",
+      "data": "lambda 3",
+      "reference_norm": 9.733405347894598
+    },
+    {
+      "problem": "bratu_type",
+      "block": "p=21",
+      "data": "lambda 10",
+      "reference_norm": 9.733405347894598
+    },
+    {
+      "problem": "bratu_type",
+      "block": "p=21",
+      "data": "layer at 0.8",
+      "reference_norm": 10.24431115444653
+    },
+    {
+      "problem": "bratu_type",
+      "block": "p=21",
+      "data": "layer at 1.3",
+      "reference_norm": 7.426430962575564
+    },
+    {
+      "problem": "bratu_type",
+      "block": "p=21",
+      "data": "steepness 3",
+      "reference_norm": 8.25733376533931
+    },
+    {
+      "problem": "bratu_type",
+      "block": "p=21",
+      "data": "steepness 6",
+      "reference_norm": 13.012733892118623
+    },
+    {
+      "problem": "bratu_type",
+      "block": "p=21",
+      "data": "steepness 8",
+      "reference_norm": 16.900283142082742
+    },
+    {
+      "problem": "bl",
+      "block": "sine p=24",
+      "data": "baseline (k = 30, x0 = 0.4)",
+      "reference_norm": 12.299638226304134
+    },
+    {
+      "problem": "bl",
+      "block": "sine p=24",
+      "data": "step at x0 = 0.5",
+      "reference_norm": 13.413203717129171
+    },
+    {
+      "problem": "bl",
+      "block": "sine p=24",
+      "data": "step at x0 = 0.3",
+      "reference_norm": 12.433082327668625
+    },
+    {
+      "problem": "bl",
+      "block": "sine p=24",
+      "data": "steepness 20",
+      "reference_norm": 10.233842657852461
+    },
+    {
+      "problem": "bl",
+      "block": "sine p=24",
+      "data": "steepness 45",
+      "reference_norm": 14.590202253494809
+    },
+    {
+      "problem": "bl",
+      "block": "sine p=24",
+      "data": "steepness 60",
+      "reference_norm": 16.49390610077439
+    }
+  ]
+}

@@ -1,0 +1,511 @@
+{
+  "pb": {
+    "rows": 27,
+    "unsafe": 0,
+    "conservative": 7,
+    "estimate_over_error_range": [
+      0.9712424109191276,
+      1.002090716692217
+    ],
+    "compare_expected": [
+      {
+        "block": "cheb p=22",
+        "data": "baseline",
+        "estimate_over_error": 0.9851075362754498,
+        "expected_estimate_over_error": 0.99,
+        "error": 0.0007537980071457884,
+        "expected_error": 0.0007537,
+        "decision": "enrich",
+        "decision_ref_script": "enrich",
+        "expected_decision": "enrich"
+      },
+      {
+        "block": "cheb p=22",
+        "data": "amplitudes (1.5, -2.0, 1.2)",
+        "estimate_over_error": 0.9837732852249663,
+        "expected_estimate_over_error": 0.98,
+        "error": 0.0005393365361144846,
+        "expected_error": 0.0005393,
+        "decision": "reuse",
+        "decision_ref_script": "reuse",
+        "expected_decision": "reuse"
+      },
+      {
+        "block": "cheb p=22",
+        "data": "amplitudes halved",
+        "estimate_over_error": 0.9849183453296979,
+        "expected_estimate_over_error": 0.99,
+        "error": 0.0007534317574453154,
+        "expected_error": 0.0007534,
+        "decision": "enrich",
+        "decision_ref_script": "enrich",
+        "expected_decision": "enrich"
+      },
+      {
+        "block": "cheb p=22",
+        "data": "amplitudes doubled",
+        "estimate_over_error": 0.9851482477199321,
+        "expected_estimate_over_error": 0.99,
+        "error": 0.0007537776172453532,
+        "expected_error": 0.0007538,
+        "decision": "enrich",
+        "decision_ref_script": "enrich",
+        "expected_decision": "enrich"
+      },
+      {
+        "block": "cheb p=22",
+        "data": "kappa^2 = 8",
+        "estimate_over_error": 0.9852755990540287,
+        "expected_estimate_over_error": 0.99,
+        "error": 0.0007564701405423862,
+        "expected_error": 0.0007566,
+        "decision": "enrich",
+        "decision_ref_script": "enrich",
+        "expected_decision": "enrich"
+      },
+      {
+        "block": "cheb p=22",
+        "data": "kappa^2 = 1",
+        "estimate_over_error": 0.9849201759886709,
+        "expected_estimate_over_error": 0.98,
+        "error": 0.0007510870187530413,
+        "expected_error": 0.0007511,
+        "decision": "enrich",
+        "decision_ref_script": "enrich",
+        "expected_decision": "enrich"
+      },
+      {
+        "block": "cheb p=22",
+        "data": "width 9",
+        "estimate_over_error": 0.9746456283086492,
+        "expected_estimate_over_error": 0.97,
+        "error": 0.008514471503307952,
+        "expected_error": 0.008514,
+        "decision": "enrich",
+        "decision_ref_script": "enrich",
+        "expected_decision": "enrich"
+      },
+      {
+        "block": "cheb p=22",
+        "data": "width 12",
+        "estimate_over_error": 0.9712424109191276,
+        "expected_estimate_over_error": 0.97,
+        "error": 0.03270270620043971,
+        "expected_error": 0.0327,
+        "decision": "enrich",
+        "decision_ref_script": "enrich",
+        "expected_decision": "enrich"
+      },
+      {
+        "block": "cheb p=22",
+        "data": "width 4",
+        "estimate_over_error": 0.9934662514644526,
+        "expected_estimate_over_error": 0.99,
+        "error": 3.328133094017188e-05,
+        "expected_error": 3.328e-05,
+        "decision": "reuse",
+        "decision_ref_script": "reuse",
+        "expected_decision": "reuse"
+      },
+      {
+        "block": "cheb p=26",
+        "data": "baseline",
+        "estimate_over_error": 0.9862846543120531,
+        "expected_estimate_over_error": 0.99,
+        "error": 3.725681747432471e-05,
+        "expected_error": 3.728e-05,
+        "decision": "reuse",
+        "decision_ref_script": "reuse",
+        "expected_decision": "reuse"
+      },
+      {
+        "block": "cheb p=26",
+        "data": "amplitudes (1.5, -2.0, 1.2)",
+        "estimate_over_error": 0.9865010190747137,
+        "expected_estimate_over_error": 0.99,
+        "error": 2.828077150046111e-05,
+        "expected_error": 2.834e-05,
+        "decision": "reuse",
+        "decision_ref_script": "reuse",
+        "expected_decision": "reuse"
+      },
+      {
+        "block": "cheb p=26",
+        "data": "amplitudes halved",
+        "estimate_over_error": 0.986318359996484,
+        "expected_estimate_over_error": 0.99,
+        "error": 3.720203373564119e-05,
+        "expected_error": 3.722e-05,
+        "decision": "reuse",
+        "decision_ref_script": "reuse",
+        "expected_decision": "reuse"
+      },
+      {
+        "block": "cheb p=26",
+        "data": "amplitudes doubled",
+        "estimate_over_error": 0.9865106683519322,
+        "expected_estimate_over_error": 0.99,
+        "error": 3.782812458806172e-05,
+        "expected_error": 3.788e-05,
+        "decision": "reuse",
+        "decision_ref_script": "reuse",
+        "expected_decision": "reuse"
+      },
+      {
+        "block": "cheb p=26",
+        "data": "kappa^2 = 8",
+        "estimate_over_error": 0.9863643178290002,
+        "expected_estimate_over_error": 0.99,
+        "error": 3.753316581172238e-05,
+        "expected_error": 3.754e-05,
+        "decision": "reuse",
+        "decision_ref_script": "reuse",
+        "expected_decision": "reuse"
+      },
+      {
+        "block": "cheb p=26",
+        "data": "kappa^2 = 1",
+        "estimate_over_error": 0.9863390331571462,
+        "expected_estimate_over_error": 0.99,
+        "error": 3.718206469359235e-05,
+        "expected_error": 3.73e-05,
+        "decision": "reuse",
+        "decision_ref_script": "reuse",
+        "expected_decision": "reuse"
+      },
+      {
+        "block": "cheb p=26",
+        "data": "width 9",
+        "estimate_over_error": 0.9864544665145101,
+        "expected_estimate_over_error": 0.99,
+        "error": 0.0007431939563788705,
+        "expected_error": 0.0007447,
+        "decision": "enrich",
+        "decision_ref_script": "enrich",
+        "expected_decision": "enrich"
+      },
+      {
+        "block": "cheb p=26",
+        "data": "width 12",
+        "estimate_over_error": 0.9967119016393513,
+        "expected_estimate_over_error": 1.0,
+        "error": 0.004277815796621033,
+        "expected_error": 0.004279,
+        "decision": "enrich",
+        "decision_ref_script": "enrich",
+        "expected_decision": "enrich"
+      },
+      {
+        "block": "cheb p=26",
+        "data": "width 4",
+        "estimate_over_error": 0.9919137955006347,
+        "expected_estimate_over_error": 0.99,
+        "error": 8.424216969760212e-07,
+        "expected_error": 8.398e-07,
+        "decision": "reuse",
+        "decision_ref_script": "reuse",
+        "expected_decision": "reuse"
+      },
+      {
+        "block": "rf P=505",
+        "data": "baseline",
+        "estimate_over_error": 0.9984326173701662,
+        "expected_estimate_over_error": 1.0,
+        "error": 0.0001132622509572344,
+        "expected_error": 0.0001133,
+        "decision": "reuse",
+        "decision_ref_script": "reuse",
+        "expected_decision": "reuse"
+      },
+      {
+        "block": "rf P=505",
+        "data": "amplitudes (1.5, -2.0, 1.2)",
+        "estimate_over_error": 0.9971423635506902,
+        "expected_estimate_over_error": 1.0,
+        "error": 0.00012791814239507913,
+        "expected_error": 0.0001279,
+        "decision": "reuse",
+        "decision_ref_script": "reuse",
+        "expected_decision": "reuse"
+      },
+      {
+        "block": "rf P=505",
+        "data": "amplitudes halved",
+        "estimate_over_error": 0.9985033071886866,
+        "expected_estimate_over_error": 1.0,
+        "error": 0.00011322894751856284,
+        "expected_error": 0.0001132,
+        "decision": "reuse",
+        "decision_ref_script": "reuse",
+        "expected_decision": "reuse"
+      },
+      {
+        "block": "rf P=505",
+        "data": "amplitudes doubled",
+        "estimate_over_error": 0.9984450055536067,
+        "expected_estimate_over_error": 1.0,
+        "error": 0.00011345732525800675,
+        "expected_error": 0.0001135,
+        "decision": "reuse",
+        "decision_ref_script": "reuse",
+        "expected_decision": "reuse"
+      },
+      {
+        "block": "rf P=505",
+        "data": "kappa^2 = 8",
+        "estimate_over_error": 0.9985350350800856,
+        "expected_estimate_over_error": 1.0,
+        "error": 0.000113409625379305,
+        "expected_error": 0.0001134,
+        "decision": "reuse",
+        "decision_ref_script": "reuse",
+        "expected_decision": "reuse"
+      },
+      {
+        "block": "rf P=505",
+        "data": "kappa^2 = 1",
+        "estimate_over_error": 0.9984470031360614,
+        "expected_estimate_over_error": 1.0,
+        "error": 0.00011314735501801091,
+        "expected_error": 0.0001131,
+        "decision": "reuse",
+        "decision_ref_script": "reuse",
+        "expected_decision": "reuse"
+      },
+      {
+        "block": "rf P=505",
+        "data": "width 9",
+        "estimate_over_error": 0.9990848781560643,
+        "expected_estimate_over_error": 1.0,
+        "error": 0.00042967642680324426,
+        "expected_error": 0.0004297,
+        "decision": "reuse",
+        "decision_ref_script": "reuse",
+        "expected_decision": "reuse"
+      },
+      {
+        "block": "rf P=505",
+        "data": "width 12",
+        "estimate_over_error": 1.002090716692217,
+        "expected_estimate_over_error": 1.0,
+        "error": 0.0008822174775424021,
+        "expected_error": 0.0008822,
+        "decision": "enrich",
+        "decision_ref_script": "enrich",
+        "expected_decision": "enrich"
+      },
+      {
+        "block": "rf P=505",
+        "data": "width 4",
+        "estimate_over_error": 0.9989294396840668,
+        "expected_estimate_over_error": 1.0,
+        "error": 2.8055228728016248e-05,
+        "expected_error": 2.806e-05,
+        "decision": "reuse",
+        "decision_ref_script": "reuse",
+        "expected_decision": "reuse"
+      }
+    ],
+    "expected_rows": 27
+  },
+  "bratu_type": {
+    "rows": 10,
+    "unsafe": 0,
+    "conservative": 0,
+    "estimate_over_error_range": [
+      0.9569935130926887,
+      1.0019561019541585
+    ],
+    "compare_expected": [
+      {
+        "block": "p=21",
+        "data": "paper",
+        "estimate_over_error": 0.99715652159931,
+        "expected_estimate_over_error": 1.0,
+        "error": 8.853666675587395e-05,
+        "expected_error": 8.854e-05,
+        "decision": "reuse",
+        "decision_ref_script": "reuse",
+        "expected_decision": "reuse"
+      },
+      {
+        "block": "p=21",
+        "data": "amplitude 0.25",
+        "estimate_over_error": 0.9971671133644266,
+        "expected_estimate_over_error": 1.0,
+        "error": 8.85388831768923e-05,
+        "expected_error": 8.854e-05,
+        "decision": "reuse",
+        "decision_ref_script": "reuse",
+        "expected_decision": "reuse"
+      },
+      {
+        "block": "p=21",
+        "data": "amplitude 1.0",
+        "estimate_over_error": 0.997124273201055,
+        "expected_estimate_over_error": 1.0,
+        "error": 8.853009605437801e-05,
+        "expected_error": 8.853e-05,
+        "decision": "reuse",
+        "decision_ref_script": "reuse",
+        "expected_decision": "reuse"
+      },
+      {
+        "block": "p=21",
+        "data": "lambda 3",
+        "estimate_over_error": 0.9971702149907593,
+        "expected_estimate_over_error": 1.0,
+        "error": 8.854192952992108e-05,
+        "expected_error": 8.854e-05,
+        "decision": "reuse",
+        "decision_ref_script": "reuse",
+        "expected_decision": "reuse"
+      },
+      {
+        "block": "p=21",
+        "data": "lambda 10",
+        "estimate_over_error": 0.9971401535461077,
+        "expected_estimate_over_error": 1.0,
+        "error": 8.853056555357497e-05,
+        "expected_error": 8.853e-05,
+        "decision": "reuse",
+        "decision_ref_script": "reuse",
+        "expected_decision": "reuse"
+      },
+      {
+        "block": "p=21",
+        "data": "layer at 0.8",
+        "estimate_over_error": 0.9980541235794711,
+        "expected_estimate_over_error": 1.0,
+        "error": 7.111084734272102e-05,
+        "expected_error": 7.111e-05,
+        "decision": "reuse",
+        "decision_ref_script": "reuse",
+        "expected_decision": "reuse"
+      },
+      {
+        "block": "p=21",
+        "data": "layer at 1.3",
+        "estimate_over_error": 1.0019561019541585,
+        "expected_estimate_over_error": 1.0,
+        "error": 7.943081652190803e-05,
+        "expected_error": 7.943e-05,
+        "decision": "reuse",
+        "decision_ref_script": "reuse",
+        "expected_decision": "reuse"
+      },
+      {
+        "block": "p=21",
+        "data": "steepness 3",
+        "estimate_over_error": 0.999355584281229,
+        "expected_estimate_over_error": 1.0,
+        "error": 3.0906676203594462e-06,
+        "expected_error": 3.091e-06,
+        "decision": "reuse",
+        "decision_ref_script": "reuse",
+        "expected_decision": "reuse"
+      },
+      {
+        "block": "p=21",
+        "data": "steepness 6",
+        "estimate_over_error": 0.983804327729375,
+        "expected_estimate_over_error": 0.98,
+        "error": 0.003605646160722529,
+        "expected_error": 0.003606,
+        "decision": "enrich",
+        "decision_ref_script": "enrich",
+        "expected_decision": "enrich"
+      },
+      {
+        "block": "p=21",
+        "data": "steepness 8",
+        "estimate_over_error": 0.9569935130926887,
+        "expected_estimate_over_error": 0.96,
+        "error": 0.024000272423709463,
+        "expected_error": 0.024,
+        "decision": "enrich",
+        "decision_ref_script": "enrich",
+        "expected_decision": "enrich"
+      }
+    ],
+    "expected_rows": 10
+  },
+  "bl": {
+    "rows": 6,
+    "unsafe": 0,
+    "conservative": 0,
+    "estimate_over_error_range": [
+      0.8244703415287284,
+      0.974170305983527
+    ],
+    "compare_expected": [
+      {
+        "block": "sine p=24",
+        "data": "baseline (k = 30, x0 = 0.4)",
+        "estimate_over_error": 0.9466125407324669,
+        "expected_estimate_over_error": 0.95,
+        "error": 0.0506030156364734,
+        "expected_error": 0.05034,
+        "decision": "reuse",
+        "decision_ref_script": "reuse",
+        "expected_decision": "reuse"
+      },
+      {
+        "block": "sine p=24",
+        "data": "step at x0 = 0.5",
+        "estimate_over_error": 0.9365941957935672,
+        "expected_estimate_over_error": 0.94,
+        "error": 0.07060938654460362,
+        "expected_error": 0.07035,
+        "decision": "reuse",
+        "decision_ref_script": "reuse",
+        "expected_decision": "reuse"
+      },
+      {
+        "block": "sine p=24",
+        "data": "step at x0 = 0.3",
+        "estimate_over_error": 0.9376133306442517,
+        "expected_estimate_over_error": 0.94,
+        "error": 0.04725908874606565,
+        "expected_error": 0.04699,
+        "decision": "reuse",
+        "decision_ref_script": "reuse",
+        "expected_decision": "reuse"
+      },
+      {
+        "block": "sine p=24",
+        "data": "steepness 20",
+        "estimate_over_error": 0.974170305983527,
+        "expected_estimate_over_error": 0.98,
+        "error": 0.019498354573807213,
+        "expected_error": 0.01944,
+        "decision": "reuse",
+        "decision_ref_script": "reuse",
+        "expected_decision": "reuse"
+      },
+      {
+        "block": "sine p=24",
+        "data": "steepness 45",
+        "estimate_over_error": 0.8896563677667758,
+        "expected_estimate_over_error": 0.91,
+        "error": 0.11371871791136912,
+        "expected_error": 0.1116,
+        "decision": "enrich",
+        "decision_ref_script": "enrich",
+        "expected_decision": "enrich"
+      },
+      {
+        "block": "sine p=24",
+        "data": "steepness 60",
+        "estimate_over_error": 0.8244703415287284,
+        "expected_estimate_over_error": 0.87,
+        "error": 0.16830299901910395,
+        "expected_error": 0.1605,
+        "decision": "enrich",
+        "decision_ref_script": "enrich",
+        "expected_decision": "enrich"
+      }
+    ],
+    "expected_rows": 6
+  }
+}

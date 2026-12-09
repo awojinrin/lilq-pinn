@@ -1,0 +1,132 @@
+provenance lock OK: commit 18ac56a24922, tree 6af2fd7c3ec6
+job 20869001 on c031: 24 threads, 24 cores usable, OverSubscribe=OK
+no GPU visible
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+$SCRATCH/lilq-run/lilq-pinn/results/package6/provenance/untimed
+  bl_cheb_gravity30 P64_lam10000
+  bl_sine_gravity30 P64_lam10000
+cheb p=22  baseline                       err 7.538e-04 est/err 0.99 q 0.036 enrich  (conservative)
+sine p=24  baseline (k = 30, x0 = 0.4)    err 5.060e-02 est/err 0.95 q 0.283 reuse   (right)
+cheb p=22  amplitudes (1.5, -2.0, 1.2)    err 5.393e-04 est/err 0.98 q 0.038 reuse   (right)
+  p5_NP10_lam10000
+  p5_NP5_lam10000
+  p9_NP5_lam10000
+  p9_NP10_lam10000
+cheb p=22  amplitudes halved              err 7.534e-04 est/err 0.98 q 0.036 enrich  (conservative)
+  p13_NP5_lam10000
+sine p=24  step at x0 = 0.5               err 7.061e-02 est/err 0.94 q 0.277 reuse   (right)
+  bl_cheb_gravity30 P256_lam10000
+  bl_sine_gravity30 P256_lam10000
+cheb p=22  amplitudes doubled             err 7.538e-04 est/err 0.99 q 0.036 enrich  (conservative)
+  p13_NP10_lam10000
+cheb p=22  kappa^2 = 8                    err 7.565e-04 est/err 0.99 q 0.036 enrich  (conservative)
+  p17_NP5_lam10000
+sine p=24  step at x0 = 0.3               err 4.726e-02 est/err 0.94 q 0.324 reuse   (right)
+cheb p=22  kappa^2 = 1                    err 7.511e-04 est/err 0.98 q 0.036 enrich  (conservative)
+cheb p=22  width 9                        err 8.514e-03 est/err 0.97 q 0.055 enrich  (right)
+  p17_NP10_lam10000
+sine p=24  steepness 20                   err 1.950e-02 est/err 0.97 q 0.191 reuse   (right)
+cheb p=22  width 12                       err 3.270e-02 est/err 0.97 q 0.086 enrich  (right)
+cheb p=22  width 4                        err 3.328e-05 est/err 0.99 q 0.020 reuse   (right)
+  p21_NP5_lam10000
+sine p=24  steepness 45                   err 1.137e-01 est/err 0.89 q 0.441 enrich  (right)
+cheb p=26  baseline                       err 3.726e-05 est/err 0.99 q 0.022 reuse   (right)
+sine p=24  steepness 60                   err 1.683e-01 est/err 0.82 q 0.543 enrich  (right)
+cheb p=26  amplitudes (1.5, -2.0, 1.2)    err 2.828e-05 est/err 0.99 q 0.022 reuse   (right)
+  bl_cheb_gravity30 P576_lam10000
+  bl_sine_gravity30 P576_lam10000
+  p21_NP10_lam10000
+cheb p=26  amplitudes halved              err 3.720e-05 est/err 0.99 q 0.022 reuse   (right)
+  p25_NP5_lam10000
+  p5_NP20_lam10000
+cheb p=26  amplitudes doubled             err 3.783e-05 est/err 0.99 q 0.022 reuse   (right)
+  p9_NP20_lam10000
+cheb p=26  kappa^2 = 8                    err 3.753e-05 est/err 0.99 q 0.022 reuse   (right)
+  p13_NP20_lam10000
+cheb p=26  kappa^2 = 1                    err 3.718e-05 est/err 0.99 q 0.022 reuse   (right)
+cheb p=26  width 9                        err 7.432e-04 est/err 0.99 q 0.040 enrich  (conservative)
+  p17_NP20_lam10000
+cheb p=26  width 12                       err 4.278e-03 est/err 1.00 q 0.107 enrich  (right)
+cheb p=26  width 4                        err 8.424e-07 est/err 0.99 q 0.014 reuse   (right)
+rf P=505   baseline                       err 1.133e-04 est/err 1.00 q 0.031 reuse   (right)
+  p25_NP10_lam10000
+rf P=505   amplitudes (1.5, -2.0, 1.2)    err 1.279e-04 est/err 1.00 q 0.024 reuse   (right)
+rf P=505   amplitudes halved              err 1.132e-04 est/err 1.00 q 0.031 reuse   (right)
+rf P=505   amplitudes doubled             err 1.135e-04 est/err 1.00 q 0.031 reuse   (right)
+  p21_NP20_lam10000
+rf P=505   kappa^2 = 8                    err 1.134e-04 est/err 1.00 q 0.031 reuse   (right)
+rf P=505   kappa^2 = 1                    err 1.131e-04 est/err 1.00 q 0.031 reuse   (right)
+rf P=505   width 9                        err 4.297e-04 est/err 1.00 q 0.039 reuse   (right)
+rf P=505   width 12                       err 8.822e-04 est/err 1.00 q 0.050 enrich  (conservative)
+rf P=505   width 4                        err 2.806e-05 est/err 1.00 q 0.019 reuse   (right)
+p=21       paper                          err 8.854e-05 est/err 1.00 q 0.078 reuse   (right)
+p=21       amplitude 0.25                 err 8.854e-05 est/err 1.00 q 0.078 reuse   (right)
+p=21       amplitude 1.0                  err 8.853e-05 est/err 1.00 q 0.078 reuse   (right)
+p=21       lambda 3                       err 8.854e-05 est/err 1.00 q 0.078 reuse   (right)
+p=21       lambda 10                      err 8.853e-05 est/err 1.00 q 0.078 reuse   (right)
+p=21       layer at 0.8                   err 7.111e-05 est/err 1.00 q 0.077 reuse   (right)
+p=21       layer at 1.3                   err 7.943e-05 est/err 1.00 q 0.077 reuse   (right)
+p=21       steepness 3                    err 3.091e-06 est/err 1.00 q 0.036 reuse   (right)
+p=21       steepness 6                    err 3.606e-03 est/err 0.98 q 0.191 enrich  (right)
+p=21       steepness 8                    err 2.400e-02 est/err 0.96 q 0.315 enrich  (right)
+  p29_NP10_lam10000
+  p25_NP20_lam10000
+  bl_sine_gravity30 P1024_lam10000
+  bl_cheb_gravity30 P1024_lam10000
+  p33_NP10_lam10000
+  p5_NP10_lam10
+  p9_NP10_lam10
+  p13_NP10_lam10
+  p17_NP10_lam10
+  p21_NP10_lam10
+  p25_NP10_lam10
+  p5_NP10_lam1000
+  p9_NP10_lam1000
+  p13_NP10_lam1000
+  p17_NP10_lam1000
+  p21_NP10_lam1000
+  p25_NP10_lam1000
+  p5_NP10_lam1e+06
+  p9_NP10_lam1e+06
+  p13_NP10_lam1e+06
+  p17_NP10_lam1e+06
+  bl_cheb_viscous P1600_lam10000
+  p21_NP10_lam1e+06
+  p25_NP10_lam1e+06
+  bl_sine_viscous P1600_lam10000
+  bl_cheb_gravity30 P1600_lam10000
+  bl_sine_gravity30 P1600_lam10000
+  bl_cheb_viscous P2304_lam10000
+  bl_sine_viscous P2304_lam10000
+  bl_cheb_gravity30 P2304_lam10000
+  bl_cheb_gravity30 P64_lam10
+  bl_cheb_gravity30 P256_lam10
+  bl_cheb_gravity30 P576_lam10
+  bl_sine_gravity30 P2304_lam10000
+  bl_sine_gravity30 P64_lam10
+  bl_sine_gravity30 P256_lam10
+  bl_sine_gravity30 P576_lam10
+  bl_cheb_gravity30 P1024_lam10
+  bl_cheb_gravity30 P64_lam1000
+  bl_cheb_gravity30 P256_lam1000
+  bl_cheb_gravity30 P576_lam1000
+  bl_sine_gravity30 P1024_lam10
+  bl_sine_gravity30 P64_lam1000
+  bl_sine_gravity30 P256_lam1000
+  bl_sine_gravity30 P576_lam1000
+  bl_cheb_gravity30 P1024_lam1000
+  bl_cheb_gravity30 P64_lam1e+06
+  bl_cheb_gravity30 P256_lam1e+06
+  bl_sine_gravity30 P1024_lam1000
+  bl_sine_gravity30 P64_lam1e+06
+  bl_cheb_gravity30 P576_lam1e+06
+  bl_sine_gravity30 P256_lam1e+06
+  bl_sine_gravity30 P576_lam1e+06
+  bl_cheb_gravity30 P1024_lam1e+06
+  bl_sine_gravity30 P1024_lam1e+06
+UNTIMED RUNS DONE

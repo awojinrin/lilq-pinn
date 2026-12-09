@@ -1,0 +1,13 @@
+provenance lock OK: commit 18ac56a24922, tree 6af2fd7c3ec6
+job 20869004 on c020: 48 threads, 48 cores usable, OverSubscribe=NO
+no GPU visible
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+$SCRATCH/lilq-run/lilq-pinn/results/package6/provenance/beltrami
+beltrami B1 B2 own: est/err {'u': 0.9778601860884302, 'v': 0.9778601860884233, 'w': 0.9778601860884277, 'p': 0.9345320099505244} q 0.0921
+beltrami B2 B3 own: est/err {'u': 1.1017340362194339, 'v': 1.1017340362196335, 'w': 1.1017340362194212, 'p': 1.1221622505995434} q 0.105
+2 rows written

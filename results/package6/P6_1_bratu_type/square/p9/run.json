@@ -1,0 +1,47 @@
+{
+  "addendum": "Package 6, Addendum 1 (8 December 2026)",
+  "method": "SQ-CGL (P2-3)",
+  "p": 9,
+  "unknowns": 49,
+  "P_trial": 81,
+  "N": 81,
+  "newton_steps": 5,
+  "stop": "tolerance",
+  "tol": 1e-09,
+  "K_max": 20,
+  "kappa": 4773.742775888796,
+  "rank": 81,
+  "eH2": 0.10073320868154294,
+  "eL2_quad": 0.006901297837260185,
+  "eL2": 0.006901296976352764,
+  "time_s": 0.0006138980388641357,
+  "t_assemble_s": 0.00024883635342121124,
+  "t_solve_s": 0.0003647841513156891,
+  "time_runs_s": [
+    0.0006138980388641357,
+    0.000611359253525734,
+    0.0006219036877155304
+  ],
+  "setup_s": 0.0032797232270240784,
+  "timing_matches": true,
+  "k_stop_clean": [
+    5
+  ],
+  "timing": "Package 2's: one warm-up, then the median of 3 clean runs; assembly and solve summed to the stop; setup (the basis at the rows) apart",
+  "problem": {
+    "u_star": "A sin(pi x) sin(pi y) (1 + tanh(k (x + y - c)))",
+    "A": 0.5,
+    "k": 4.0,
+    "c": 1.0,
+    "lambda": 6.2,
+    "equation": "u_xx + u_yy + lambda exp(u) = s, u = 0 on the boundary of the unit square",
+    "derivatives_and_source": "sympy: diff of u*, lambdified"
+  },
+  "thread_env": {
+    "OMP_NUM_THREADS": "48",
+    "OPENBLAS_NUM_THREADS": "48",
+    "MKL_NUM_THREADS": "48"
+  },
+  "commit": "18ac56a249222156acbf3565e9b6c5a43d86c231",
+  "slurm_job_id": "20869002"
+}

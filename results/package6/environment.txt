@@ -1,0 +1,20 @@
+Package 6's software environment (items 1 to 5), from its jobs' own logs (the preflight's) and the timed jobs' records.
+Code: commit 18ac56a249222156acbf3565e9b6c5a43d86c231 (the bundle, under the source lock of every job).
+Modules (scripts/cluster/env.sh): GCC/13.3.0 OpenMPI/5.0.3 PyTorch/2.9.1-CUDA-12.6.0; the venv $SCRATCH/lilq-run/venv first on PYTHONPATH,
+  with sympy 1.14.0 installed into it for this package (the module brings 1.13.3, which the venv's
+  copy shadows; the preflight checks the version).
+BLAS and LAPACK: OpenBLAS 0.3.27 (libopenblas_skylakexp-r0.3.27.so), through FlexiBLAS 3.4.4, at 48 threads on a whole node: the thread pools loaded in the timed-a job (provenance/timed_a/hardware.json).
+OpenMP: every driver loaded the GCC module's libgomp (each job log, "OpenMP library: module").
+Threads: OMP, OpenBLAS and MKL set to the cores the job holds (48 for the whole-node jobs, 24 for the
+  others; each job log's second line).
+
+The preflight log (slurm_logs/lilq-p6-preflight.*.out):
+  provenance lock OK: commit 18ac56a24922, tree 6af2fd7c3ec6
+  job 20868998 on c058: 24 threads, 24 cores usable, OverSubscribe=OK
+  numpy 1.26.4 scipy 1.13.1 sympy 1.14.0
+  inputs OK (17 files)
+  1198 passed, 53 skipped, 21 warnings in 512.21s (0:08:32)
+  PREFLIGHT OK
+
+The full record (numpy's and scipy's build configuration, the BLAS thread pools, the packages),
+written in every job: provenance/<job>/environment.txt.

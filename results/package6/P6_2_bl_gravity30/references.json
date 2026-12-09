@@ -1,0 +1,54 @@
+{
+  "gravity30": {
+    "case": "gravity30",
+    "p_ref": 88,
+    "p_neighbour": 80,
+    "n_gl": 176,
+    "l2_vs_fd": 9.414695171271042e-08,
+    "l2_vs_fd_neighbour": 9.458207477156764e-08,
+    "h21_diff_neighbour": 1.3800665288958167e-05,
+    "rule_step": 5,
+    "rule_step_neighbour": 5,
+    "l2_vs_fd_t_positive": 7.799053641446292e-08,
+    "l2_vs_fd_recomputed": 9.414695171260789e-08,
+    "fd_refinement": {
+      "problem": "Buckley-Leverett, gravity with the initial step 1 - 1/(1 + exp(-30 (x - 0.4))), nu = 0.1 (D = -0.1), N_g = -5, M = 1, T = 0.175",
+      "method": "finite differences (problems.buckley_leverett.reference_solution), refined by doubling from 4000 intervals until two successive solutions agree to 1e-06",
+      "grid": "201 x 201, u[i, j] at (x[i], t[j])",
+      "n_intervals": 8000,
+      "steps": [
+        {
+          "n_intervals": 4000,
+          "rel_diff_to_previous": null
+        },
+        {
+          "n_intervals": 8000,
+          "rel_diff_to_previous": 2.334482849077116e-07
+        }
+      ],
+      "passed": true,
+      "commit": "18ac56a249222156acbf3565e9b6c5a43d86c231"
+    },
+    "chosen": {
+      "p_ref": 88,
+      "p_neighbour": 80,
+      "fallback": false,
+      "reason": "p = 88 and 80 stopped by the rule",
+      "tried": {
+        "88": "stopped by the rule",
+        "80": "stopped by the rule"
+      }
+    }
+  },
+  "viscous": {
+    "case": "viscous",
+    "p_ref": 88,
+    "p_neighbour": 80,
+    "n_gl": 176,
+    "l2_vs_fd": 3.7178354508290986e-06,
+    "l2_vs_fd_neighbour": 4.797932811347304e-06,
+    "h21_diff_neighbour": 0.0028408400106723474,
+    "rule_step": 5,
+    "rule_step_neighbour": 5
+  }
+}

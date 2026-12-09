@@ -1,0 +1,78 @@
+{
+  "group": "pb_rf",
+  "config": "pb_rf_sigma4_d1",
+  "space": "P100",
+  "P": 100,
+  "solve": {
+    "rule_step": 3,
+    "returned_iterate": 4,
+    "stall_level": 1.3492827787681083,
+    "chi": 9.110338166300474e-12,
+    "t_solve_s": 0.040665142238140106,
+    "t_solve_runs_s": [
+      0.040665142238140106,
+      0.04066413640975952,
+      0.04076497443020344
+    ]
+  },
+  "estimates": [
+    {
+      "points": "own",
+      "P": 100,
+      "P_plus": 150,
+      "rows": 1344,
+      "rank": 150,
+      "estimate": 1.5523984016564416,
+      "norm_after": 10.392796372191764,
+      "reference_norm": 10.390161995232797,
+      "error_returned": 1.6495096554491946,
+      "error_after": 0.6918927486670791,
+      "estimate_relative": 0.14941041365560145,
+      "error_returned_relative": 0.15875687561041116,
+      "estimate_over_error": 0.9411271989394281,
+      "error_after_over_error": 0.4194535911817156,
+      "q": 0.3299902145477374,
+      "residual_after": 0.4373140200568213,
+      "residual_step": 1.3252332971635985,
+      "t_estimate_s": 0.027388693764805794,
+      "t_estimate_runs_s": [
+        0.027388693764805794,
+        0.027593838050961494,
+        0.026987997815012932
+      ],
+      "t_solve_s": 0.040665142238140106,
+      "t_estimate_over_solve": 0.67351771707607,
+      "enrichment": "+50%",
+      "plus": "P150"
+    },
+    {
+      "points": "same",
+      "P": 100,
+      "P_plus": 150,
+      "rows": 919,
+      "rank": 150,
+      "estimate": 1.5500393911285024,
+      "norm_after": 10.398561169262816,
+      "reference_norm": 10.390161995232797,
+      "error_returned": 1.6495096554491946,
+      "error_after": 0.7077439626366944,
+      "estimate_relative": 0.14918337094644818,
+      "error_returned_relative": 0.15875687561041116,
+      "estimate_over_error": 0.9396970705857406,
+      "error_after_over_error": 0.42906324330909207,
+      "q": 0.33929230727819787,
+      "residual_after": 0.43352717933665735,
+      "residual_step": 1.2777394890394405,
+      "t_estimate_s": 0.021174944937229156,
+      "t_estimate_runs_s": [
+        0.021174944937229156,
+        0.021487999707460403,
+        0.020829597488045692
+      ],
+      "t_solve_s": 0.040665142238140106,
+      "t_estimate_over_solve": 0.5207148867997573,
+      "enrichment": "+50%",
+      "plus": "P150"
+    }
+  ]
+}

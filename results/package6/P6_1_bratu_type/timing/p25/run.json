@@ -1,0 +1,81 @@
+{
+  "benchmark": "bratu_type",
+  "P": 625,
+  "p": 25,
+  "method": "LiL-Q",
+  "method_key": "lilq",
+  "device": "cpu",
+  "trial_space": "tensor Chebyshev on the CGL set, N/P = 10 (P2-16); the Bratu-type problem (Package 6)",
+  "boundary_weight": 10000.0,
+  "initial_coefficients": "zero",
+  "setup_s": 0.1467248611152172,
+  "rule_step": 3,
+  "returned_iterate": 4,
+  "stopping_reason": "rule fired",
+  "iterates": 4,
+  "logged_pass_s": 0.8719107769429684,
+  "time_s": 0.8546362780034542,
+  "timing": {
+    "stamps": [
+      0.0,
+      0.20310463942587376,
+      0.4165636673569679,
+      0.6295979358255863,
+      0.841550275683403
+    ],
+    "total_s": 0.8546362780034542,
+    "timings": [
+      {
+        "total_s": 0.8606522046029568,
+        "runs_s": [
+          0.8606522046029568,
+          0.8594647124409676,
+          0.8607246894389391,
+          0.8681742940098047,
+          0.8570337872952223
+        ]
+      },
+      {
+        "total_s": 0.8546362780034542,
+        "runs_s": [
+          0.8585163298994303,
+          0.8546362780034542,
+          0.8607633821666241,
+          0.8535688910633326,
+          0.8519459571689367
+        ]
+      },
+      {
+        "total_s": 0.8544646538794041,
+        "runs_s": [
+          0.8527797050774097,
+          0.8884515687823296,
+          0.8538911249488592,
+          0.8544646538794041,
+          0.8560801167041063
+        ]
+      }
+    ],
+    "spread": 0.0072414355531973396,
+    "iterate_counts": [
+      5
+    ],
+    "logged_count": 5,
+    "max_beta_rel_diff": 0.0,
+    "beta_rtol": 1e-10,
+    "matches_logged_pass": true
+  },
+  "timing_matches": true,
+  "timed": true,
+  "final_loss": 5.390333578291279e-09,
+  "final_error": 4.938601664055935e-08,
+  "commit": "18ac56a249222156acbf3565e9b6c5a43d86c231",
+  "thread_env": {
+    "OMP_NUM_THREADS": "48",
+    "OPENBLAS_NUM_THREADS": "48",
+    "MKL_NUM_THREADS": "48"
+  },
+  "scipy_version": "1.13.1",
+  "tag": "",
+  "slurm_job_id": "20869002"
+}

@@ -1,0 +1,57 @@
+{
+  "N_total": 16000,
+  "N_composition": {
+    "interior": 14400,
+    "initial": 800,
+    "left": 400,
+    "right": 400
+  },
+  "P_total": 1600,
+  "P_composition": {
+    "u": 1600
+  },
+  "row_weights": "Clenshaw-Curtis; boundary and initial lines lambda = 10000 x 1D weights x |e|/|dOmega|",
+  "collocation_construction": {
+    "method": "CGL tensor grid with Clenshaw-Curtis weights (P2-16 / P3-2)",
+    "ratio_target": 10
+  },
+  "basis_description": {
+    "family": "tensor Chebyshev",
+    "modes_per_direction": 40
+  },
+  "initial_coefficients": "ic",
+  "solver_driver": "gelsy",
+  "rcond": 2.220446049250313e-16,
+  "stopping_rule": {
+    "type": "none: K_max iterations; the termination rule is read from the log"
+  },
+  "K_max": 60,
+  "stopping_reason": "iteration_cap",
+  "first_stall_iteration": 4,
+  "device": "cpu",
+  "thread_count": 3,
+  "b2_check": {
+    "k": 1,
+    "rel_err": 1.5485256666186475e-14,
+    "max_rel_err_over_run": 2.092881925105464e-11
+  },
+  "kappa_qr_raw_ratio": null,
+  "gpu_qr": null,
+  "package5": {
+    "item": "1",
+    "family": "bl_cheb_viscous",
+    "P": 1600,
+    "lam": 10000.0,
+    "rule_fires_at_step": 5,
+    "identity_scaled_max": 5.835251669202244e-16,
+    "norm_X": [
+      "u",
+      "u_x",
+      "u_xx",
+      "u_t"
+    ],
+    "n_gl": 176,
+    "wall_time_s": 528.8527146801353
+  },
+  "commit": "18ac56a249222156acbf3565e9b6c5a43d86c231"
+}

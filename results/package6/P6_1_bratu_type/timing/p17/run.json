@@ -1,0 +1,81 @@
+{
+  "benchmark": "bratu_type",
+  "P": 289,
+  "p": 17,
+  "method": "LiL-Q",
+  "method_key": "lilq",
+  "device": "cpu",
+  "trial_space": "tensor Chebyshev on the CGL set, N/P = 10 (P2-16); the Bratu-type problem (Package 6)",
+  "boundary_weight": 10000.0,
+  "initial_coefficients": "zero",
+  "setup_s": 0.04795258864760399,
+  "rule_step": 3,
+  "returned_iterate": 4,
+  "stopping_reason": "rule fired",
+  "iterates": 4,
+  "logged_pass_s": 0.2832267638295889,
+  "time_s": 0.27547474205493927,
+  "timing": {
+    "stamps": [
+      0.0,
+      0.06782937608659267,
+      0.13634991273283958,
+      0.2046859934926033,
+      0.27249343134462833
+    ],
+    "total_s": 0.27547474205493927,
+    "timings": [
+      {
+        "total_s": 0.2785412650555372,
+        "runs_s": [
+          0.27970759756863117,
+          0.2785412650555372,
+          0.29293512739241123,
+          0.27352362498641014,
+          0.2745750676840544
+        ]
+      },
+      {
+        "total_s": 0.27547474205493927,
+        "runs_s": [
+          0.27547474205493927,
+          0.27573359571397305,
+          0.287768118083477,
+          0.27412835881114006,
+          0.274563018232584
+        ]
+      },
+      {
+        "total_s": 0.27462550066411495,
+        "runs_s": [
+          0.2741532865911722,
+          0.27611467987298965,
+          0.27473567984998226,
+          0.27416800893843174,
+          0.27462550066411495
+        ]
+      }
+    ],
+    "spread": 0.014258560774410789,
+    "iterate_counts": [
+      5
+    ],
+    "logged_count": 5,
+    "max_beta_rel_diff": 0.0,
+    "beta_rtol": 1e-10,
+    "matches_logged_pass": true
+  },
+  "timing_matches": true,
+  "timed": true,
+  "final_loss": 0.00012752156596315632,
+  "final_error": 1.7214581931447167e-05,
+  "commit": "18ac56a249222156acbf3565e9b6c5a43d86c231",
+  "thread_env": {
+    "OMP_NUM_THREADS": "48",
+    "OPENBLAS_NUM_THREADS": "48",
+    "MKL_NUM_THREADS": "48"
+  },
+  "scipy_version": "1.13.1",
+  "tag": "",
+  "slurm_job_id": "20869002"
+}

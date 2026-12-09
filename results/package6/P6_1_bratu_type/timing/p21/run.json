@@ -1,0 +1,81 @@
+{
+  "benchmark": "bratu_type",
+  "P": 441,
+  "p": 21,
+  "method": "LiL-Q",
+  "method_key": "lilq",
+  "device": "cpu",
+  "trial_space": "tensor Chebyshev on the CGL set, N/P = 10 (P2-16); the Bratu-type problem (Package 6)",
+  "boundary_weight": 10000.0,
+  "initial_coefficients": "zero",
+  "setup_s": 0.08566693961620331,
+  "rule_step": 3,
+  "returned_iterate": 4,
+  "stopping_reason": "rule fired",
+  "iterates": 4,
+  "logged_pass_s": 0.5195352528244257,
+  "time_s": 0.4816582538187504,
+  "timing": {
+    "stamps": [
+      0.0,
+      0.11479952000081539,
+      0.23600503988564014,
+      0.3546269815415144,
+      0.4746150840073824
+    ],
+    "total_s": 0.4816582538187504,
+    "timings": [
+      {
+        "total_s": 0.4856700748205185,
+        "runs_s": [
+          0.5096021927893162,
+          0.5104873310774565,
+          0.4839705713093281,
+          0.47985512763261795,
+          0.4856700748205185
+        ]
+      },
+      {
+        "total_s": 0.4816582538187504,
+        "runs_s": [
+          0.4832875095307827,
+          0.4798146542161703,
+          0.4816582538187504,
+          0.4977929349988699,
+          0.46956484392285347
+        ]
+      },
+      {
+        "total_s": 0.472642632201314,
+        "runs_s": [
+          0.47198606841266155,
+          0.472642632201314,
+          0.471566591411829,
+          0.49277137592434883,
+          0.5035639218986034
+        ]
+      }
+    ],
+    "spread": 0.027562986771907827,
+    "iterate_counts": [
+      5
+    ],
+    "logged_count": 5,
+    "max_beta_rel_diff": 0.0,
+    "beta_rtol": 1e-10,
+    "matches_logged_pass": true
+  },
+  "timing_matches": true,
+  "timed": true,
+  "final_loss": 8.945868571423533e-07,
+  "final_error": 9.183096647924269e-07,
+  "commit": "18ac56a249222156acbf3565e9b6c5a43d86c231",
+  "thread_env": {
+    "OMP_NUM_THREADS": "48",
+    "OPENBLAS_NUM_THREADS": "48",
+    "MKL_NUM_THREADS": "48"
+  },
+  "scipy_version": "1.13.1",
+  "tag": "",
+  "slurm_job_id": "20869002"
+}

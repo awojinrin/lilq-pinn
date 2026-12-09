@@ -1,0 +1,170 @@
+{
+  "levels": [
+    {
+      "level": 0,
+      "space": "p5",
+      "P": 25,
+      "solves": 4,
+      "rule_step": 3,
+      "error": 6.0750611995389106,
+      "error_relative": 0.951005847226024,
+      "t_cum_s": 0.06108466908335686,
+      "t_cum_runs_s": [
+        0.06440765783190727,
+        0.06108466908335686,
+        0.05681925639510155
+      ],
+      "solves_direct": 4,
+      "error_direct": 6.0750611995389106,
+      "error_direct_relative": 0.951005847226024,
+      "t_direct_s": 0.004601355642080307,
+      "t_direct_runs_s": [
+        0.004622984677553177,
+        0.004601355642080307,
+        0.004534464329481125
+      ],
+      "estimate": 5.754181737909797,
+      "norm_after": 6.114214847490078,
+      "estimate_relative_after": 0.9411153977148715,
+      "estimate_relative_reference": 0.900774543500691,
+      "estimate_over_error": 0.9471808676341453,
+      "q": 0.011738652606959714,
+      "error_after_step_relative": 0.2818225368652068,
+      "rank_plus": 169,
+      "rows_plus": 1692,
+      "k4_rel_diff": 0.0
+    },
+    {
+      "level": 1,
+      "space": "p13",
+      "P": 169,
+      "solves": 4,
+      "rule_step": 3,
+      "error": 1.7127285506407266,
+      "error_relative": 0.2681149724868466,
+      "t_cum_s": 0.3749622106552124,
+      "t_cum_runs_s": [
+        0.3848794847726822,
+        0.3749622106552124,
+        0.36794835329055786
+      ],
+      "solves_direct": 5,
+      "error_direct": 1.7126769595329014,
+      "error_direct_relative": 0.2681068962809295,
+      "t_direct_s": 0.1831752434372902,
+      "t_direct_runs_s": [
+        0.185447309166193,
+        0.18298961967229843,
+        0.1831752434372902
+      ],
+      "estimate": 1.6538844157313775,
+      "norm_after": 6.367977064291594,
+      "estimate_relative_after": 0.259718965541746,
+      "estimate_relative_reference": 0.25890335888565436,
+      "estimate_over_error": 0.965643046653636,
+      "q": 0.15932559214847397,
+      "error_after_step_relative": 0.04140149643759135,
+      "rank_plus": 441,
+      "rows_plus": 4412,
+      "k4_rel_diff": 3.012308161092191e-05
+    },
+    {
+      "level": 2,
+      "space": "p21",
+      "P": 441,
+      "solves": 4,
+      "rule_step": 3,
+      "error": 0.265713221309138,
+      "error_relative": 0.04159543728866995,
+      "t_cum_s": 1.50274059176445,
+      "t_cum_runs_s": [
+        1.513558242470026,
+        1.50274059176445,
+        1.4936920180916786
+      ],
+      "solves_direct": 5,
+      "error_direct": 0.2657131949223448,
+      "error_direct_relative": 0.04159543315801286,
+      "t_direct_s": 0.7755546644330025,
+      "t_direct_runs_s": [
+        0.7755546644330025,
+        2.211644798517227,
+        0.7487403005361557
+      ],
+      "estimate": 0.2617627227534544,
+      "norm_after": 6.387307768167017,
+      "estimate_relative_after": 0.040981698746070154,
+      "estimate_relative_reference": 0.0409770159917457,
+      "estimate_over_error": 0.9851324727605953,
+      "q": 0.12562947109315795,
+      "error_after_step_relative": 0.004986255103007831,
+      "rank_plus": 841,
+      "rows_plus": 8412,
+      "k4_rel_diff": 9.930554334194659e-08
+    },
+    {
+      "level": 3,
+      "space": "p29",
+      "P": 841,
+      "solves": 3,
+      "rule_step": 2,
+      "error": 0.03185784818632765,
+      "error_relative": 0.0049871102380888085,
+      "t_cum_s": 2.5147555992007256,
+      "t_cum_runs_s": [
+        2.51649534329772,
+        2.498838685452938,
+        2.5147555992007256
+      ],
+      "solves_direct": 5,
+      "error_direct": 0.03185784817782056,
+      "error_direct_relative": 0.0049871102367570865,
+      "t_direct_s": 2.619178280234337,
+      "t_direct_runs_s": [
+        2.5997185111045837,
+        2.641183380037546,
+        2.619178280234337
+      ],
+      "k4_rel_diff": 2.670328145705335e-10
+    }
+  ],
+  "theta": 0.4,
+  "sigma": 1.5,
+  "passes": 3,
+  "passes_max_coefficient_difference": 0.0,
+  "K4": {
+    "rtol": 0.01,
+    "max_rel_diff": 3.012308161092191e-05,
+    "passed": true
+  },
+  "decisions": [
+    {
+      "tol": 0.09999999999999999,
+      "level_chosen": 2,
+      "level_smallest_meeting": 2,
+      "P_chosen": 441,
+      "P_smallest_meeting": 441,
+      "chosen_meets_tol": true,
+      "cost_ratio": 1.9376333618766686
+    },
+    {
+      "tol": 0.03162277660168379,
+      "level_chosen": null,
+      "level_smallest_meeting": 3,
+      "P_chosen": null,
+      "P_smallest_meeting": 841,
+      "chosen_meets_tol": null,
+      "cost_ratio": null
+    },
+    {
+      "tol": 0.01,
+      "level_chosen": null,
+      "level_smallest_meeting": 3,
+      "P_chosen": null,
+      "P_smallest_meeting": 841,
+      "chosen_meets_tol": null,
+      "cost_ratio": null
+    }
+  ],
+  "ladder": "burgers_coarse"
+}

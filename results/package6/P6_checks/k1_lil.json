@@ -1,0 +1,153 @@
+{
+  "check": "K1 (LiL rows)",
+  "tol_interior": 1e-10,
+  "tol_boundary": 1e-14,
+  "problem": {
+    "u_star": "A sin(pi x) sin(pi y) (1 + tanh(k (x + y - c)))",
+    "A": 0.5,
+    "k": 4.0,
+    "c": 1.0,
+    "lambda": 6.2,
+    "equation": "u_xx + u_yy + lambda exp(u) = s, u = 0 on the boundary of the unit square",
+    "derivatives_and_source": "sympy: diff of u*, lambdified"
+  },
+  "rows": [
+    {
+      "data": "paper",
+      "p": 5,
+      "N": 265,
+      "interior_relative": 0.0,
+      "boundary_relative": 1.5471891171443824e-16,
+      "passed": true
+    },
+    {
+      "data": "paper",
+      "p": 9,
+      "N": 853,
+      "interior_relative": 0.0,
+      "boundary_relative": 1.5948562137227285e-16,
+      "passed": true
+    },
+    {
+      "data": "paper",
+      "p": 13,
+      "N": 1700,
+      "interior_relative": 0.0,
+      "boundary_relative": 1.5953143969781252e-16,
+      "passed": true
+    },
+    {
+      "data": "paper",
+      "p": 17,
+      "N": 2936,
+      "interior_relative": 0.0,
+      "boundary_relative": 1.5936030773501518e-16,
+      "passed": true
+    },
+    {
+      "data": "paper",
+      "p": 21,
+      "N": 4508,
+      "interior_relative": 0.0,
+      "boundary_relative": 1.5940529861016705e-16,
+      "passed": true
+    },
+    {
+      "data": "paper",
+      "p": 25,
+      "N": 6269,
+      "interior_relative": 0.0,
+      "boundary_relative": 1.5941080546717259e-16,
+      "passed": true
+    },
+    {
+      "data": "paper",
+      "p": 29,
+      "N": 8489,
+      "interior_relative": 0.0,
+      "boundary_relative": 1.5936161949131948e-16,
+      "passed": true
+    },
+    {
+      "data": "paper",
+      "p": 33,
+      "N": 11045,
+      "interior_relative": 0.0,
+      "boundary_relative": 1.593753888891562e-16,
+      "passed": true
+    },
+    {
+      "data": "amplitude 0.25",
+      "p": 21,
+      "N": 4508,
+      "interior_relative": 0.0,
+      "boundary_relative": 1.5940529861016705e-16,
+      "passed": true
+    },
+    {
+      "data": "amplitude 1.0",
+      "p": 21,
+      "N": 4508,
+      "interior_relative": 0.0,
+      "boundary_relative": 1.5940529861016705e-16,
+      "passed": true
+    },
+    {
+      "data": "lambda 3",
+      "p": 21,
+      "N": 4508,
+      "interior_relative": 0.0,
+      "boundary_relative": 1.5940529861016705e-16,
+      "passed": true
+    },
+    {
+      "data": "lambda 10",
+      "p": 21,
+      "N": 4508,
+      "interior_relative": 0.0,
+      "boundary_relative": 1.5940529861016705e-16,
+      "passed": true
+    },
+    {
+      "data": "layer at 0.8",
+      "p": 21,
+      "N": 4508,
+      "interior_relative": 0.0,
+      "boundary_relative": 1.36306064770228e-16,
+      "passed": true
+    },
+    {
+      "data": "layer at 1.3",
+      "p": 21,
+      "N": 4508,
+      "interior_relative": 0.0,
+      "boundary_relative": 2.37690771592374e-16,
+      "passed": true
+    },
+    {
+      "data": "steepness 3",
+      "p": 21,
+      "N": 4508,
+      "interior_relative": 0.0,
+      "boundary_relative": 1.674439037314035e-16,
+      "passed": true
+    },
+    {
+      "data": "steepness 6",
+      "p": 21,
+      "N": 4508,
+      "interior_relative": 0.0,
+      "boundary_relative": 1.4761080289852661e-16,
+      "passed": true
+    },
+    {
+      "data": "steepness 8",
+      "p": 21,
+      "N": 4508,
+      "interior_relative": 0.0,
+      "boundary_relative": 1.4019130950121743e-16,
+      "passed": true
+    }
+  ],
+  "passed": true
+}

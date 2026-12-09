@@ -1,0 +1,71 @@
+{
+  "benchmark": "bl",
+  "P": 2304,
+  "p": 48,
+  "method": "LiL-Q",
+  "method_key": "lilq",
+  "device": "cpu",
+  "trial_space": "lifted sine x Chebyshev on the CGL set, N/P = 10 (Package 3 split); case viscous",
+  "boundary_weight": 10000.0,
+  "initial_coefficients": "ic",
+  "setup_s": 1.6667379438877106,
+  "rule_step": 5,
+  "returned_iterate": 6,
+  "stopping_reason": "rule fired",
+  "iterates": 6,
+  "logged_pass_s": 52.56381696090102,
+  "time_s": 51.31749935820699,
+  "timing": {
+    "stamps": [
+      0.0,
+      8.5916045345366,
+      17.194340540096164,
+      25.899277625605464,
+      34.547394543886185,
+      42.67213508300483,
+      51.28731506317854
+    ],
+    "total_s": 51.31749935820699,
+    "timings": [
+      {
+        "total_s": 51.31749935820699,
+        "runs_s": [
+          51.31749935820699
+        ]
+      },
+      {
+        "total_s": 50.90296175144613,
+        "runs_s": [
+          50.90296175144613
+        ]
+      },
+      {
+        "total_s": 52.422496078535914,
+        "runs_s": [
+          52.422496078535914
+        ]
+      }
+    ],
+    "spread": 0.029851589667994505,
+    "iterate_counts": [
+      7
+    ],
+    "logged_count": 7,
+    "max_beta_rel_diff": 0.0,
+    "beta_rtol": 1e-10,
+    "matches_logged_pass": true
+  },
+  "timing_matches": true,
+  "timed": true,
+  "final_loss": 5.632008056649435e-05,
+  "final_error": 1.7650649017628335e-05,
+  "commit": "18ac56a249222156acbf3565e9b6c5a43d86c231",
+  "thread_env": {
+    "OMP_NUM_THREADS": "48",
+    "OPENBLAS_NUM_THREADS": "48",
+    "MKL_NUM_THREADS": "48"
+  },
+  "scipy_version": "1.13.1",
+  "tag": "",
+  "slurm_job_id": "20869002"
+}

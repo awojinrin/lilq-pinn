@@ -1,0 +1,229 @@
+{
+  "levels": [
+    {
+      "level": 0,
+      "space": "p8",
+      "P": 64,
+      "solves": 6,
+      "rule_step": 5,
+      "error": 11.77648638606139,
+      "error_relative": 0.9574660790328002,
+      "t_cum_s": 0.14548108354210854,
+      "t_cum_runs_s": [
+        0.1469263955950737,
+        0.14512408152222633,
+        0.14548108354210854
+      ],
+      "solves_direct": 6,
+      "error_direct": 11.77648638606139,
+      "error_direct_relative": 0.9574660790328002,
+      "t_direct_s": 0.052094604820013046,
+      "t_direct_runs_s": [
+        0.05208010599017143,
+        0.052094604820013046,
+        0.052146296948194504
+      ],
+      "estimate": 10.415085069347,
+      "norm_after": 11.167065722098132,
+      "estimate_relative_after": 0.9326608554597237,
+      "estimate_relative_reference": 0.8467797895935809,
+      "estimate_over_error": 0.8843966466665525,
+      "q": 0.2264880492013164,
+      "error_after_step_relative": 0.5429442947082819,
+      "rank_plus": 256,
+      "rows_plus": 2560,
+      "k4_rel_diff": 0.0
+    },
+    {
+      "level": 1,
+      "space": "p16",
+      "P": 256,
+      "solves": 3,
+      "rule_step": 2,
+      "error": 6.264925253757487,
+      "error_relative": 0.509358498070231,
+      "t_cum_s": 0.5746891833841801,
+      "t_cum_runs_s": [
+        0.5725502967834473,
+        0.5754899717867374,
+        0.5746891833841801
+      ],
+      "solves_direct": 8,
+      "error_direct": 6.237421948996225,
+      "error_direct_relative": 0.5071223912632484,
+      "t_direct_s": 0.5658452585339546,
+      "t_direct_runs_s": [
+        0.5658452585339546,
+        0.5634358711540699,
+        0.567453783005476
+      ],
+      "estimate": 5.178825340982152,
+      "norm_after": 11.739245652300534,
+      "estimate_relative_after": 0.44115486585522296,
+      "estimate_relative_reference": 0.4210550949300811,
+      "estimate_over_error": 0.8266380094281365,
+      "q": 0.4701264203793423,
+      "error_after_step_relative": 0.24576296184213156,
+      "rank_plus": 576,
+      "rows_plus": 5760,
+      "k4_rel_diff": 0.004409402632394925
+    },
+    {
+      "level": 2,
+      "space": "p24",
+      "P": 576,
+      "solves": 3,
+      "rule_step": 2,
+      "error": 3.007624991570786,
+      "error_relative": 0.2445295492625663,
+      "t_cum_s": 2.1141110695898533,
+      "t_cum_runs_s": [
+        2.1141110695898533,
+        2.128559272736311,
+        2.1061731837689877
+      ],
+      "solves_direct": 7,
+      "error_direct": 3.0061512849737406,
+      "error_direct_relative": 0.24440973219397202,
+      "t_direct_s": 1.7046210765838623,
+      "t_direct_runs_s": [
+        1.694580789655447,
+        1.7159143052995205,
+        1.7046210765838623
+      ],
+      "estimate": 2.560811599342434,
+      "norm_after": 12.127271764878454,
+      "estimate_relative_after": 0.21116139301493586,
+      "estimate_relative_reference": 0.20820218873314913,
+      "estimate_over_error": 0.8514397927000215,
+      "q": 0.4747107263718573,
+      "error_after_step_relative": 0.10892482002187051,
+      "rank_plus": 1024,
+      "rows_plus": 10240,
+      "k4_rel_diff": 0.0004902303501530103
+    },
+    {
+      "level": 3,
+      "space": "p32",
+      "P": 1024,
+      "solves": 3,
+      "rule_step": 2,
+      "error": 1.3420756146885462,
+      "error_relative": 0.10911504793843177,
+      "t_cum_s": 6.9680544175207615,
+      "t_cum_runs_s": [
+        6.9680544175207615,
+        6.808212202042341,
+        6.9940671771764755
+      ],
+      "solves_direct": 7,
+      "error_direct": 1.3420736989738347,
+      "error_direct_relative": 0.10911489218468712,
+      "t_direct_s": 6.524947803467512,
+      "t_direct_runs_s": [
+        6.514643337577581,
+        8.964564960449934,
+        6.524947803467512
+      ],
+      "estimate": 1.1529343365058058,
+      "norm_after": 12.25506668680389,
+      "estimate_relative_after": 0.09407817729358191,
+      "estimate_relative_reference": 0.09373725594953891,
+      "estimate_over_error": 0.8590680911621852,
+      "q": 0.5347171760139257,
+      "error_after_step_relative": 0.05105043189027276,
+      "rank_plus": 1600,
+      "rows_plus": 16000,
+      "k4_rel_diff": 1.427428846117734e-06
+    },
+    {
+      "level": 4,
+      "space": "p40",
+      "P": 1600,
+      "solves": 3,
+      "rule_step": 2,
+      "error": 0.6281779623963283,
+      "error_relative": 0.05107288123750657,
+      "t_cum_s": 22.21349136158824,
+      "t_cum_runs_s": [
+        22.21349136158824,
+        22.11255919188261,
+        22.678283009678125
+      ],
+      "solves_direct": 7,
+      "error_direct": 0.6281779839080319,
+      "error_direct_relative": 0.051072882986477004,
+      "t_direct_s": 20.053184054791927,
+      "t_direct_runs_s": [
+        20.711766105145216,
+        20.053184054791927,
+        19.981854397803545
+      ],
+      "estimate": 0.5560410491156386,
+      "norm_after": 12.289852849517787,
+      "estimate_relative_after": 0.04524391430263998,
+      "estimate_relative_reference": 0.04520791903671462,
+      "estimate_over_error": 0.8851648456346558,
+      "q": 0.4776169709688329,
+      "error_after_step_relative": 0.02230538024789182,
+      "rank_plus": 2304,
+      "rows_plus": 23040,
+      "k4_rel_diff": 3.4244599765803375e-08
+    },
+    {
+      "level": 5,
+      "space": "p48",
+      "P": 2304,
+      "solves": 3,
+      "rule_step": 2,
+      "error": 0.2743672361713366,
+      "error_relative": 0.02230693546616448,
+      "t_cum_s": 40.127071771770716,
+      "t_cum_runs_s": [
+        39.37743999809027,
+        40.127071771770716,
+        40.27191013097763
+      ],
+      "solves_direct": 7,
+      "error_direct": 0.2743672363467361,
+      "error_direct_relative": 0.02230693548042502,
+      "t_direct_s": 64.74977539107203,
+      "t_direct_runs_s": [
+        64.74977539107203,
+        64.51310935243964,
+        66.3609345331788
+      ],
+      "k4_rel_diff": 6.392872380073876e-10
+    }
+  ],
+  "theta": 0.4,
+  "sigma": 1.5,
+  "passes": 3,
+  "passes_max_coefficient_difference": 0.0,
+  "K4": {
+    "rtol": 0.01,
+    "max_rel_diff": 0.004409402632394925,
+    "passed": true
+  },
+  "decisions": [
+    {
+      "tol": 0.09999999999999999,
+      "level_chosen": null,
+      "level_smallest_meeting": 4,
+      "P_chosen": null,
+      "P_smallest_meeting": 1600,
+      "chosen_meets_tol": null,
+      "cost_ratio": null
+    },
+    {
+      "tol": 0.03162277660168379,
+      "level_chosen": null,
+      "level_smallest_meeting": 5,
+      "P_chosen": null,
+      "P_smallest_meeting": 2304,
+      "chosen_meets_tol": null,
+      "cost_ratio": null
+    }
+  ],
+  "ladder": "bl_cheb_gravity30"
+}

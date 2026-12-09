@@ -1,0 +1,21 @@
+{
+  "package5": {
+    "item": "1",
+    "role": "fine Buckley-Leverett reference for the norm of X",
+    "case": "gravity30",
+    "variant": "sine",
+    "p": 80,
+    "P": 6400,
+    "N": 64000,
+    "lam": 10000.0,
+    "ratio": 10,
+    "rule_step": 5,
+    "returned_iterate": 6,
+    "stall_level": 2.3790186937971688e-05,
+    "chi_at_rule": 8.670785862095081e-10,
+    "eps_ref_vs_fd": 9.458207477156764e-08,
+    "identity_scaled_max": 3.2814834696228107e-16,
+    "wall_time_s": 716.9006082303822
+  },
+  "commit": "18ac56a249222156acbf3565e9b6c5a43d86c231"
+}

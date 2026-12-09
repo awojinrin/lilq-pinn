@@ -1,0 +1,12 @@
+p6 report, 2026-12-09T03:26:33.491775+00:00
+
+jobs: 20869004 20868998 20868999 20869000 20869002 20869003 20869001
+
+SUs by job (Grace's rates; su_per_job.csv): 232 in all
+  20868998 lilq-p6-preflight: 5.4 (0.22 h at 24/h), COMPLETED
+  20868999 lilq-p6-ref-item2: 14.9 (0.62 h at 24/h), COMPLETED
+  20869000 lilq-p6-ref-item5: 11.8 (0.49 h at 24/h), COMPLETED
+  20869001 lilq-p6-untimed: 20.2 (0.84 h at 24/h), COMPLETED
+  20869002 lilq-p6-timed-a: 62.9 (1.31 h at 48/h), COMPLETED
+  20869003 lilq-p6-timed-b: 45.3 (0.94 h at 48/h), COMPLETED
+  20869004 lilq-p6-beltrami: 71.7 (1.49 h at 48/h), COMPLETED

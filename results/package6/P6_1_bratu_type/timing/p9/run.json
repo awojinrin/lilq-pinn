@@ -1,0 +1,81 @@
+{
+  "benchmark": "bratu_type",
+  "P": 81,
+  "p": 9,
+  "method": "LiL-Q",
+  "method_key": "lilq",
+  "device": "cpu",
+  "trial_space": "tensor Chebyshev on the CGL set, N/P = 10 (P2-16); the Bratu-type problem (Package 6)",
+  "boundary_weight": 10000.0,
+  "initial_coefficients": "zero",
+  "setup_s": 0.010723033919930458,
+  "rule_step": 3,
+  "returned_iterate": 4,
+  "stopping_reason": "rule fired",
+  "iterates": 4,
+  "logged_pass_s": 0.03006679005920887,
+  "time_s": 0.026851367205381393,
+  "timing": {
+    "stamps": [
+      0.0,
+      0.0064415596425533295,
+      0.01313350535929203,
+      0.019803792238235474,
+      0.02657063491642475
+    ],
+    "total_s": 0.026851367205381393,
+    "timings": [
+      {
+        "total_s": 0.026851367205381393,
+        "runs_s": [
+          0.026901939883828163,
+          0.026800857856869698,
+          0.026851367205381393,
+          0.026780612766742706,
+          0.026875047013163567
+        ]
+      },
+      {
+        "total_s": 0.026897918432950974,
+        "runs_s": [
+          0.026824647560715675,
+          0.026761889457702637,
+          0.026897918432950974,
+          0.027597185224294662,
+          0.02722117118537426
+        ]
+      },
+      {
+        "total_s": 0.026764294132590294,
+        "runs_s": [
+          0.026764294132590294,
+          0.0267189871519804,
+          0.026792295277118683,
+          0.026716584339737892,
+          0.02685774490237236
+        ]
+      }
+    ],
+    "spread": 0.004992633084164533,
+    "iterate_counts": [
+      5
+    ],
+    "logged_count": 5,
+    "max_beta_rel_diff": 0.0,
+    "beta_rtol": 1e-10,
+    "matches_logged_pass": true
+  },
+  "timing_matches": true,
+  "timed": true,
+  "final_loss": 1.0315709133188335,
+  "final_error": 0.0073122579091808165,
+  "commit": "18ac56a249222156acbf3565e9b6c5a43d86c231",
+  "thread_env": {
+    "OMP_NUM_THREADS": "48",
+    "OPENBLAS_NUM_THREADS": "48",
+    "MKL_NUM_THREADS": "48"
+  },
+  "scipy_version": "1.13.1",
+  "tag": "",
+  "slurm_job_id": "20869002"
+}

@@ -1,0 +1,145 @@
+{
+  "check": "K2",
+  "rtol": 0.001,
+  "runs": [
+    {
+      "run": "Package 5 item 1: bl_cheb_viscous, P = 576, weight 10000",
+      "columns": {
+        "rule_step": {
+          "new": 6,
+          "delivered": 6,
+          "equal": true
+        },
+        "returned_iterate": {
+          "new": 7,
+          "delivered": 7,
+          "equal": true
+        },
+        "delta_L2": {
+          "new": 0.00018638039227622538,
+          "delivered": 0.00018638039227622538,
+          "relative_difference": 0.0,
+          "within": true
+        },
+        "delta_X": {
+          "new": 0.05399443770632518,
+          "delivered": 0.05399443770632518,
+          "relative_difference": 0.0,
+          "within": true
+        },
+        "stall_level": {
+          "new": 0.03760085207603444,
+          "delivered": 0.03760085207603451,
+          "relative_difference": 1.8454086864509755e-15,
+          "within": true
+        },
+        "eL2": {
+          "new": 0.001875629059840456,
+          "delivered": 0.0018756290598399958,
+          "relative_difference": 2.4532324213514843e-13,
+          "within": true
+        },
+        "eX": {
+          "new": 0.05682560112408463,
+          "delivered": 0.05682560112408373,
+          "relative_difference": 1.575200782565352e-14,
+          "within": true
+        }
+      },
+      "passed": true
+    },
+    {
+      "run": "Package 5 item 1: bl_sine_viscous, P = 576, weight 10000",
+      "columns": {
+        "rule_step": {
+          "new": 5,
+          "delivered": 5,
+          "equal": true
+        },
+        "returned_iterate": {
+          "new": 6,
+          "delivered": 6,
+          "equal": true
+        },
+        "delta_L2": {
+          "new": 0.00010211068180104738,
+          "delivered": 0.00010211068180104738,
+          "relative_difference": 0.0,
+          "within": true
+        },
+        "delta_X": {
+          "new": 0.03610750990169694,
+          "delivered": 0.03610750990169694,
+          "relative_difference": 0.0,
+          "within": true
+        },
+        "stall_level": {
+          "new": 0.04116889341401375,
+          "delivered": 0.0411688934140138,
+          "relative_difference": 1.1798290723747437e-15,
+          "within": true
+        },
+        "eL2": {
+          "new": 0.00010284023377401418,
+          "delivered": 0.00010284023377400672,
+          "relative_difference": 7.261207203596749e-14,
+          "within": true
+        },
+        "eX": {
+          "new": 0.03623214925957624,
+          "delivered": 0.036232149259576255,
+          "relative_difference": 3.830241399258566e-16,
+          "within": true
+        }
+      },
+      "passed": true
+    },
+    {
+      "run": "Package 4 item 2a: Poisson-Boltzmann, p = 18, seed 0",
+      "columns": {
+        "rule_step": {
+          "new": 3,
+          "delivered": 3,
+          "equal": true
+        },
+        "returned_iterate": {
+          "new": 4,
+          "delivered": 4,
+          "equal": true
+        },
+        "delta_L2": {
+          "new": 0.00012964744236793703,
+          "delivered": 0.00012964744236793703,
+          "relative_difference": 0.0,
+          "within": true
+        },
+        "delta_H2": {
+          "new": 0.00452750423454266,
+          "delivered": 0.00452750423454266,
+          "relative_difference": 0.0,
+          "within": true
+        },
+        "stall_level": {
+          "new": 0.04688263749946728,
+          "delivered": 0.04688263749946728,
+          "relative_difference": 0.0,
+          "within": true
+        },
+        "eL2": {
+          "new": 0.00034543710298719297,
+          "delivered": 0.00034543710298719297,
+          "relative_difference": 0.0,
+          "within": true
+        },
+        "eH2": {
+          "new": 0.008179564847458746,
+          "delivered": 0.008179564847458746,
+          "relative_difference": 0.0,
+          "within": true
+        }
+      },
+      "passed": true
+    }
+  ],
+  "passed": true
+}

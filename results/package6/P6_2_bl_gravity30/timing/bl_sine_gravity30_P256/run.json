@@ -1,0 +1,83 @@
+{
+  "benchmark": "bl",
+  "P": 256,
+  "p": 16,
+  "method": "LiL-Q",
+  "method_key": "lilq",
+  "device": "cpu",
+  "trial_space": "lifted sine x Chebyshev on the CGL set, N/P = 10 (Package 3 split); case gravity30",
+  "boundary_weight": 10000.0,
+  "initial_coefficients": "zero",
+  "setup_s": 0.018910909071564674,
+  "rule_step": 5,
+  "returned_iterate": 6,
+  "stopping_reason": "rule fired",
+  "iterates": 6,
+  "logged_pass_s": 0.3485611919313669,
+  "time_s": 0.34770482406020164,
+  "timing": {
+    "stamps": [
+      0.0,
+      0.05670103244483471,
+      0.11399238929152489,
+      0.17231084406375885,
+      0.22983692213892937,
+      0.2881507743149996,
+      0.34573874808847904
+    ],
+    "total_s": 0.34770482406020164,
+    "timings": [
+      {
+        "total_s": 0.34769514575600624,
+        "runs_s": [
+          0.3437089789658785,
+          0.599336713552475,
+          0.3470003064721823,
+          0.34769514575600624,
+          0.34772637113928795
+        ]
+      },
+      {
+        "total_s": 0.34882580675184727,
+        "runs_s": [
+          0.34882580675184727,
+          0.3491346761584282,
+          0.3474917374551296,
+          0.34886143542826176,
+          0.3474660161882639
+        ]
+      },
+      {
+        "total_s": 0.34770482406020164,
+        "runs_s": [
+          0.34770482406020164,
+          0.3474050033837557,
+          0.3471024241298437,
+          0.3484077900648117,
+          0.3477656003087759
+        ]
+      }
+    ],
+    "spread": 0.0032518745505709656,
+    "iterate_counts": [
+      7
+    ],
+    "logged_count": 7,
+    "max_beta_rel_diff": 0.0,
+    "beta_rtol": 1e-10,
+    "matches_logged_pass": true
+  },
+  "timing_matches": true,
+  "timed": true,
+  "final_loss": 0.07346824200607777,
+  "final_error": 0.003588547760336774,
+  "commit": "18ac56a249222156acbf3565e9b6c5a43d86c231",
+  "thread_env": {
+    "OMP_NUM_THREADS": "48",
+    "OPENBLAS_NUM_THREADS": "48",
+    "MKL_NUM_THREADS": "48"
+  },
+  "scipy_version": "1.13.1",
+  "tag": "",
+  "slurm_job_id": "20869002"
+}

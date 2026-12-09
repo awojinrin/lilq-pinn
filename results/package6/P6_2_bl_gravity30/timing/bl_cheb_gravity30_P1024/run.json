@@ -1,0 +1,72 @@
+{
+  "benchmark": "bl",
+  "P": 1024,
+  "p": 32,
+  "method": "LiL-Q",
+  "method_key": "lilq",
+  "device": "cpu",
+  "trial_space": "tensor Chebyshev on the CGL set, N/P = 10 (Package 3 split); case gravity30",
+  "boundary_weight": 10000.0,
+  "initial_coefficients": "zero",
+  "setup_s": 0.26319413632154465,
+  "rule_step": 6,
+  "returned_iterate": 7,
+  "stopping_reason": "rule fired",
+  "iterates": 7,
+  "logged_pass_s": 6.339869469404221,
+  "time_s": 5.966274054720998,
+  "timing": {
+    "stamps": [
+      0.0,
+      0.8397040795534849,
+      1.6948307193815708,
+      2.543650047853589,
+      3.398807043209672,
+      4.253467647358775,
+      5.106230961158872,
+      5.956933772191405
+    ],
+    "total_s": 5.966274054720998,
+    "timings": [
+      {
+        "total_s": 5.919809427112341,
+        "runs_s": [
+          5.919809427112341
+        ]
+      },
+      {
+        "total_s": 5.966274054720998,
+        "runs_s": [
+          5.966274054720998
+        ]
+      },
+      {
+        "total_s": 5.966723740100861,
+        "runs_s": [
+          5.966723740100861
+        ]
+      }
+    ],
+    "spread": 0.007924970147460408,
+    "iterate_counts": [
+      8
+    ],
+    "logged_count": 8,
+    "max_beta_rel_diff": 0.0,
+    "beta_rtol": 1e-10,
+    "matches_logged_pass": true
+  },
+  "timing_matches": true,
+  "timed": true,
+  "final_loss": 0.022724381912401708,
+  "final_error": 0.0011785173798435854,
+  "commit": "18ac56a249222156acbf3565e9b6c5a43d86c231",
+  "thread_env": {
+    "OMP_NUM_THREADS": "48",
+    "OPENBLAS_NUM_THREADS": "48",
+    "MKL_NUM_THREADS": "48"
+  },
+  "scipy_version": "1.13.1",
+  "tag": "",
+  "slurm_job_id": "20869002"
+}

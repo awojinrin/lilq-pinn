@@ -1,0 +1,38 @@
+{
+  "runs": {
+    "commit": "18ac56a249222156acbf3565e9b6c5a43d86c231",
+    "tree_hash": "6af2fd7c3ec694bb984499cf93ae89fd7b1304d7e06f526e86cf77f110decb1b",
+    "source": "bundle",
+    "locked_at_utc": "2026-12-09T00:58:04.254017+00:00"
+  },
+  "assembly": {
+    "commit": "a2db6b6daca6f5a6f10212a797e9827041c9a2f4",
+    "branch": "v3-dev"
+  },
+  "commits_between": [
+    "a2db6b6 Package 6, items 1 to 5: the assembly (experiments/p6_assemble.py)"
+  ],
+  "advisor_files": {
+    "expected_bl_gravity30.json": "f50a55b011c0e2108837c22baefc010f1a050698945cf4eed782e6dda48989cb",
+    "expected_bratu_type.json": "e4bd1e5f15311782fe0cf70c9a3da3901fe3607d70692eae861611f2dd5206fe",
+    "expected_estimate.json": "648cdb89a5d8c0640a84114ba38b517ddde8ff92d68dd4f8eb77f881f75e592c",
+    "expected_estimate_cost.txt": "763651f03d86dcc4c162808edfb9063712ac711a713144d3b6b964745747f436",
+    "expected_ladder_bl_cheb_gravity30.json": "5b1fa111666dab4a2d64b261fbbdafdb8b90ef1649432c8397f10ff69efeeeee",
+    "expected_ladder_bl_cheb_viscous.json": "f068be441521f159094b03eeb22a4f88f5b52e0cb24f88c1ffbe2261483f179e",
+    "expected_ladder_bl_sine_gravity30.json": "4be0fff2b426267a550ac75321b667049e6d4771ae3bedd52ecefc8df9e751c4",
+    "expected_ladder_bl_sine_viscous.json": "ca8dce6c7a786443bfc0e05006e3932b672831b2faf8d194a674d2f0b1244044",
+    "expected_ladder_bratu_type.json": "8c8f0189f1409fc012f1c749a6406aad4dc491e250fba9c7399d6e2079dcfe49",
+    "expected_ladder_burgers.json": "60f5684e47b06e1a4acea6265f350017b48ceb732a0a449a8a505af50908d752",
+    "expected_ladder_pb_cheb.json": "4c5ea53b4ed39a405b54ce1246e11f04c1ad8014f2b929da7bcf1c4d82aa4a75",
+    "expected_ladder_pb_rf.json": "07b15b869982edf4544380725d5fe6986b1a3a8fee6fc3accd82668457fa605b",
+    "expected_reuse_bl_gravity.txt": "7ce4e7d25e1947f87e223a51e4c1da4e0a4d51ccd910d66a87c2b82278eb25b5",
+    "expected_reuse_bratu_type.txt": "933dcaf30fcb865de3b2b50ce696af4a14e5177c1a71c4f32002705736b7a3ad",
+    "expected_reuse_pb.txt": "76446123d6f71cd9a79926c7ef6d533229cea6313c9b9e283110cf2c3f9e5015"
+  },
+  "addendum1_expected": {
+    "file": "expected_square_from_addendum1_table.json",
+    "sha256": "d3d3761940004146d03b5c47a85755d4732503b437c538a255852ab1f15b9ab1",
+    "note": "The addendum's printed table, transcribed: its expected_square_bratu_type.json was not in the advisor's folder."
+  },
+  "note": "Every run and log is Grace's, at the runs' commit, and so are the tables of items 1, 3, 4 and 5. The comparisons with the advisor's files, item 2's tables (its summary did not finish on Grace), K3's comparison and checks.json are written at the assembly on Grace's files."
+}

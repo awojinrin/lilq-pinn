@@ -1,0 +1,9 @@
+JobID                                 JobName  Partition                                                    AllocTRES    Elapsed      State ExitCode 
+------------ -------------------------------- ---------- ------------------------------------------------------------ ---------- ---------- -------- 
+20868998                    lilq-p6-preflight     medium                             billing=24,cpu=24,mem=96G,node=1   00:13:24  COMPLETED      0:0 
+20868999                    lilq-p6-ref-item2     medium                             billing=24,cpu=24,mem=96G,node=1   00:37:10  COMPLETED      0:0 
+20869000                    lilq-p6-ref-item5     medium                             billing=24,cpu=24,mem=96G,node=1   00:29:32  COMPLETED      0:0 
+20869001                      lilq-p6-untimed     medium                             billing=24,cpu=24,mem=96G,node=1   00:50:32  COMPLETED      0:0 
+20869002                      lilq-p6-timed-a     medium                            billing=48,cpu=48,mem=360G,node=1   01:18:39  COMPLETED      0:0 
+20869003                      lilq-p6-timed-b     medium                            billing=48,cpu=48,mem=360G,node=1   00:56:39  COMPLETED      0:0 
+20869004                     lilq-p6-beltrami     medium                            billing=48,cpu=48,mem=360G,node=1   01:29:39  COMPLETED      0:0 

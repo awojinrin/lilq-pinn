@@ -1,0 +1,22 @@
+provenance lock OK: commit 18ac56a24922, tree 6af2fd7c3ec6
+job 20868999 on c058: 24 threads, 24 cores usable, OverSubscribe=OK
+no GPU visible
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+$SCRATCH/lilq-run/lilq-pinn/results/package6/provenance/ref_item2
+$SCRATCH/lilq-run/lilq-pinn/results/package6/P6_2_bl_gravity30/reference/bl_fd_ref_gravity30_nu0.1.npz
+p = 80 stopped by the rule
+{
+  "p_ref": 88,
+  "p_neighbour": 80,
+  "fallback": false,
+  "reason": "p = 88 and 80 stopped by the rule",
+  "tried": {
+    "88": "stopped by the rule",
+    "80": "stopped by the rule"
+  }
+}

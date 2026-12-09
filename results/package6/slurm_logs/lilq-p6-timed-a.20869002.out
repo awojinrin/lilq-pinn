@@ -1,0 +1,298 @@
+provenance lock OK: commit 18ac56a24922, tree 6af2fd7c3ec6
+job 20869002 on c062: 48 threads, 48 cores usable, OverSubscribe=NO
+no GPU visible
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+$SCRATCH/lilq-run/lilq-pinn/results/package6/provenance/timed_a
+  p = 5: 0.001054 s, iterates 4, matches True
+  p = 9: 0.02685 s, iterates 4, matches True
+  p = 13: 0.09719 s, iterates 3, matches True
+  p = 17: 0.2755 s, iterates 4, matches True
+  p = 21: 0.4817 s, iterates 4, matches True
+  p = 25: 0.8546 s, iterates 4, matches True
+  p = 29: 2.086 s, iterates 5, matches True
+  p = 33: 3.704 s, iterates 5, matches True
+  square p = 5: 5 steps, H2 5.865e-01, L2 2.321e-01, 0.0002486 s
+  square p = 9: 5 steps, H2 1.007e-01, L2 6.901e-03, 0.0006139 s
+  square p = 13: 5 steps, H2 1.234e-02, L2 3.183e-04, 0.005754 s
+  square p = 17: 5 steps, H2 1.213e-03, L2 1.672e-05, 0.01118 s
+  square p = 21: 5 steps, H2 1.049e-04, L2 9.010e-07, 0.0212 s
+  square p = 25: 5 steps, H2 8.342e-06, L2 4.901e-08, 0.04064 s
+  square p = 29: 5 steps, H2 6.264e-07, L2 2.676e-09, 0.07146 s
+  square p = 33: 5 steps, H2 4.510e-08, L2 1.464e-10, 0.1176 s
+  bl_cheb_gravity30 P = 64: 0.03867 s, matches True
+  bl_cheb_gravity30 P = 256: 0.4616 s, matches True
+  bl_cheb_gravity30 P = 576: 1.46 s, matches True
+  bl_cheb_gravity30 P = 1024: 5.966 s, matches True
+  bl_cheb_gravity30 P = 1600: 18.9 s, matches True
+  bl_cheb_gravity30 P = 2304: 64.37 s, matches True
+  bl_sine_gravity30 P = 64: 0.02954 s, matches True
+  bl_sine_gravity30 P = 256: 0.3477 s, matches True
+  bl_sine_gravity30 P = 576: 1.206 s, matches True
+  bl_sine_gravity30 P = 1024: 4.531 s, matches True
+  bl_sine_gravity30 P = 1600: 12.72 s, matches True
+  bl_sine_gravity30 P = 2304: 43.27 s, matches True
+  bl_cheb_viscous P = 1600: 15.74 s, matches True
+  bl_cheb_viscous P = 2304: 53.03 s, matches True
+  bl_sine_viscous P = 1600: 15.76 s, matches True
+  bl_sine_viscous P = 2304: 51.32 s, matches True
+bratu_type p5 +4 own: est/err 0.9799543965110579 q 0.186
+bratu_type p5 +4 same: est/err 0.97994420133677 q 0.186
+bratu_type p5 +8 own: est/err 0.9921440138168887 q 0.0217
+bratu_type p5 +8 same: est/err 0.9922433584693655 q 0.0203
+bratu_type p9 +4 own: est/err 0.9946182640018496 q 0.118
+bratu_type p9 +4 same: est/err 0.9946182489578904 q 0.118
+bratu_type p9 +8 own: est/err 0.999907853011454 q 0.0111
+bratu_type p9 +8 same: est/err 0.9999079256117165 q 0.0111
+bratu_type p13 +4 own: est/err 0.9961605618768826 q 0.0949
+bratu_type p13 +4 same: est/err 0.996160562293038 q 0.0949
+bratu_type p13 +8 own: est/err 0.9999713858785104 q 0.00791
+bratu_type p13 +8 same: est/err 0.9999713894348916 q 0.00791
+bratu_type p17 +4 own: est/err 0.99678705051822 q 0.0841
+bratu_type p17 +4 same: est/err 0.9967870505198113 q 0.0841
+bratu_type p17 +8 own: est/err 0.9999832326395323 q 0.0065
+bratu_type p17 +8 same: est/err 0.9999832326625371 q 0.0065
+bratu_type p21 +4 own: est/err 0.9971565215997765 q 0.0779
+bratu_type p21 +4 same: est/err 0.997156521599661 q 0.0779
+bratu_type p21 +8 own: est/err 0.9999859353288758 q 0.00572
+bratu_type p21 +8 same: est/err 0.9999859353292809 q 0.00572
+bratu_type p25 +4 own: est/err 0.9973939170488729 q 0.0739
+bratu_type p25 +4 same: est/err 0.9973939170475974 q 0.0739
+bratu_type p25 +8 own: est/err 0.9999881780817986 q 0.00523
+bratu_type p25 +8 same: est/err 0.9999881780773551 q 0.00523
+bratu_type p29 +4 own: est/err 0.9975428540627147 q 0.0711
+bratu_type p29 +4 same: est/err 0.9975428541589573 q 0.0711
+bratu_type p29 +8 own: est/err 0.9999894068853125 q 0.00489
+bratu_type p29 +8 same: est/err 0.9999894069665548 q 0.00489
+7 rows written
+burgers p5 +4 own: est/err 0.8142608581253047 q 0.0596
+burgers p5 +4 same: est/err 0.8143384058896846 q 0.0609
+burgers p5 +8 own: est/err 0.9471808676341453 q 0.0117
+burgers p5 +8 same: est/err 0.9500468195575895 q 0.0118
+burgers p9 +4 own: est/err 0.7804912283121458 q 0.502
+burgers p9 +4 same: est/err 0.7804858071578034 q 0.502
+burgers p9 +8 own: est/err 0.9551228959279563 q 0.153
+burgers p9 +8 same: est/err 0.9551355048312254 q 0.153
+burgers p13 +4 own: est/err 0.8254610009774155 q 0.476
+burgers p13 +4 same: est/err 0.8254605015577633 q 0.476
+burgers p13 +8 own: est/err 0.9656429669905661 q 0.159
+burgers p13 +8 same: est/err 0.9656426971712868 q 0.159
+burgers p17 +4 own: est/err 0.8730561834497188 q 0.426
+burgers p17 +4 same: est/err 0.8730561235789169 q 0.426
+burgers p17 +8 own: est/err 0.9778026169378512 q 0.141
+burgers p17 +8 same: est/err 0.9778025302584866 q 0.141
+burgers p21 +4 own: est/err 0.9047743284634208 q 0.39
+burgers p21 +4 same: est/err 0.9047743205170556 q 0.39
+burgers p21 +8 own: est/err 0.9851324721778407 q 0.126
+burgers p21 +8 same: est/err 0.9851324594976476 q 0.126
+burgers p25 +4 own: est/err 0.9222386959926673 q 0.367
+burgers p25 +4 same: est/err 0.9222386948313999 q 0.367
+burgers p25 +8 own: est/err 0.9889789656647018 q 0.115
+burgers p25 +8 same: est/err 0.9889789637320294 q 0.115
+6 rows written
+pb_cheb_s0 p10 +4 own: est/err 0.9723651735414682 q 0.135
+pb_cheb_s0 p10 +4 same: est/err 0.9866511319701444 q 0.134
+pb_cheb_s0 p10 +8 own: est/err 0.9990987260101002 q 0.0157
+pb_cheb_s0 p10 +8 same: est/err 0.9803043168352232 q 0.0123
+pb_cheb_s0 p14 +4 own: est/err 1.0062881864008075 q 0.104
+pb_cheb_s0 p14 +4 same: est/err 0.9770232252529659 q 0.107
+pb_cheb_s0 p14 +8 own: est/err 1.0000450700079215 q 0.0069
+pb_cheb_s0 p14 +8 same: est/err 1.00721267853962 q 0.00649
+pb_cheb_s0 p18 +4 own: est/err 0.995214726593308 q 0.0669
+pb_cheb_s0 p18 +4 same: est/err 0.9870599921357416 q 0.0657
+pb_cheb_s0 p18 +8 own: est/err 0.9999003246273175 q 0.0026
+pb_cheb_s0 p18 +8 same: est/err 1.0008081045287875 q 0.00231
+pb_cheb_s0 p22 +4 own: est/err 0.9850572121211938 q 0.0356
+pb_cheb_s0 p22 +4 same: est/err 0.9835017427247463 q 0.0368
+pb_cheb_s0 p22 +8 own: est/err 0.9997581657156297 q 0.000858
+pb_cheb_s0 p22 +8 same: est/err 0.9995787017248039 q 0.000777
+pb_cheb_s0 p26 +4 own: est/err 0.9861984925960505 q 0.022
+pb_cheb_s0 p26 +4 same: est/err 0.9839584671887909 q 0.0226
+pb_cheb_s0 p26 +8 own: est/err 0.9999375125546676 q 0.000208
+pb_cheb_s0 p26 +8 same: est/err 0.9995779194920094 q 0.000294
+pb_cheb_s0 p30 +4 own: est/err 0.9978241129605232 q 0.00633
+pb_cheb_s0 p30 +4 same: est/err 0.9910802827909277 q 0.0132
+pb_cheb_s0 p30 +8 own: est/err 1.0000090514191786 q 0.000108
+pb_cheb_s0 p30 +8 same: est/err 0.9998814859477202 q 0.000194
+pb_cheb_s1 p10 +4 own: est/err 0.9684155615546945 q 0.151
+pb_cheb_s1 p10 +4 same: est/err 0.9799095681458748 q 0.151
+pb_cheb_s1 p10 +8 own: est/err 0.9995784405539666 q 0.0165
+pb_cheb_s1 p10 +8 same: est/err 1.0195300347726088 q 0.0131
+pb_cheb_s1 p14 +4 own: est/err 0.9868705815009826 q 0.109
+pb_cheb_s1 p14 +4 same: est/err 0.9990515505110728 q 0.107
+pb_cheb_s1 p14 +8 own: est/err 0.9998002023673902 q 0.0077
+pb_cheb_s1 p14 +8 same: est/err 0.9971417354755551 q 0.00672
+pb_cheb_s1 p18 +4 own: est/err 0.9902317013583769 q 0.0644
+pb_cheb_s1 p18 +4 same: est/err 0.975908404160266 q 0.0661
+pb_cheb_s1 p18 +8 own: est/err 0.9999328450708396 q 0.00228
+pb_cheb_s1 p18 +8 same: est/err 0.9977611796978517 q 0.0023
+pb_cheb_s1 p22 +4 own: est/err 0.9908687880877258 q 0.0338
+pb_cheb_s1 p22 +4 same: est/err 0.9817507972696488 q 0.0377
+pb_cheb_s1 p22 +8 own: est/err 0.9999533898866667 q 0.000759
+pb_cheb_s1 p22 +8 same: est/err 0.9986413290150561 q 0.000818
+pb_cheb_s1 p26 +4 own: est/err 0.9910114840151623 q 0.0214
+pb_cheb_s1 p26 +4 same: est/err 0.9893698056296074 q 0.0232
+pb_cheb_s1 p26 +8 own: est/err 0.9999456190151672 q 0.000295
+pb_cheb_s1 p26 +8 same: est/err 0.9999945233988903 q 0.000307
+pb_cheb_s1 p30 +4 own: est/err 0.9943253195845901 q 0.0135
+pb_cheb_s1 p30 +4 same: est/err 0.995861055117454 q 0.0139
+pb_cheb_s1 p30 +8 own: est/err 1.0000359183582734 q 0.000167
+pb_cheb_s1 p30 +8 same: est/err 0.9999848510851064 q 0.000202
+pb_cheb_s2 p10 +4 own: est/err 0.961480864467433 q 0.151
+pb_cheb_s2 p10 +4 same: est/err 0.9867013399421308 q 0.146
+pb_cheb_s2 p10 +8 own: est/err 0.9990452411560351 q 0.0167
+pb_cheb_s2 p10 +8 same: est/err 1.0361810663174642 q 0.013
+pb_cheb_s2 p14 +4 own: est/err 0.988520662059199 q 0.11
+pb_cheb_s2 p14 +4 same: est/err 0.9987342483969059 q 0.109
+pb_cheb_s2 p14 +8 own: est/err 0.9998440173899766 q 0.00754
+pb_cheb_s2 p14 +8 same: est/err 0.9952162983605615 q 0.00666
+pb_cheb_s2 p18 +4 own: est/err 0.9927436755096763 q 0.0681
+pb_cheb_s2 p18 +4 same: est/err 0.9925079258252886 q 0.068
+pb_cheb_s2 p18 +8 own: est/err 0.9996522962798673 q 0.00263
+pb_cheb_s2 p18 +8 same: est/err 1.000495050660197 q 0.00258
+pb_cheb_s2 p22 +4 own: est/err 0.9774221287595816 q 0.038
+pb_cheb_s2 p22 +4 same: est/err 0.9797362797133123 q 0.0384
+pb_cheb_s2 p22 +8 own: est/err 0.9997200607521345 q 0.000754
+pb_cheb_s2 p22 +8 same: est/err 0.9993888618496066 q 0.000845
+pb_cheb_s2 p26 +4 own: est/err 0.9880698213461241 q 0.0149
+pb_cheb_s2 p26 +4 same: est/err 0.9842938771414136 q 0.0232
+pb_cheb_s2 p26 +8 own: est/err 0.9999606613231851 q 0.000206
+pb_cheb_s2 p26 +8 same: est/err 0.9996100848367094 q 0.000307
+pb_cheb_s2 p30 +4 own: est/err 0.9961264864538507 q 0.0113
+pb_cheb_s2 p30 +4 same: est/err 0.9964793623864621 q 0.0134
+pb_cheb_s2 p30 +8 own: est/err 1.0000167867421768 q 0.000136
+pb_cheb_s2 p30 +8 same: est/err 0.9996045084289408 q 0.000195
+18 rows written
+pb_rf_sigma4_d0 P100 +50% own: est/err 0.9473663181822962 q 0.34
+pb_rf_sigma4_d0 P100 +50% same: est/err 0.9342091301877361 q 0.347
+pb_rf_sigma4_d0 P200 +50% own: est/err 0.9612155963217542 q 0.184
+pb_rf_sigma4_d0 P200 +50% same: est/err 0.9640348682352875 q 0.186
+pb_rf_sigma4_d0 P400 +50% own: est/err 1.007056858378737 q 0.0252
+pb_rf_sigma4_d0 P400 +50% same: est/err 1.0072326722644718 q 0.0262
+pb_rf_sigma4_d0 P800 +50% own: est/err 0.9984080567903352 q 0.0116
+pb_rf_sigma4_d0 P800 +50% same: est/err 0.9988477463101211 q 0.0115
+pb_rf_sigma4_d1 P100 +50% own: est/err 0.9411271989394281 q 0.33
+pb_rf_sigma4_d1 P100 +50% same: est/err 0.9396970705857406 q 0.339
+pb_rf_sigma4_d1 P200 +50% own: est/err 1.0209650591850021 q 0.088
+pb_rf_sigma4_d1 P200 +50% same: est/err 1.0185574880918418 q 0.0868
+pb_rf_sigma4_d1 P400 +50% own: est/err 1.0038769904791318 q 0.0281
+pb_rf_sigma4_d1 P400 +50% same: est/err 1.0031281743757778 q 0.028
+pb_rf_sigma4_d1 P800 +50% own: est/err 1.0027415273214813 q 0.0117
+pb_rf_sigma4_d1 P800 +50% same: est/err 1.0028870380609298 q 0.0123
+pb_rf_sigma4_d2 P100 +50% own: est/err 0.9418075013950925 q 0.264
+pb_rf_sigma4_d2 P100 +50% same: est/err 0.9436542908645518 q 0.27
+pb_rf_sigma4_d2 P200 +50% own: est/err 0.9894312032672745 q 0.0651
+pb_rf_sigma4_d2 P200 +50% same: est/err 0.9885924202164771 q 0.0669
+pb_rf_sigma4_d2 P400 +50% own: est/err 1.0008498409404736 q 0.034
+pb_rf_sigma4_d2 P400 +50% same: est/err 1.0009682830414215 q 0.0343
+pb_rf_sigma4_d2 P800 +50% own: est/err 1.0014855367341013 q 0.0169
+pb_rf_sigma4_d2 P800 +50% same: est/err 1.0015148069746485 q 0.0171
+pb_rf_sigma2_d0 P400 +50% own: est/err 0.999593286946536 q 0.00936
+pb_rf_sigma2_d0 P400 +50% same: est/err 0.9998223639564116 q 0.00993
+pb_rf_sigma8_d0 P400 +50% own: est/err 0.9980170178896506 q 0.113
+pb_rf_sigma8_d0 P400 +50% same: est/err 0.9953244929911845 q 0.117
+14 rows written
+darcy_S1 order32 +4 own: est/err {'p': 0.39725189070060435} q 1.43
+darcy_S2 order32 +4 own: est/err {'p': 0.14087109267207268} q 1.33
+darcy_S3 order32 +4 own: est/err {'p': 0.4208869839837926} q 1.16
+darcy_SPE10 order32 +4 own: est/err {'p': 0.39425506701670454} q 2.54
+4 rows written
+elasticity N5 +2 own: est/err {'u_x': 0.9256759846387128, 'u_y': 0.8629495311599692} q 0.207
+elasticity N5 +5 own: est/err {'u_x': 0.9924118578054459, 'u_y': 0.9845662140430134} q 0.0301
+elasticity N10 +2 own: est/err {'u_x': 0.9410532397167265, 'u_y': 0.9031498376046861} q 0.117
+elasticity N10 +5 own: est/err {'u_x': 0.9996572413695628, 'u_y': 0.9994303047648895} q 0.00089
+elasticity N15 +2 own: est/err {'u_x': 0.9504762687361452, 'u_y': 0.9371058677601501} q 0.0696
+elasticity N15 +5 own: est/err {'u_x': 0.9969931048236018, 'u_y': 0.9964162182632381} q 0.00424
+elasticity N20 +2 own: est/err {'u_x': 0.9559099045489668, 'u_y': 0.9499377580490919} q 0.0547
+elasticity N20 +5 own: est/err {'u_x': 0.9999177665463984, 'u_y': 0.9999058429623883} q 0.000121
+4 rows written
+kovasznay N10 +5 own: est/err {'u': 1.0042130150132518, 'v': 1.0091878094741356, 'p': 1.0106312021769068} q 0.00733
+kovasznay N15 +5 own: est/err {'u': 0.9998353359560206, 'v': 1.0000304094756345, 'p': 0.9989512554330027} q 0.000886
+kovasznay N20 +5 own: est/err {'u': 1.000000629255542, 'v': 1.0000179345951974, 'p': 1.0000212862963562} q 1.17e-05
+3 rows written
+bl_sine_viscous p8 +4 own: est/err 0.8378147892586085 q 0.439
+bl_sine_viscous p8 +4 same: est/err 0.8374087577414239 q 0.439
+bl_sine_viscous p8 +8 own: est/err 0.9672125249869774 q 0.197
+bl_sine_viscous p8 +8 same: est/err 0.9766138903433929 q 0.194
+bl_sine_viscous p16 +4 own: est/err 0.7994252111684101 q 0.682
+bl_sine_viscous p16 +4 same: est/err 0.799424983336293 q 0.682
+bl_sine_viscous p16 +8 own: est/err 0.9083201268162059 q 0.382
+bl_sine_viscous p16 +8 same: est/err 0.9083186690693659 q 0.382
+bl_sine_viscous p24 +4 own: est/err 0.6383633878175552 q 0.937
+bl_sine_viscous p24 +4 same: est/err 0.6383633792144803 q 0.937
+bl_sine_viscous p24 +8 own: est/err 0.785044505394306 q 0.567
+bl_sine_viscous p24 +8 same: est/err 0.7850444554463807 q 0.567
+bl_sine_viscous p32 +4 own: est/err 0.5655748504101155 q 1.13
+bl_sine_viscous p32 +4 same: est/err 0.5655748506685911 q 1.13
+bl_sine_viscous p32 +8 own: est/err 0.7215028256718748 q 0.71
+bl_sine_viscous p32 +8 same: est/err 0.7215028267658071 q 0.71
+bl_sine_viscous p40 +4 own: est/err 0.5284522773395186 q 1.29
+bl_sine_viscous p40 +4 same: est/err 0.5284522775239527 q 1.29
+bl_sine_viscous p40 +8 own: est/err 0.6863349765005913 q 0.831
+bl_sine_viscous p40 +8 same: est/err 0.6863349767752436 q 0.831
+bl_cheb_viscous p8 +4 own: est/err 0.6602821490200133 q 0.726
+bl_cheb_viscous p8 +4 same: est/err 0.6602540029838743 q 0.725
+bl_cheb_viscous p8 +8 own: est/err 0.9353099421941772 q 0.307
+bl_cheb_viscous p8 +8 same: est/err 0.9355009613578456 q 0.306
+bl_cheb_viscous p16 +4 own: est/err 0.7455542134416537 q 0.626
+bl_cheb_viscous p16 +4 same: est/err 0.7455461505289319 q 0.626
+bl_cheb_viscous p16 +8 own: est/err 0.9272527055747263 q 0.279
+bl_cheb_viscous p16 +8 same: est/err 0.9272384447857863 q 0.279
+bl_cheb_viscous p24 +4 own: est/err 0.8198937880994612 q 0.59
+bl_cheb_viscous p24 +4 same: est/err 0.8198880382907774 q 0.59
+bl_cheb_viscous p24 +8 own: est/err 0.9449489359855305 q 0.27
+bl_cheb_viscous p24 +8 same: est/err 0.9449363256105261 q 0.27
+bl_cheb_viscous p32 +4 own: est/err 0.7453006817942847 q 0.641
+bl_cheb_viscous p32 +4 same: est/err 0.7452864920568397 q 0.641
+bl_cheb_viscous p32 +8 own: est/err 0.8611516981193411 q 0.342
+bl_cheb_viscous p32 +8 same: est/err 0.8611188549954094 q 0.342
+bl_cheb_viscous p40 +4 own: est/err 0.46665477740489186 q 0.936
+bl_cheb_viscous p40 +4 same: est/err 0.4666361298013593 q 0.936
+bl_cheb_viscous p40 +8 own: est/err 0.6030670956333002 q 0.608
+bl_cheb_viscous p40 +8 same: est/err 0.603024496589366 q 0.608
+10 rows written
+bl_sine_gravity30 p8 +4 own: est/err 0.6915213557620643 q 0.502
+bl_sine_gravity30 p8 +4 same: est/err 0.7070986015473102 q 0.39
+bl_sine_gravity30 p8 +8 own: est/err 0.9229212676613334 q 0.234
+bl_sine_gravity30 p8 +8 same: est/err 0.9450775691411568 q 0.0883
+bl_sine_gravity30 p16 +4 own: est/err 0.8034102424340138 q 0.57
+bl_sine_gravity30 p16 +4 same: est/err 0.8059188783672898 q 0.593
+bl_sine_gravity30 p16 +8 own: est/err 0.93333252433751 q 0.294
+bl_sine_gravity30 p16 +8 same: est/err 0.9363814501368667 q 0.321
+bl_sine_gravity30 p24 +4 own: est/err 0.8326091677049002 q 0.564
+bl_sine_gravity30 p24 +4 same: est/err 0.8320534695943467 q 0.561
+bl_sine_gravity30 p24 +8 own: est/err 0.9466125407324673 q 0.283
+bl_sine_gravity30 p24 +8 same: est/err 0.9462009001395014 q 0.278
+bl_sine_gravity30 p32 +4 own: est/err 0.82132765477914 q 0.627
+bl_sine_gravity30 p32 +4 same: est/err 0.8213636965012884 q 0.628
+bl_sine_gravity30 p32 +8 own: est/err 0.9498531734177581 q 0.283
+bl_sine_gravity30 p32 +8 same: est/err 0.9499151156721024 q 0.283
+bl_sine_gravity30 p40 +4 own: est/err 0.8132376984413578 q 0.69
+bl_sine_gravity30 p40 +4 same: est/err 0.8132329252286796 q 0.69
+bl_sine_gravity30 p40 +8 own: est/err 0.9487584342703073 q 0.298
+bl_sine_gravity30 p40 +8 same: est/err 0.9487515184076563 q 0.298
+bl_cheb_gravity30 p8 +4 own: est/err 0.6850408066051826 q 0.49
+bl_cheb_gravity30 p8 +4 same: est/err 0.6880478146522435 q 0.481
+bl_cheb_gravity30 p8 +8 own: est/err 0.8843966466665525 q 0.226
+bl_cheb_gravity30 p8 +8 same: est/err 0.891253281446129 q 0.205
+bl_cheb_gravity30 p16 +4 own: est/err 0.6558949195396655 q 0.833
+bl_cheb_gravity30 p16 +4 same: est/err 0.6556507539816661 q 0.838
+bl_cheb_gravity30 p16 +8 own: est/err 0.8256488273255682 q 0.47
+bl_cheb_gravity30 p16 +8 same: est/err 0.8255846261999872 q 0.476
+bl_cheb_gravity30 p24 +4 own: est/err 0.6876478205288626 q 0.86
+bl_cheb_gravity30 p24 +4 same: est/err 0.6876427948938373 q 0.86
+bl_cheb_gravity30 p24 +8 own: est/err 0.8513883642635391 q 0.475
+bl_cheb_gravity30 p24 +8 same: est/err 0.8513667730165174 q 0.474
+bl_cheb_gravity30 p32 +4 own: est/err 0.7148624170354518 q 0.949
+bl_cheb_gravity30 p32 +4 same: est/err 0.7148634061442194 q 0.949
+bl_cheb_gravity30 p32 +8 own: est/err 0.8590679663189401 q 0.535
+bl_cheb_gravity30 p32 +8 same: est/err 0.859069682281594 q 0.535
+bl_cheb_gravity30 p40 +4 own: est/err 0.7453833326470136 q 0.869
+bl_cheb_gravity30 p40 +4 same: est/err 0.7453833414602278 q 0.869
+bl_cheb_gravity30 p40 +8 own: est/err 0.8851648470849629 q 0.478
+bl_cheb_gravity30 p40 +8 same: est/err 0.8851647965772762 q 0.478
+10 rows written

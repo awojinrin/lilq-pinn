@@ -1,0 +1,63 @@
+{
+  "N_total": 6269,
+  "N_composition": {
+    "interior": 5329,
+    "bottom": 235,
+    "top": 235,
+    "left": 235,
+    "right": 235
+  },
+  "P_total": 625,
+  "P_composition": {
+    "u": 625
+  },
+  "row_weights": "Clenshaw-Curtis; boundary lines lambda = 1000 x 1D weights x |e|/|dOmega|",
+  "collocation_construction": {
+    "method": "CGL tensor grid with Clenshaw-Curtis weights (P2-16)",
+    "ratio_target": 10,
+    "ratio_actual": 10.0304,
+    "M": 73
+  },
+  "basis_description": {
+    "family": "tensor Chebyshev",
+    "modes_per_direction": 25
+  },
+  "initial_coefficients": "zero",
+  "solver_driver": "gelsy",
+  "rcond": 2.220446049250313e-16,
+  "stopping_rule": {
+    "type": "none: K_max iterations; the termination rule is read from the log"
+  },
+  "K_max": 60,
+  "stopping_reason": "iteration_cap",
+  "first_stall_iteration": 2,
+  "device": "cpu",
+  "thread_count": 3,
+  "b2_check": {
+    "k": 1,
+    "rel_err": 1.6548453245189187e-14,
+    "max_rel_err_over_run": 1.2666577530350356e-10
+  },
+  "kappa_qr_raw_ratio": null,
+  "gpu_qr": null,
+  "package6": {
+    "item": "1",
+    "p": 25,
+    "P": 625,
+    "ratio": 10,
+    "lam": 1000.0,
+    "problem": {
+      "u_star": "A sin(pi x) sin(pi y) (1 + tanh(k (x + y - c)))",
+      "A": 0.5,
+      "k": 4.0,
+      "c": 1.0,
+      "lambda": 6.2,
+      "equation": "u_xx + u_yy + lambda exp(u) = s, u = 0 on the boundary of the unit square",
+      "derivatives_and_source": "sympy: diff of u*, lambdified"
+    },
+    "rule_fires_at_step": 3,
+    "identity_scaled_max": 1.233203314121255e-16,
+    "wall_time_s": 35.338231422007084
+  },
+  "commit": "18ac56a249222156acbf3565e9b6c5a43d86c231"
+}

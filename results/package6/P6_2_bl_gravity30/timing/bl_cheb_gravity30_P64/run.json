@@ -1,0 +1,83 @@
+{
+  "benchmark": "bl",
+  "P": 64,
+  "p": 8,
+  "method": "LiL-Q",
+  "method_key": "lilq",
+  "device": "cpu",
+  "trial_space": "tensor Chebyshev on the CGL set, N/P = 10 (Package 3 split); case gravity30",
+  "boundary_weight": 10000.0,
+  "initial_coefficients": "zero",
+  "setup_s": 0.04497121647000313,
+  "rule_step": 5,
+  "returned_iterate": 6,
+  "stopping_reason": "rule fired",
+  "iterates": 6,
+  "logged_pass_s": 0.1031744685024023,
+  "time_s": 0.038665758445858955,
+  "timing": {
+    "stamps": [
+      0.0,
+      0.004750831052660942,
+      0.01138181984424591,
+      0.017670277506113052,
+      0.024248620495200157,
+      0.03056836873292923,
+      0.037189871072769165
+    ],
+    "total_s": 0.038665758445858955,
+    "timings": [
+      {
+        "total_s": 0.03907410427927971,
+        "runs_s": [
+          0.03906293772161007,
+          0.03907410427927971,
+          0.0756546650081873,
+          0.04166954383254051,
+          0.03835519589483738
+        ]
+      },
+      {
+        "total_s": 0.038563214242458344,
+        "runs_s": [
+          0.038563214242458344,
+          0.03845544718205929,
+          0.038915496319532394,
+          0.038514500483870506,
+          0.03857721947133541
+        ]
+      },
+      {
+        "total_s": 0.038665758445858955,
+        "runs_s": [
+          0.038665758445858955,
+          0.03854202851653099,
+          0.03857179917395115,
+          0.038767457008361816,
+          0.038712913170456886
+        ]
+      }
+    ],
+    "spread": 0.013248118624377359,
+    "iterate_counts": [
+      7
+    ],
+    "logged_count": 7,
+    "max_beta_rel_diff": 0.0,
+    "beta_rtol": 1e-10,
+    "matches_logged_pass": true
+  },
+  "timing_matches": true,
+  "timed": true,
+  "final_loss": 13.431707310700595,
+  "final_error": 0.05773969556283787,
+  "commit": "18ac56a249222156acbf3565e9b6c5a43d86c231",
+  "thread_env": {
+    "OMP_NUM_THREADS": "48",
+    "OPENBLAS_NUM_THREADS": "48",
+    "MKL_NUM_THREADS": "48"
+  },
+  "scipy_version": "1.13.1",
+  "tag": "",
+  "slurm_job_id": "20869002"
+}

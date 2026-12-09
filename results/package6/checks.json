@@ -1,0 +1,96 @@
+{
+  "K1": true,
+  "K2": true,
+  "K3": true,
+  "K4": false,
+  "K4_ladders": {
+    "bl_cheb_gravity30": {
+      "max_rel_diff": 0.004409402632394925,
+      "rtol": 0.01,
+      "passed": true
+    },
+    "bl_cheb_viscous": {
+      "max_rel_diff": 0.005833773193740246,
+      "rtol": 0.01,
+      "passed": true
+    },
+    "bl_sine_gravity30": {
+      "max_rel_diff": 0.0001456167587250985,
+      "rtol": 0.01,
+      "passed": true
+    },
+    "bl_sine_viscous": {
+      "max_rel_diff": 3.342674650212227e-06,
+      "rtol": 0.01,
+      "passed": true
+    },
+    "bratu_type": {
+      "max_rel_diff": 2.406090014619321e-07,
+      "rtol": 0.01,
+      "passed": true
+    },
+    "burgers": {
+      "max_rel_diff": 5.130600074215251e-05,
+      "rtol": 0.01,
+      "passed": true
+    },
+    "burgers_coarse": {
+      "max_rel_diff": 3.012308161092191e-05,
+      "rtol": 0.01,
+      "passed": true
+    },
+    "kovasznay": {
+      "max_rel_diff": 0.00030348775968381007,
+      "rtol": 0.01,
+      "passed": true
+    },
+    "pb_cheb_s0": {
+      "max_rel_diff": 0.00341489654024626,
+      "rtol": 0.01,
+      "passed": true
+    },
+    "pb_cheb_s1": {
+      "max_rel_diff": 0.006233161565144923,
+      "rtol": 0.01,
+      "passed": true
+    },
+    "pb_cheb_s2": {
+      "max_rel_diff": 0.05953229715129887,
+      "rtol": 0.01,
+      "passed": false
+    },
+    "pb_rf_d0": {
+      "max_rel_diff": 0.002525466577544666,
+      "rtol": 0.01,
+      "passed": true
+    },
+    "pb_rf_d1": {
+      "max_rel_diff": 0.0004637673961833751,
+      "rtol": 0.01,
+      "passed": true
+    },
+    "pb_rf_d2": {
+      "max_rel_diff": 0.0015482707759626496,
+      "rtol": 0.01,
+      "passed": true
+    }
+  },
+  "K3_rows": {
+    "bratu_type P = 169, + 4 own": {
+      "error": 2.406090903785871e-07,
+      "estimate": 2.3630782899081442e-07,
+      "q": 1.293770218218456e-08
+    },
+    "burgers P = 289, + 4 own": {
+      "error": 2.8465275590030975e-06,
+      "estimate": 3.0901713149967862e-06,
+      "q": 4.4928324293533276e-07
+    },
+    "pb_cheb P = 196, + 4 own": {
+      "error": 3.96246516506411e-10,
+      "estimate": 2.589583506924076e-09,
+      "q": 7.157550386791126e-10
+    }
+  },
+  "note": "K1 and K2 as Grace ran them (P6_checks/k1_lil.json, k2.json); K3 compared at the assembly (P6_checks/k3_compared.json); K4 from P6_4_ladders/summary.json. Section 9: only K1 to K3 stop the package; K4 is reported."
+}
