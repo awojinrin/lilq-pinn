@@ -335,16 +335,22 @@ SOLO_S = 60.0
 PAIR_RTOL = 0.05                    # item 3's: a paired run within 5% of the same run alone
 
 
-def check_dir_of(out_root, bench, P, method, seed, device, deep=False, gate=None):
-    name = f'{bench}_P{size_label(P, deep)}_{method}_s{seed}_{device}'
-    return Path(out_root) / ITEM / 'networks_checks' / (f'solo_{name}' if gate is None else f'gate_{name}_gpu{gate}')
+def check_dir_of(out_root, bench, P, method, seed, device, deep=False, gate=None, item=ITEM, weight=None):
+    """``weight`` (Package 6, item 6): the boundary weight's name, in the folder name after the size."""
+    w = '' if weight is None else f'_w{weight}'
+    name = f'{bench}_P{size_label(P, deep)}{w}_{method}_s{seed}_{device}'
+    return Path(out_root) / item / 'networks_checks' / (f'solo_{name}' if gate is None else f'gate_{name}_gpu{gate}')
 
 
-def solo(bench, P, method, seed, out_root, device='cuda', deep=False, gate=None, tag=''):
-    """The solo check's run (``gate`` None) or a gate run on GPU ``gate``: the configuration for ``SOLO_S``."""
-    d = check_dir_of(out_root, bench, P, method, seed, device, deep, gate)
-    _, record = solve(bench, P, method, seed, device, deep, window_s=SOLO_S)
+def solo(bench, P, method, seed, out_root, device='cuda', deep=False, gate=None, tag='', item=ITEM, weight=None,
+         solve_kw=None, extra=None):
+    """The solo check's run (``gate`` None) or a gate run on GPU ``gate``: the configuration for ``SOLO_S``.
+    ``item``, ``weight``, ``solve_kw`` (``solve``'s ``setup`` and ``damped_lm``) and ``extra`` (added to the
+    record): Package 6, item 6."""
+    d = check_dir_of(out_root, bench, P, method, seed, device, deep, gate, item, weight)
+    _, record = solve(bench, P, method, seed, device, deep, window_s=SOLO_S, **(solve_kw or {}))
     d.mkdir(parents=True, exist_ok=True)
+    record.update(extra or {})
     record.update(commit=current_commit(), tag=tag, slurm_job_id=os.environ.get('SLURM_JOB_ID'))
     (d / 'run.json').write_text(json.dumps(record, indent=2, default=str))
     return record
@@ -370,12 +376,12 @@ def _read(d):
     return json.loads(rj.read_text()) if rj.exists() else None
 
 
-def gate(out_root, bench, P, method, seed, device, gpu, deep=False):
+def gate(out_root, bench, P, method, seed, device, gpu, deep=False, item=ITEM, weight=None):
     """The pairing gate: the gate run on GPU ``gpu`` (the other GPU running the same, as load) against the
     solo run, all three from this job. Writes ``networks_checks/gate_<configuration>.json`` (one per
     configuration: several jobs may gate the same problem); a job goes on only if ``passed`` is True."""
-    solo_d = check_dir_of(out_root, bench, P, method, seed, device, deep)
-    mine, other = (check_dir_of(out_root, bench, P, method, seed, device, deep, g) for g in (gpu, 1 - gpu))
+    solo_d = check_dir_of(out_root, bench, P, method, seed, device, deep, item=item, weight=weight)
+    mine, other = (check_dir_of(out_root, bench, P, method, seed, device, deep, g, item, weight) for g in (gpu, 1 - gpu))
     recs = {d.name: _read(d) for d in (solo_d, mine, other)}
     job = os.environ.get('SLURM_JOB_ID')
     row = {'check': 'the pairing gate', 'benchmark': bench, 'size': size_label(P, deep), 'method_key': method,
@@ -386,27 +392,30 @@ def gate(out_root, bench, P, method, seed, device, gpu, deep=False):
         row.update(passed=None, reason=f'not finished: {missing}; from another job: {stale}')
     else:
         row.update(compare_clocks(recs[solo_d.name], recs[mine.name]))
-    out = Path(out_root) / ITEM / 'networks_checks'
+    out = Path(out_root) / item / 'networks_checks'
     out.mkdir(parents=True, exist_ok=True)
     (out / f'{solo_d.name.replace("solo_", "gate_", 1)}.json').write_text(json.dumps(row, indent=2))
     return row
 
 
-def pairing(out_root):
-    """After the jobs: each solo run against the same configuration's paired run (``run_dir_of``)."""
+def pairing(out_root, item=ITEM, paired_dir=None):
+    """After the jobs: each solo run against the same configuration's paired run (``run_dir_of``, or
+    ``paired_dir(out_root, solo_record)``: Package 6, item 6)."""
     rows = []
-    for d in sorted((Path(out_root) / ITEM / 'networks_checks').glob('solo_*')):
+    paired_dir = paired_dir or (lambda root, s: run_dir_of(root, s['benchmark'], s['P'], s['method_key'], s['seed'],
+                                                            s['device'], s['deep']))
+    for d in sorted((Path(out_root) / item / 'networks_checks').glob('solo_*')):
         s = _read(d)
         if s is None:
             rows.append({'solo': d.name, 'passed': None, 'reason': 'the solo run did not finish'})
             continue
-        paired = _read(run_dir_of(out_root, s['benchmark'], s['P'], s['method_key'], s['seed'], s['device'], s['deep']))
+        paired = _read(paired_dir(out_root, s))
         rows.append({'solo': d.name} | ({'passed': None, 'reason': 'no finished paired run'} if paired is None
                                         else compare_clocks(s, paired)))
     verdicts = [r['passed'] for r in rows]
     result = {'check': 'a paired A100 run against the same run alone', 'rows': rows,
               'passed': all(v is True for v in verdicts) if verdicts else None}
-    out = Path(out_root) / ITEM / 'networks_checks'
+    out = Path(out_root) / item / 'networks_checks'
     out.mkdir(parents=True, exist_ok=True)
     (out / 'pairing.json').write_text(json.dumps(result, indent=2))
     return result

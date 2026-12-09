@@ -154,7 +154,7 @@ def test_every_input_is_checked_and_exists_in_the_package5_and_package4_results(
 def test_p6_is_a_stage_of_the_cluster_scripts():
     cluster = REPO / 'scripts' / 'cluster'
     assert 'p6)   export PKG="$RESULTS/package6"' in (cluster / 'env.sh').read_text()
-    assert '|a3e|a3f|p6)$' in (cluster / 'sbatch.sh').read_text()
+    assert '|a3e|a3f|p6|p6s)$' in (cluster / 'sbatch.sh').read_text()
     assert 'LILQ_WAVE" == p6' in (cluster / 'submit_lib.sh').read_text()
     assert _module('stage_report', cluster / 'package2' / 'stage_report.py').STAGES['p6'] == 'package6'
 

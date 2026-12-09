@@ -60,6 +60,9 @@ confirm_balance() {   # confirm_balance <the advisor's SU estimate for this wave
     elif [[ "$LILQ_WAVE" == p6 ]]; then   # Package 6 (7 December 2026), items 1 to 5: results/package6
         what="Package 6, items 1 to 5"
         echo "Package 6, items 1 to 5 (results/package6), code at $(code_commit)."
+    elif [[ "$LILQ_WAVE" == p6s ]]; then   # Package 6, item 6: the LiL runs and seed 0 of the networks: results/package6_item6_seed0
+        what="Package 6, item 6, the seed-0 stage"
+        echo "Package 6, item 6, the seed-0 stage (results/package6_item6_seed0), code at $(code_commit)."
     elif [[ "$LILQ_WAVE" == a3f ]]; then   # Package 5, Addendum 3: the remaining runs, after the estimate
         what="Package 5, Addendum 3, the remaining runs"
         echo "Package 5, Addendum 3, the remaining runs (results/package5_a3_full), code at $(code_commit)."

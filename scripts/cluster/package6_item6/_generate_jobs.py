@@ -1,0 +1,319 @@
+"""Writes the job scripts of Package 6, item 6, the seed-0 stage (stage p6s, results/package6_item6_seed0;
+LF line endings). Kept beside them, so the job scripts can be regenerated and reviewed from one place.
+
+The advisor's instructions of 7 December 2026, Section 10, step 4, first half: item 6 without the gravity
+case, the LiL runs, then seed 0 of every network configuration at both weights (8.5) with the trf
+cross-check. The run lists are ``experiments/p6_6_jobs.py``'s. Package 5 item 3's layout (the user's
+decision of 16 November 2026): every timed CPU run alone on a whole CPU node (timed-cpu, 48 threads, one run
+at a time), the A100 runs two at a time on a whole two-A100 node, one per GPU (gpu-pair), behind the solo
+check and the pairing gate. DECISIONS.md, Package 6, item 6, batch 6.
+
+**The walltimes** are the upper bound: every run to the 1,200 s safeguard, plus RUN_FIXED_S for the parts
+of a run off its clock (the start of the process's run, the exit evaluation, saving the network and its
+solution on the test grid), plus each process's warm-up; times MARGIN, rounded up to 15 min. There is no
+measured basis yet for how early these runs end by their tests (Package 5 item 3's network runs nearly all
+reached their 600 s budget); the stage's SUs are that basis for the rest of item 6 (Section 10).
+
+Usage: python scripts/cluster/package6_item6/_generate_jobs.py
+"""
+import importlib.util
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+REPO = HERE.parents[2]
+if str(REPO) not in sys.path:
+    sys.path.insert(0, str(REPO))
+
+
+def _generator(package):
+    spec = importlib.util.spec_from_file_location(f'{package}_generate_jobs', HERE.parent / package / '_generate_jobs.py')
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+g5 = _generator('package5')
+UNTIL_END3, WAIT_ALL, HEAD, TAIL, _inputs_check = g5.UNTIL_END3, g5.WAIT_ALL, g5.HEAD, g5.TAIL, g5._inputs_check
+
+from experiments import p6_6_jobs as J          # noqa: E402  (the run lists)
+from experiments import p6_6_lil as L           # noqa: E402
+from experiments import p6_6_networks as p66    # noqa: E402
+
+STAGE = 'p6s'
+JOBS_PY = 'experiments/p6_6_jobs.py'
+DRIVERS = ('p6_6_jobs', 'p6_6_networks', 'p6_6_lil', 'p6_checks')
+OPENMP_CHECK = g5.openmp_check(DRIVERS)
+REQ = '--require-openmp module'
+REF2 = '"$RESULTS/package2_stage2/reference"'      # the delivered finite-difference references (viscous Buckley-Leverett)
+INPUTS = ([f'{REF2}/bl_fd_ref_viscous_nu0.1.npz', 'data/package6/bl_viscous_lilq_starts.npz',
+           'data/addendum3/halton_seed42.npz', 'data/package4/halton_seed0.npz'])
+THREADS48 = 'export OMP_NUM_THREADS=48 OPENBLAS_NUM_THREADS=48 MKL_NUM_THREADS=48'
+THREADS24 = 'export OMP_NUM_THREADS=24 OPENBLAS_NUM_THREADS=24 MKL_NUM_THREADS=24'
+
+SAFEGUARD_S = p66.SAFEGUARD_S
+RUN_FIXED_S = 60                    # a run's wall-clock off its clock (module docstring)
+WARMUP_S = 120                      # a process's warm-up: every method once at the smallest size, 2 s each, with setup
+SOLO_GATE_S = 600                   # the solo check and the pairing gate: two 60 s windows, their warm-ups and setup
+MARGIN = 1.10
+RATE = {'cpu': 24, 'timed-cpu': 48, 'gpu-pair': 192}   # SU per hour on Grace (sbatch.sh)
+RUN_S = SAFEGUARD_S + RUN_FIXED_S
+
+
+def walltime(seconds):
+    m = max(15, -(-int(seconds * MARGIN) // 900) * 15)
+    return f'{m // 60:02d}:{m % 60:02d}:00'
+
+
+def hours(wall):
+    h, m, s = map(int, wall.split(':'))
+    return h + m / 60 + s / 3600
+
+
+def process_s(n_runs):
+    return WARMUP_S + n_runs * RUN_S
+
+
+def wall_s(text):
+    """The walltime in seconds, for the job's until_end guard."""
+    return int(hours(text) * 3600)
+
+
+def body(lines, threads=THREADS48, record=None):
+    return (f'LILQ_WALL_S=__WALL_S__   # the walltime, in seconds\n{UNTIL_END3}{threads}\n{OPENMP_CHECK}'
+            f'python experiments/p4_checks.py provenance --out "$PKG" --name {record}\n' + lines)
+
+
+NET = f'--out "$PKG" --reference-dir {REF2}'
+
+
+def lil_job(bench):
+    n = len(L.SIZES[bench]) * 2
+    e = process_s(n)
+    return (f'lil-{bench.replace("_", "-")}', 'timed-cpu', walltime(e), e, n, f'''# Package 6, item 6 (8.3): the LiL trf and LiL-N runs of {bench} ({n} runs), one at a time on a whole CPU
+# node (48 threads), each to its test or the 1,200 s safeguard. Upper bound {e / 3600:.2f} h.
+# Submit: through scripts/cluster/package6_item6/submit_p6s.sh
+''', body(f'until_end python {JOBS_PY} {REQ} lil --bench {bench} {NET}\n', record=f'lil_{bench}'))
+
+
+def cpu_job(bench, weight):
+    n = len(J.seed0_runs(bench, weight, 'cpu'))
+    e = process_s(n)
+    return (f'cpu-{bench.replace("_", "-")}-{weight}', 'timed-cpu', walltime(e), e, n, f'''# Package 6, item 6 (8.4), seed 0: {bench} at the {weight} weight on the CPU ({n} runs: L-BFGS, Adam then
+# L-BFGS and NiL-Q up to 1,024 parameters, L-BFGS at P = 2,500 and on the deep network, the trf cross-check
+# at every size), one at a time on a whole CPU node (48 threads). Upper bound {e / 3600:.2f} h.
+# Submit: through scripts/cluster/package6_item6/submit_p6s.sh
+''', body(f'until_end python {JOBS_PY} {REQ} net --bench {bench} --weight {weight} --device cpu {NET}\n',
+          record=f'cpu_{bench}_{weight}'))
+
+
+def pair_lines(bench, weight, item=J.ITEM):
+    """The solo check and the pairing gate (Package 5 item 3's): GATE's configuration alone on GPU 0, then
+    on both GPUs at once; the job stops unless the run on GPU 0 is within 5 % of the solo."""
+    ci = f' --check-item {item}' if item != J.ITEM else ''
+    run = f'python {JOBS_PY} {REQ} solo --bench {bench} --weight {weight}{ci} {NET}'
+    return f'''gpus=$(nvidia-smi -L | grep -c '^GPU' || true)
+[[ "$gpus" == 2 ]] || {{ echo "THIS JOB NEEDS BOTH A100S OF THE NODE, SEES $gpus: STOPPING"; exit 1; }}
+# The solo check: L-BFGS, P = {J.GATE[0]}, seed 0, {bench} at the {weight} weight, alone on GPU 0 for 60 s
+( export CUDA_VISIBLE_DEVICES=0
+  until_end {run} )
+# The pairing gate: the same run on both GPUs at once for 60 s. The job stops here, before any timed run,
+# unless the one on GPU 0 is within 5% of the solo (seconds per evaluation)
+pids=()
+( export CUDA_VISIBLE_DEVICES=0
+  until_end {run} --gate 0 ) & pids+=($!)
+( export CUDA_VISIBLE_DEVICES=1
+  until_end {run} --gate 1 ) & pids+=($!)
+for pid in "${{pids[@]}}"; do wait "$pid" || true; done
+timeout 5m python {JOBS_PY} gate --bench {bench} --weight {weight} --gpu 0{ci} --out "$PKG" \\
+    || {{ echo "THE PAIRING GATE DID NOT PASS (see above): STOPPING BEFORE THE TIMED RUNS"; exit 1; }}
+'''
+
+
+def gpu_job(bench, weight):
+    runs = J.seed0_runs(bench, weight, 'cuda')
+    per = [len(J.part_of(runs, f'{i}/2')) for i in (0, 1)]
+    e = SOLO_GATE_S + process_s(max(per))
+    procs = ''.join(f'( export CUDA_VISIBLE_DEVICES={i}\n  until_end python {JOBS_PY} {REQ} net --bench {bench} '
+                    f'--weight {weight} --device cuda --part {i}/2 {NET} ) & pids+=($!)\n' for i in (0, 1))
+    return (f'gpu-{bench.replace("_", "-")}-{weight}', 'gpu-pair', walltime(e), e, len(runs), f'''# Package 6, item 6 (8.4), seed 0: {bench} at the {weight} weight on the A100 ({len(runs)} runs: L-BFGS, Adam
+# then L-BFGS, NiL-Q and the Levenberg-Marquardt up to 1,024 parameters, L-BFGS and the Levenberg-Marquardt
+# at P = 2,500 and on the deep network), two at a time on a whole two-A100 node, one per GPU, 24 threads
+# each ({per[0]} and {per[1]} runs), after the solo check and the pairing gate. Upper bound {e / 3600:.2f} h.
+# Submit: through scripts/cluster/package6_item6/submit_p6s.sh
+''', body(pair_lines(bench, weight) + f'# The pair: process i on GPU i, part i/2 of the runs\npids=()\n{procs}'
+          + WAIT_ALL.format(what=f'THE {bench.upper()} {weight.upper()} PAIR'), THREADS24, f'gpu_{bench}_{weight}'))
+
+
+GROUPS = [(b, w) for b in J.STAGE_BENCHES for w in p66.WEIGHTS]
+ADAM_MAX = len(GROUPS) * len(J.LARGE)               # every large configuration on one device: the upper bound
+
+
+def adam_cpu_job():
+    e = process_s(ADAM_MAX) + len(GROUPS) * WARMUP_S
+    lines = ''.join(f'until_end python {JOBS_PY} {REQ} adam-large --bench {b} --weight {w} --device cpu {NET}\n'
+                    for b, w in GROUPS)
+    return ('adam-cpu', 'timed-cpu', walltime(e), e, ADAM_MAX, f'''# Package 6, item 6 (8.4), seed 0: Adam then L-BFGS at P = 2,500 and on the deep network, "on the device
+# chosen for L-BFGS" (the reply to the first report, 1.3: the shorter time_s of the seed-0 L-BFGS runs,
+# per weight), the configurations chosen for the CPU; after every network job (afterany). One at a time on
+# a whole CPU node. Upper bound (all {ADAM_MAX} on the CPU) {e / 3600:.2f} h.
+# Submit: through scripts/cluster/package6_item6/submit_p6s.sh
+''', body(lines, record='adam_cpu'))
+
+
+def adam_gpu_job():
+    """Both processes go through every problem and weight, process i taking part i/2 of each; process 1 then
+    runs S5's Levenberg-Marquardt repeat."""
+    per = -(-ADAM_MAX // 2)
+    e = SOLO_GATE_S + process_s(per + 1) + len(GROUPS) * WARMUP_S
+    procs = ''
+    for i in (0, 1):
+        loop = ''.join(f'  until_end python {JOBS_PY} {REQ} adam-large --bench {b} --weight {w} --device cuda '
+                       f'--part {i}/2 {NET}\n' for b, w in GROUPS)
+        if i == 1:
+            loop += f'  until_end python {JOBS_PY} {REQ} repeat --device cuda {NET}\n'
+        procs += f'( export CUDA_VISIBLE_DEVICES={i}\n{loop}) & pids+=($!)\n'
+    b, w = J.ADAM_GATE
+    return ('adam-gpu', 'gpu-pair', walltime(e), e, ADAM_MAX + 1, f'''# Package 6, item 6 (8.4), seed 0: Adam then L-BFGS at P = 2,500 and on the deep network, the
+# configurations chosen for the A100 (see adam-cpu), two at a time on a whole two-A100 node behind its own
+# pairing gate; then S5's repeat of the Levenberg-Marquardt. After every network job (afterany). With no
+# configuration chosen for the A100 it runs only the repeat, alone. Upper bound (all {ADAM_MAX} here) {e / 3600:.2f} h.
+# Submit: through scripts/cluster/package6_item6/submit_p6s.sh
+''', body(f'''n=$(python {JOBS_PY} list --stage adam-large --device cuda --out "$PKG")
+echo "Adam then L-BFGS runs chosen for the A100: $n"
+if [[ "$n" == 0 ]]; then
+    ( export CUDA_VISIBLE_DEVICES=0
+      until_end python {JOBS_PY} {REQ} repeat --device cuda {NET} )
+    echo "ADAM-GPU DONE (no run chosen for the A100; the repeat only)"
+    exit 0
+fi
+''' + pair_lines(b, w, J.ADAM_GATE_ITEM) + f'pids=()\n{procs}' + WAIT_ALL.format(what='THE ADAM-LARGE PAIR'),
+        THREADS24, 'adam_gpu'))
+
+
+def repeat_cpu_job():
+    n = len(J.repeat_runs('cpu')) + 2
+    e = process_s(n) + WARMUP_S
+    return ('repeat-cpu', 'timed-cpu', walltime(e), e, n, f'''# Package 6, item 6, check K5's S5 (repeatability): viscous Buckley-Leverett, P = 64, seed 0, nominal weight,
+# each CPU method a second time, and the LiL trf and LiL-N runs at P = 64, into results/.../repeat. After
+# the jobs that make the first runs (afterany). Upper bound {e / 3600:.2f} h.
+# Submit: through scripts/cluster/package6_item6/submit_p6s.sh
+''', body(f'until_end python {JOBS_PY} {REQ} repeat --device cpu {NET}\n', record='repeat_cpu'))
+
+
+PREFLIGHT_BODY = f'''python -c "import numpy, scipy, torch; print('numpy', numpy.__version__, 'scipy', scipy.__version__, 'torch', torch.__version__)"
+# Every input the jobs read (fail now, not later), the OpenMP library, the test suite, then K1 for the
+# networks and K5's S3 (Section 9: before any job of item 6). Every other job waits for this one (afterok).
+''' + _inputs_check(INPUTS) + OPENMP_CHECK + '''python experiments/p4_checks.py provenance --out "$PKG" --name preflight
+python -m pytest tests/ -q $(printf -- '--ignore=%s ' $LILQ_COMPONENT_A_TESTS)
+python experiments/p6_checks.py k1n --out "$PKG"
+python experiments/p6_6_jobs.py s3 --out "$PKG"
+echo "PREFLIGHT OK"
+'''
+
+REPORT_BODY = f'''python experiments/p4_checks.py provenance --out "$PKG" --name report
+# Each step under its own time limit, so that a stall cannot cost the tarball. The measures of 8.6 (the
+# error in the norm of X, the validation residual), exits.csv and the tables are made at the assembly on
+# the laptop, from the saved exit states.
+timeout 5m python {JOBS_PY} pairing --out "$PKG" || echo "PAIRING FAILED OR STOPPED (exit $?)"
+timeout 15m python scripts/cluster/package2/stage_report.py --stage {STAGE} --results "$RESULTS" \\
+    || echo "REPORT FAILED OR STOPPED (exit $?)"
+'''
+
+PREFLIGHT_S, REPORT_S = 2700, 1800
+
+
+def jobs():
+    js = {'p6s_preflight.slurm': ('preflight', 'cpu', walltime(PREFLIGHT_S), PREFLIGHT_S, 0, '''# Package 6, item 6, the seed-0 stage: the preflight. The first job of stage p6s: env.sh locks
+# results/package6_item6_seed0 to this commit here. The inputs, the OpenMP library, the test suite, K1 for
+# the networks and S3. Every other job of the stage waits for it.
+# Submit: through scripts/cluster/package6_item6/submit_p6s.sh
+''', PREFLIGHT_BODY)}
+    for bench in J.STAGE_BENCHES:
+        js[f'p6s_lil_{bench}.slurm'] = lil_job(bench)
+    for bench, weight in GROUPS:
+        js[f'p6s_cpu_{bench}_{weight}.slurm'] = cpu_job(bench, weight)
+    for bench, weight in GROUPS:
+        js[f'p6s_gpu_{bench}_{weight}.slurm'] = gpu_job(bench, weight)
+    js['p6s_repeat_cpu.slurm'] = repeat_cpu_job()
+    js['p6s_adam_cpu.slurm'] = adam_cpu_job()
+    js['p6s_adam_gpu.slurm'] = adam_gpu_job()
+    js['p6s_report.slurm'] = ('report', 'cpu', walltime(REPORT_S), REPORT_S, 0, '''# Package 6, item 6, the seed-0 stage: after the jobs (afterany). The pairing check, then sacct,
+# su_per_job.csv and results/package6_item6_seed0.tar.gz (scripts/cluster/package2/stage_report.py).
+# Submit: through scripts/cluster/package6_item6/submit_p6s.sh
+''', REPORT_BODY)
+    return js
+
+
+def su_requested(js):
+    return sum(RATE[cls] * hours(wall) for _, cls, wall, *_ in js.values())
+
+
+def su_upper(js):
+    """Every run to the safeguard. The two Adam-large jobs together hold ADAM_MAX runs: the larger of the
+    two (all on the A100) plus the other's start."""
+    total = 0.0
+    for name, (short, cls, wall, e, *_) in js.items():
+        if short == 'adam-cpu':
+            continue                                   # counted inside adam-gpu's (the dearer device)
+        total += RATE[cls] * e / 3600
+    return total
+
+
+def render(name, js):
+    short, cls, wall, _, _, header, text = js[name]
+    text = text.replace('__WALL_S__', str(wall_s(wall)))
+    return (HEAD + header + f'# lilq-resources: {cls}   (applied by scripts/cluster/sbatch.sh from the cluster profile)\n'
+            f'#SBATCH --job-name=lilq-{STAGE}-{short}\n#SBATCH --time={wall}\n' + TAIL + text)
+
+
+def submit_script(js):
+    req, up = su_requested(js), su_upper(js)
+    names = [n[:-6] for n in js]
+    lil = [n for n in names if n.startswith('p6s_lil_')]
+    nets = [n for n in names if n.startswith(('p6s_cpu_', 'p6s_gpu_'))]
+    return f'''#!/bin/bash
+# Package 6 on Grace, item 6, the seed-0 stage (the advisor's instructions of 7 December 2026, Section 10,
+# step 4: the LiL runs, then seed 0 of every network configuration at both weights with the trf
+# cross-check; the gravity case apart): GENERATED by _generate_jobs.py, do not edit. Into
+# results/package6_item6_seed0, locked to one commit; the FY2027 account (the advisor's reply to the first
+# report, Section 2):
+#   p6s_preflight (cpu: the inputs, the OpenMP library, the test suite, K1 for the networks, S3)
+#   -> each waiting for the preflight (afterok): {', '.join(lil + nets)}
+#      -> p6s_repeat_cpu, p6s_adam_cpu, p6s_adam_gpu (afterany: every network job): S5's repeats, Adam then
+#         L-BFGS at the large sizes on the device chosen for L-BFGS
+#   -> p6s_report (afterany): the pairing check, sacct, su_per_job.csv and results/package6_item6_seed0.tar.gz.
+# {len(js)} jobs: {req:,.0f} SU requested (walltime x rate); {up:,.0f} SU if every run reaches the 1,200 s
+# safeguard. The advisor's projection for the seed-0 stage: at most about 6,000 SU.
+# Run from a login node:
+#   DRY_RUN=1 bash scripts/cluster/package6_item6/submit_p6s.sh     (checks every job; submits nothing)
+#   bash scripts/cluster/package6_item6/submit_p6s.sh
+LILQ_WAVE={STAGE}
+source "$(dirname "$0")/../submit_lib.sh"
+P=$S/package6_item6
+confirm_balance "{req:,.0f} SU requested, at most {up:,.0f} expected ({len(js)} jobs; the advisor's projection at most about 6,000)"
+
+submit pre $P/p6s_preflight.slurm
+nets=""
+for job in {' '.join(lil + nets)}; do
+    submit id $P/$job.slurm --dependency=afterok:$pre
+    nets="$nets:$id"
+done
+after="--dependency=afterok:$pre,afterany$nets"
+submit rcpu $P/p6s_repeat_cpu.slurm $after
+submit acpu $P/p6s_adam_cpu.slurm $after
+submit agpu $P/p6s_adam_gpu.slurm $after
+submit rep  $P/p6s_report.slurm --dependency=afterany$nets:$rcpu:$acpu:$agpu
+[[ "$DRY_RUN" == 1 ]] || echo "Item 6's seed-0 stage submitted. When the report has run (squeue -u \\$USER), download results/package6_item6_seed0.tar.gz."
+'''
+
+
+def main():
+    js = jobs()
+    for name in js:
+        (HERE / name).write_bytes(render(name, js).encode())
+    (HERE / 'submit_p6s.sh').write_bytes(submit_script(js).encode())
+
+
+if __name__ == '__main__':
+    main()
