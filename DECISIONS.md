@@ -17,6 +17,45 @@ v3-dev three-way comparison run.
 
 ---
 
+## 2026-12-09 -- Package 6, items 1 to 5: the assembly (`experiments/p6_assemble.py`)
+
+**What ran.** The eight Grace jobs of 8 December 2026, at 18ac56a under the source lock (the old account):
+preflight 13 min (1,198 tests passed), the two reference jobs, untimed, timed-a, timed-b, beltrami,
+report. 236.8 SU at Grace's rates (`su.csv`, the report job from its sacct line); `myproject` shows
+244.27 charged (956.72 before, 712.45 after). The advisor projected about 300.
+
+**The assembly** follows Package 5's (`assemble_common.py`): Grace's folders copied as written; the five
+summaries rerun on them with the advisor's files; Grace's tables must hold (every column within 1e-8
+relative but delta_P's round-off, recorded in `table_rerun_differences.json`), and so must Grace's JSON
+summaries on the keys they share with the rerun (the rerun's, which add the comparisons, are kept).
+
+**Item 2's summary did not finish on Grace.** The report job gives each summary 5 minutes; item 2's
+computes delta_X by least squares (gelsy and gelsd) on the 176 x 176 rule of the p = 88 reference for 40
+runs, 33 minutes on the laptop (wall-clock). The runs all finished and wrote their records. **The user's
+decision (8 December):** item 2's tables (`terminal.csv`, `references.json`) are the assembly's, from
+Grace's run records, and the report says so. The 5-minute limit was my estimate, not measured on item 2.
+
+**K3 is completed here.** Grace had not his `expected_estimate.json`, so `P6_checks/k3.json` holds our
+three rows without his values (and the linear half, passed). The assembly compares them
+(`P6_checks/k3_compared.json`, Grace's file kept): within 3e-6 relative (cutoff 5 %). K1 to K3 pass; the
+exit code is theirs. K4 (reported, Section 9) fails on one ladder, Poisson-Boltzmann seed 2 at P = 900:
+1.0989e-6 against the direct solve's 1.1684e-6 (6 %), at the plateau the laptop rehearsal showed.
+
+**The reference norms (Section 2: every norm absolute, with the reference's).** Items 1, 2 and 5 record
+relative errors only; item 4 records absolute errors; item 3 records both. `reference_norms.json` gives
+each reference's norm from the object its runs measured with (item 1's `Norms`, item 2's `context`,
+item 5's configurations' `reference_norm()`), and item 4's from its own records. Where they overlap they
+agree (Bratu-type H2 9.7334; gravity H^{2,1} 12.300; viscous 7.0767). Found at the assembly: the gap
+should have been closed when the tables were designed.
+
+**Addendum 1's expected file** is still missing; the comparison uses the addendum's printed table,
+transcribed (`--expected-square`; its SHA-256 in `provenance.json`).
+
+**How to revisit.** Everything here is recomputed from Grace's files: `python experiments/p6_assemble.py`
+with the arguments in its docstring. A later `expected_square_bratu_type.json` goes in `--expected-square`.
+
+---
+
 ## 2026-12-08 -- Package 6, Addendum 1: square collocation on the Bratu-type problem
 
 **What he asked (Addendum 1, 8 December 2026).** P2-3's square Chebyshev collocation (`SQ-CGL`: Newton
