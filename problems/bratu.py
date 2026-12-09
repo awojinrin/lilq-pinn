@@ -5,6 +5,12 @@ Bratu Problem Definition
 Bratu equation: u_xx + u_yy + λ·exp(u) = 0  on [0,1]²
 with homogeneous Dirichlet BCs: u = 0 on ∂Ω.
 
+The networks also solve the Bratu-type problem of Package 6 (item 6), u_xx + u_yy + λ·exp(u) = s, with
+the source s of a manufactured solution (``BratuConfig.manufactured``, a
+``problems.bratu_type.Manufactured``; None, the default, is the classical problem above, unchanged).
+The source enters the interior residual of NiL-N and of NiL-Q's linearized problem as values at the
+interior points; the LiL routines of this module stay classical.
+
 Quasilinearization (Bellman–Kalaba):
     Given u_prev, the linearized equation is:
     u_xx + u_yy + λ·exp(u_prev)·u = λ·exp(u_prev)·(u_prev - 1)
@@ -51,6 +57,9 @@ class BratuConfig:
     sampling: str = 'random'
     collocation_floor: Optional[int] = None  # None: the paper's minimums (Component C lowers it)
     init_seed: Optional[int] = None  # NiL network init; None = seed (lilq.utils.nn_init_seed)
+    # The Bratu-type problem (Package 6, item 6): its manufactured solution, whose source s is subtracted
+    # from the networks' interior residual. None: the classical problem (s = 0).
+    manufactured: Optional[object] = None
 
 
 @dataclass
@@ -111,10 +120,19 @@ class BratuPhysics:
 # NiL-N Residuals (autograd-based)
 # ─────────────────────────────────────────────────────────────────────────────
 
-def _compute_pde_residual_nn(model, x, y, lambda_: float):
+def interior_source(config, x, y):
+    """The source s at the interior points ``x, y`` as an (n, 1) tensor of their dtype and device, or
+    None for the classical problem (``config.manufactured`` None)."""
+    if getattr(config, 'manufactured', None) is None:
+        return None
+    xs, ys = (t.detach().reshape(-1).cpu().numpy() for t in (x, y))
+    return torch.as_tensor(config.manufactured.source(xs, ys), dtype=x.dtype, device=x.device).reshape(-1, 1)
+
+
+def _compute_pde_residual_nn(model, x, y, lambda_: float, source=None):
     """Full nonlinear PDE residual for Bratu via autograd.
 
-    Returns u_xx + u_yy + λ·exp(u)
+    Returns u_xx + u_yy + λ·exp(u), minus ``source`` (an (n, 1) tensor at the same points) if given.
     """
     xy = torch.cat([x.unsqueeze(1) if x.dim() == 1 else x,
                      y.unsqueeze(1) if y.dim() == 1 else y], dim=1)
@@ -132,7 +150,8 @@ def _compute_pde_residual_nn(model, x, y, lambda_: float):
                                 create_graph=True, retain_graph=True)[0]
     u_yy = du_y[:, 1:2]
 
-    return u_xx + u_yy + lambda_ * torch.exp(u)
+    out = u_xx + u_yy + lambda_ * torch.exp(u)
+    return out if source is None else out - source
 
 
 def _compute_bc_residual_nn(model, bc_data):
@@ -158,11 +177,13 @@ def _compute_bc_residual_nn(model, bc_data):
 # NiL-Q Linearized Residual
 # ─────────────────────────────────────────────────────────────────────────────
 
-def _make_linearized_residual_fn(lambda_: float):
+def _make_linearized_residual_fn(lambda_: float, source=None):
     """Create the NiL-Q linearized residual function for Bratu.
 
     Returns a callable that, when frozen_data is None, computes and
     caches the frozen quantities; otherwise uses the cached values.
+    ``source``: s at the interior points ((n, 1) tensor) of the Bratu-type problem, subtracted from the
+    linearized residual as from the nonlinear one; None for the classical problem.
     """
     def compute_linearized_residual(model, x, y, frozen_data):
         xy = torch.cat([x.unsqueeze(1) if x.dim() == 1 else x,
@@ -195,7 +216,8 @@ def _make_linearized_residual_fn(lambda_: float):
                                     create_graph=True, retain_graph=True)[0]
         u_yy = du_y[:, 1:2]
 
-        return u_xx + u_yy + lambda_ * exp_u_prev * u - rhs
+        out = u_xx + u_yy + lambda_ * exp_u_prev * u - rhs
+        return out if source is None else out - source
 
     return compute_linearized_residual
 
@@ -383,7 +405,8 @@ def run_nil_n(config: BratuConfig, opt: BratuOptConfig,
         'device': device,
     }
 
-    pde_fn = lambda m, x, y: _compute_pde_residual_nn(m, x, y, config.lambda_)
+    source = interior_source(config, x_pde, y_pde)
+    pde_fn = lambda m, x, y: _compute_pde_residual_nn(m, x, y, config.lambda_, source)
     bc_fn = lambda m, bd: _compute_bc_residual_nn(m, bd)
 
     model, metrics, summary = solve_nil_n(
@@ -434,9 +457,10 @@ def run_nil_q(config: BratuConfig, opt: BratuOptConfig,
         'device': device,
     }
 
-    pde_fn = lambda m, x, y: _compute_pde_residual_nn(m, x, y, config.lambda_)
+    source = interior_source(config, x_pde, y_pde)
+    pde_fn = lambda m, x, y: _compute_pde_residual_nn(m, x, y, config.lambda_, source)
     bc_fn = lambda m, bd: _compute_bc_residual_nn(m, bd)
-    lin_fn = _make_linearized_residual_fn(config.lambda_)
+    lin_fn = _make_linearized_residual_fn(config.lambda_, source)
 
     model, metrics, summary = solve_nil_q(
         pde_fn, lin_fn, bc_fn, model, x_pde, y_pde, bc_data,

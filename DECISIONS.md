@@ -17,6 +17,103 @@ v3-dev three-way comparison run.
 
 ---
 
+## 2026-12-09 -- Package 6, item 6, batch 2: the Levenberg-Marquardt ended by SciPy's three tests; trf lifted; the networks' trf cross-check
+
+**One damped step** (`lilq/damped_lm.py`, `damped_step`): Package 2's F2 step, moved out of
+`p2_8_lm_networks.lm`, which now calls it (its constants are imported from there: one definition). Checked
+before committing: the old `lm` (from HEAD) and the new one give identical parameters, stops and logs (but
+the wall time) on a nonlinear test residual whose run has rejected steps and a restart.
+
+**Item 6's run** (`run_damped_lm`): the step above, ended by the first of the three tests at 1e-8 (exit
+`test`), the first damping overflow (`optimizer_stall`, no restart), a non-finite loss (`failure`) or the
+clock (`budget`). No iteration cap, no target, no reference error logged during the run. The definitions
+(module docstring) follow the user's decision: MINPACK's (`tests='minpack'`, the default) adapted to the
+damped step, i.e.:
+- gtol: the largest cosine between r and a column of J;
+- ftol: MINPACK's actred and prered with par = mu, both at most 1e-8, ratio at most 2;
+- xtol: the trial step's scaled length against 1e-8 ||S theta||, S the current column norms. The damped step
+  has no trust radius, so this replaces MINPACK's radius test.
+
+SciPy `trf`'s definitions sit behind `tests='trf'`. A test that fires on a rejected trial ends the run
+without taking the step, as both SciPy methods do.
+
+**Where it plugs in**: `a3_networks.solve(..., lm_tests='minpack'|'trf')` makes `lm` this run, on any device
+(MINPACK stays CPU-only when `lm_tests` is None, as Addendum 3 had it). `solve(..., setup=...)` takes item
+6's `p6_6_networks.setup`; so does `s3_check`.
+
+**trf lifted** (8.2): `library_stopping.run_trf(max_nfev=, x_scale=)`, None keeping SciPy's default;
+`LIFTED_NFEV` = 10^9, the value 8.2 gives for the networks' cross-check, used for the LiL runs too. A test
+checks equality with SciPy called directly.
+
+**The networks' trf cross-check**: `solve(method='trf')`, i.e. `least_squares(method='trf', x_scale='jac',
+max_nfev=10**9)` on the same residual and Jacobian as the LM (so S3 covers both), CPU only.
+
+**A guard**: `p2_8_lm_networks.pde_function` now refuses unknown benchmark names. Before, any name fell
+through to Buckley-Leverett. That fall-through is still what gives `bl_gravity30` its residual: gravity and
+the steepness come from the config.
+
+**Laptop, Bratu-type P = 25, seed 0, weight 10** (a look, not a result):
+- damped LM, MINPACK tests: `ftol` after 2,693 Jacobians, 25 s, loss 0.200;
+- damped LM, trf tests: `ftol` after 2,682 Jacobians, loss 0.200;
+- the trf cross-check: `ftol` after 1,302 Jacobians, 12.5 s, loss 0.0023.
+
+S3 passes with item 6's setups: Bratu-type at 1e4, gravity 30 at 1e4, Poisson-Boltzmann at 10.
+
+---
+
+## 2026-12-09 -- Package 6, item 6, batch 1: the Bratu-type and gravity-30 networks; K1 (networks) and K5's gravity check
+
+**The user's decisions for item 6 (9 December 2026), before any item 6 code:**
+- **The three tests of the Levenberg-Marquardt** (8.2: "your `p2_8_lm_networks.lm` with the three tests of
+  SciPy's `least_squares` at 1e-8 (reply of 20 November, Section 2)"; that reply never reached us). Build
+  both: MINPACK's definitions (SciPy's `method='lm'`), adapted to our damped LM, as the default (the reading
+  the first report states), and SciPy's `trf` definitions behind one argument, so the advisor's answer
+  changes a flag before the A100 runs. Built in batch 2.
+- **The damping overflow** ("flagged `optimizer_stall`"): the first overflow ends the run. Package 2's
+  one restart (F2's stall control) is not used in item 6.
+- **LiL-Q beside the one-hidden-layer set** ("the 4b runs, timed by the usual protocol"): Package 5's 4b
+  runs recorded no times. They are timed again by the usual protocol, each checked to give the delivered
+  iterate count and coefficients; the delivered errors are kept. The second report says why.
+
+**Item 6's settings live in one module**, `experiments/p6_6_networks.py` (`BENCHES`, `SIZES`, `SEEDS`,
+`SAFEGUARD_S` = 1,200, `WEIGHTS`, `inner_cap`, `setup`). `setup` is Addendum 3's `_setup` (Package 1's
+network, points, weights and start, the network seed) with only item 6's changes: the gravity step, the
+inner cap and the boundary (and initial) weight. A test checks that nothing else differs.
+
+**The Bratu-type networks** are Package 1's Bratu networks with item 1's source:
+- `problems/bratu.py`: `BratuConfig.manufactured` (default None: the classical problem, unchanged; a test
+  checks the residual is identical). When set, `interior_source` gives s at the interior points, and
+  NiL-N's residual and NiL-Q's linearized residual subtract it. The LiL routines of that module stay
+  classical (item 6's LiL runs use item 1's rows).
+- `p2_8_lm_networks`: bench `bratu_type` (Bratu's paper setup with lambda = 6.2 and the source), the same
+  residual formula and boundary blocks as Bratu; `interior_source` takes the config.
+- Point counts, the 85 % / 15 % split and the start (pretraining to zero) are Bratu's; at P = 400, 625 and
+  2,500, sizes Package 1 never ran, they follow the same rules (k_ratio 10).
+- **Check S3 at P = 25** (seed 0): `fun . fun` equals the L-BFGS loss to 2e-16; the Jacobian agrees with
+  central differences to 4e-11.
+
+**The gravity-30 networks**: bench `bl_gravity` in `p2_8_lm_networks` is Package 1's gravity network setup
+(`run_bl.paper_setup(n, True)`); item 6 sets `ic_steepness` = 30 and the viscous inner cap. Package 1 sets
+point counts, loss weights and pretraining identically for the two cases, which is what 8.4 asks.
+
+**NiL-Q's inner caps (8.2)**: Buckley-Leverett (both cases) 100, 200, 300, 400 at P = 64 to 1,024 and 400
+above; Poisson-Boltzmann 400 everywhere; Bratu-type 300, 400, 400 at P = 25, 100, 225 and 400 above. The deep
+network takes the cap at its point counts' P (3,025): 400. Tested.
+
+**K1, the network half** (`p6_checks.py k1n`): u* in place of the network on the Bratu-type networks' own
+points, at all six sizes and the deep network's points. Two residuals, the ones the solvers use: Package 1's
+autograd residual with u* as a torch module, and the Taylor-mode residual with u*'s sympy derivatives. Laptop:
+interior at most 7.4e-16 relative to the source (limit 1e-10); u* on the boundary points at most 1.6e-16 of
+max |u*| (limit 1e-14, as the rows').
+
+**K5's gravity check** (`p6_checks.py k5g`): at steepness 100, the start loss of item 6's gravity setup
+against Package 1's CPU run at P = 1,024, seed 0 (the first entry of `loss_history_every_10` in its
+`four_method_tables.csv`). Laptop: 14.230733079065242 against 14.230733079065248, 3.7e-16 relative (limit
+1e-12). The run and the device were chosen before running: the only Package 1 gravity runs on the CPU are at
+P = 1,024.
+
+---
+
 ## 2026-12-09 -- Package 6, items 1 to 5: the assembly (`experiments/p6_assemble.py`)
 
 **What ran.** The eight Grace jobs of 8 December 2026, at 18ac56a under the source lock (the old account):

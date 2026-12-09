@@ -87,10 +87,13 @@ from lilq.solvers import weighted_loss
 from torch.nn.utils import parameters_to_vector, vector_to_parameters
 
 METHODS = ('nil_n', 'nil_n_adam', 'nil_q', 'lm')
+ITEM6_METHODS = METHODS + ('trf',)   # Package 6, item 6 adds the library cross-check of the networks
 LABELS = {'nil_n': 'NiL-N (L-BFGS)', 'nil_n_adam': 'NiL-N (Adam, then L-BFGS)', 'nil_q': 'NiL-Q (L-BFGS)',
-          'lm': 'NiL-N (Levenberg-Marquardt)'}
+          'lm': 'NiL-N (Levenberg-Marquardt)', 'trf': 'NiL-N (library trust region, cross-check)'}
 SOLVERS = {'nil_n': 'torch.optim.LBFGS', 'nil_n_adam': 'torch.optim.LBFGS after torch.optim.Adam',
-           'nil_q': 'torch.optim.LBFGS', 'lm': "scipy.optimize.least_squares(method='lm')"}
+           'nil_q': 'torch.optim.LBFGS', 'lm': "scipy.optimize.least_squares(method='lm')",
+           'trf': "scipy.optimize.least_squares(method='trf', x_scale='jac', max_nfev=10**9)"}
+DAMPED_LM_SOLVER = 'p2_8_lm_networks.lm (F2 damping) with SciPy\'s three tests at 1e-8 (lilq.damped_lm, tests={})'
 S3_LOSS_TOL = 1e-12                 # S3: fun . fun against the L-BFGS loss, relative
 S3_JAC_TOL = 1e-6                   # S3: jac against central differences, relative (Frobenius)
 S4_TOL = 1e-10                      # S4: the interior residual of u* against rho, relative
@@ -111,16 +114,24 @@ def size_label(P, deep):
 
 
 def solve(bench, P, method, seed, device='cpu', deep=False, safeguard_s=ls.SAFEGUARD_S, fresh=False,
-          adam_steps=ls.ADAM_STEPS, window_s=None):
+          adam_steps=ls.ADAM_STEPS, window_s=None, setup=None, lm_tests=None):
     """One run. Returns ``(model, record)``; the model holds the exit parameters. ``window_s`` (the solo
     check and the pairing gate only): the solver stops ``window_s`` after it starts, whatever the setup and
-    the pretraining took, in place of the safeguard counted from the starting data (Section 4)."""
-    if method not in METHODS:
-        raise ValueError(f'method must be one of {METHODS}')
-    if method == 'lm' and device != 'cpu':
-        raise ValueError('Levenberg-Marquardt runs on the CPU (2.4)')
+    the pretraining took, in place of the safeguard counted from the starting data (Section 4).
+
+    Package 6, item 6: ``setup(bench, P, seed, deep) -> (module, config, opt)`` replaces Addendum 3's
+    ``_setup`` (item 6's problems, inner caps and weights); ``lm_tests`` ('minpack' or 'trf') makes ``lm``
+    the damped Levenberg-Marquardt of Package 2 ended by SciPy's three tests (:mod:`lilq.damped_lm`), on any
+    device, in place of MINPACK; ``method='trf'`` is the library cross-check of the networks
+    (``least_squares(method='trf', x_scale='jac', max_nfev=10**9)``, CPU)."""
+    if method not in ITEM6_METHODS:
+        raise ValueError(f'method must be one of {ITEM6_METHODS}')
+    if method == 'lm' and lm_tests is None and device != 'cpu':
+        raise ValueError('Levenberg-Marquardt (MINPACK) runs on the CPU (2.4)')
+    if method == 'trf' and device != 'cpu':
+        raise ValueError('the trf cross-check runs on the CPU (Package 6, 8.2)')
     torch.set_default_dtype(torch.float64)
-    mod, config, opt = _setup(bench, P, seed, deep)
+    mod, config, opt = (setup or _setup)(bench, P, seed, deep)
     dev = torch.device(device)
     got, record = {}, {}
     real_pretrain = mod.pretrain_nn
@@ -179,12 +190,21 @@ def solve(bench, P, method, seed, device='cpu', deep=False, safeguard_s=ls.SAFEG
         return model, None, {}
 
     def lm(pde_fn, bc_fn, model, x_pde, y_pde, bc_data, lambda_pde=1.0, lambda_bc=10.0, lambda_ic=10.0, **_):
+        """Levenberg-Marquardt (MINPACK, or with ``lm_tests`` the damped one) and the trf cross-check."""
         got['n_points'] = _count_points(x_pde, bc_data)
         res = _residual(bench, config, model, x_pde, y_pde, bc_data, (lambda_pde, lambda_bc, lambda_ic))
         theta0 = parameters_to_vector(model.parameters()).detach().clone()
         got['solver_start'] = time.perf_counter()        # building the residual is setup
         fun, jac = _numpy_pair(res, dev)
-        out = ls.run_minpack_lm(fun, jac, theta0.cpu().numpy(), deadline=deadline())
+        if method == 'trf':
+            out = ls.run_trf(fun, jac, theta0.cpu().numpy(), deadline=deadline(), max_nfev=ls.LIFTED_NFEV,
+                             x_scale='jac')
+        elif lm_tests is not None:
+            from lilq.damped_lm import run_damped_lm
+            out = run_damped_lm(res, theta0, deadline=deadline(), tests=lm_tests)
+            out['x'] = out['x'].detach().cpu().numpy()
+        else:
+            out = ls.run_minpack_lm(fun, jac, theta0.cpu().numpy(), deadline=deadline())
         # off the clock: S3's L-BFGS loss at the start (not under no_grad: the residual differentiates
         # the network), then the exit parameters
         with torch.no_grad():
@@ -200,7 +220,8 @@ def solve(bench, P, method, seed, device='cpu', deep=False, safeguard_s=ls.SAFEG
         return model, None, {}
 
     name, solver, runner = {'nil_q': ('solve_nil_q', nil_q, mod.run_nil_q),
-                            'lm': ('solve_nil_n', lm, mod.run_nil_n)}.get(method, ('solve_nil_n', nil_n, mod.run_nil_n))
+                            'lm': ('solve_nil_n', lm, mod.run_nil_n),
+                            'trf': ('solve_nil_n', lm, mod.run_nil_n)}.get(method, ('solve_nil_n', nil_n, mod.run_nil_n))
     _synchronize()
     t0 = time.perf_counter()
     got['deadline'] = t0 + safeguard_s
@@ -210,7 +231,8 @@ def solve(bench, P, method, seed, device='cpu', deep=False, safeguard_s=ls.SAFEG
     setup_s = got['solver_start'] - t0 - record.get('pretrain_s', 0.0)
     record.update({
         'benchmark': bench, 'P': P if not deep else DEEP_P, 'size': size_label(P, deep), 'deep': bool(deep),
-        'method': LABELS[method], 'method_key': method, 'solver': SOLVERS[method],
+        'method': LABELS[method], 'method_key': method,
+        'solver': DAMPED_LM_SOLVER.format(lm_tests) if (method == 'lm' and lm_tests) else SOLVERS[method],
         'seed': seed, 'collocation_seed': config.seed, 'device': device,
         'n_params': int(sum(p.numel() for p in model.parameters())),
         'n_points': got['n_points'],
@@ -218,15 +240,17 @@ def solve(bench, P, method, seed, device='cpu', deep=False, safeguard_s=ls.SAFEG
         'solver_s': res['solver_s'], 'setup_s': setup_s, 'time_s': setup_s + record.get('pretrain_s', 0.0) + res['solver_s'],
         'safeguard_s': safeguard_s if window_s is None else None, 'window_s': window_s,
         'start_loss': res['start_loss'], 'exit_loss': res['exit_loss'],
-        'grad_max': res['grad_max'], 'pretrain_loss': summary.get('pretrain_loss'),
+        'grad_max': res.get('grad_max'), 'pretrain_loss': summary.get('pretrain_loss'),
         'adam_steps': res.get('adam_steps'), 'nil_q_outer_iterations': res.get('outer_iterations'),
         'nil_q_inner_cap': got.get('inner_cap'), 'nil_q_fresh_per_linearization': res.get('fresh_per_linearization'),
         'nil_q_outer_steps': res.get('outer_steps'), 'nil_q_rule': res.get('rule'),
         'lm_status': res.get('status'), 'lm_message': res.get('message'), 'lm_nfev': res.get('nfev'),
         'lm_njev': res.get('njev'), 'lm_jacobians': res.get('jacobians'), 'lm_optimality': res.get('optimality'),
+        'lm_tests': res.get('tests'), 'lm_tol': res.get('tol'), 'lm_mu_final': res.get('mu_final'),
+        'lm_test_detail': res.get('test_detail'), 'trf_options': res.get('options') if method == 'trf' else None,
         'lbfgs_start_loss': res.get('lbfgs_start_loss'), 'fun_dot_fun_start': res.get('fun_dot_fun_start'),
         's3_rel_diff': res.get('s3_rel_diff'),
-        'lbfgs_settings': None if method == 'lm' else ls.LBFGS_SETTINGS, 'thread_env': capture_blas_thread_env(),
+        'lbfgs_settings': None if method in ('lm', 'trf') else ls.LBFGS_SETTINGS, 'thread_env': capture_blas_thread_env(),
         'torch_threads': torch.get_num_threads(),
     })
     return model, record
@@ -530,7 +554,7 @@ def _residual(bench, config, model, x_pde, y_pde, bc_data, lambdas):
     """Item 3's residual of the NiL-N loss (``r . r``), built from what the runner hands its solver."""
     X = torch.cat([x_pde.reshape(-1, 1), y_pde.reshape(-1, 1)], 1).detach()
     return p28.Residual(p28.Net(model), p28.pde_function(bench, config), X, p28.boundary_blocks(bench, bc_data), lambdas,
-                        source=p28.interior_source(bench, X))
+                        source=p28.interior_source(bench, X, config))
 
 
 def _numpy_pair(res, dev):
@@ -547,13 +571,15 @@ class _Start(Exception):
     pass
 
 
-def s3_check(bench, P, seed=0, deep=False):
+def s3_check(bench, P, seed=0, deep=False, setup=None):
     """Check S3 at the start of one run: ``fun . fun`` against the L-BFGS loss (relative,
     at most ``S3_LOSS_TOL``), and ``jac`` against central differences of ``fun`` (relative
     Frobenius norm, at most ``S3_JAC_TOL``; step ``eps**(1/3) * max(1, |theta_j|)`` per
-    parameter). Off the clock; no solver runs."""
+    parameter). Off the clock; no solver runs. ``setup`` as in :func:`solve` (Package 6, item 6).
+    The residual and Jacobian checked are the ones both the damped Levenberg-Marquardt and the trf
+    cross-check use."""
     torch.set_default_dtype(torch.float64)
-    mod, config, opt = _setup(bench, P, seed, deep)
+    mod, config, opt = (setup or _setup)(bench, P, seed, deep)
     out = {}
 
     def catch(pde_fn, bc_fn, model, x_pde, y_pde, bc_data, lambda_pde=1.0, lambda_bc=10.0, lambda_ic=10.0, **_):

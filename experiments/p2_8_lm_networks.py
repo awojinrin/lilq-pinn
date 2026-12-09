@@ -35,7 +35,7 @@ LiL-normalized boundary term is logged beside the NiL one:
 - **Burgers and BL:** the same as the NiL term, since LiL also weights
   each line by its own count.
 
-**LM** (F2):
+**LM** (F2; the step is ``lilq.damped_lm.damped_step``, which item 6's run shares):
 - the step solves (J^T J + mu diag(J^T J)) dtheta = -J^T r by Cholesky,
   with the diagonal floored at 1e-12;
 - mu0 = 1e-3; mu is multiplied by 0.2 on an accepted step and by 5 on a
@@ -116,7 +116,7 @@ METHOD = 'NiL-N (LM)'
 SEEDS = (0, 1, 2)
 MAX_ITERATIONS = 2000
 WALL_CAP_S = 15 * 60.0
-MU0, MU_UP, MU_DOWN, MU_MAX, DIAG_FLOOR = 1e-3, 5.0, 0.2, 1e16, 1e-12
+from lilq.damped_lm import DIAG_FLOOR, MU0, MU_DOWN, MU_MAX, MU_UP, damped_step  # noqa: F401  (F2: one definition)
 C3_TOL = 1e-12
 BENCHMARKS = ('bratu', 'burgers', 'bl')
 LOG_COLUMNS = ('iteration', 'n_func_evals', 'loss', 'pde_loss', 'ic_loss', 'bc_loss', 'wall_time',
@@ -131,17 +131,21 @@ def setup(bench, P):
     if bench == 'pb':                       # Addendum 3, Section 3.3: the networks on Poisson-Boltzmann
         import problems.poisson_boltzmann_nn as mod
         return (mod, *mod.paper_setup(n))
-    if bench == 'bratu':
+    if bench in ('bratu', 'bratu_type'):
         import problems.bratu as mod
         from experiments.run_bratu import paper_setup
-        return (mod, *paper_setup(n))
+        config, opt = paper_setup(n)
+        if bench == 'bratu_type':           # Package 6, item 6: the Bratu networks with item 1's source
+            from problems.bratu_type import PAPER
+            config = dataclasses.replace(config, lambda_=PAPER.lam, manufactured=PAPER)
+        return mod, config, opt
     if bench == 'burgers':
         import problems.burgers as mod
         from experiments.run_burgers import paper_setup
         return (mod, *paper_setup(n))
     import problems.buckley_leverett as mod
     from experiments.run_bl import paper_setup
-    return (mod, *paper_setup(n, False))
+    return (mod, *paper_setup(n, bench == 'bl_gravity'))    # 'bl_gravity': Package 1's gravity networks
 
 
 def sizes(bench):
@@ -161,20 +165,26 @@ def pde_function(bench, config):
     if bench == 'pb':
         from problems.poisson_boltzmann import KAP2
         return lambda u, du, ddu: -(ddu[..., 0] + ddu[..., 1]) + KAP2 * torch.sinh(u)
-    if bench == 'bratu':
+    if bench in ('bratu', 'bratu_type'):    # the Bratu-type source: interior_source, subtracted by Residual
         lam = config.lambda_
         return lambda u, du, ddu: ddu[..., 0] + ddu[..., 1] + lam * torch.exp(u)
     if bench == 'burgers':
         nu = config.viscosity
         return lambda u, du, ddu: du[..., 1] + u * du[..., 0] - nu * ddu[..., 0]
+    if not bench.startswith('bl'):        # every Buckley-Leverett case: gravity and steepness come from config
+        raise ValueError(f'unknown benchmark {bench!r}')
     from problems.buckley_leverett import BLPhysics
     physics = BLPhysics(config)
     dflux = vmap(grad(lambda s: physics.flux(s)))
     return lambda u, du, ddu: du[..., 1] + dflux(u.reshape(-1)).reshape(u.shape) * du[..., 0] + physics.D * ddu[..., 0]
 
 
-def interior_source(bench, X):
-    """The interior residual's source term at the points ``X (N, 2)``: rho for Poisson-Boltzmann, else None."""
+def interior_source(bench, X, config=None):
+    """The interior residual's source term at the points ``X (N, 2)``: rho for Poisson-Boltzmann, the
+    manufactured source s for the Bratu-type problem (``config.manufactured``), else None."""
+    if bench == 'bratu_type':
+        from problems.bratu import interior_source as bratu_source
+        return bratu_source(config, X[:, 0], X[:, 1]).reshape(-1)
     if bench != 'pb':
         return None
     from problems.poisson_boltzmann import rho
@@ -190,7 +200,7 @@ def boundary_blocks(bench, bc_data):
     if bench == 'pb':                       # one block: the outer curve and the three circles, one mean
         return [('boundary', 'bc', xt(bc_data['x_boundary'], bc_data['y_boundary']),
                  bc_data['g_boundary'].reshape(-1))]
-    if bench == 'bratu':
+    if bench in ('bratu', 'bratu_type'):
         return [(e, 'bc', xt(bc_data[f'x_{e}'], bc_data[f'y_{e}']), None) for e in ('left', 'right', 'bottom', 'top')]
     blocks = [('initial', 'ic', xt(bc_data['x_ic'], bc_data['t_ic']), bc_data['ic_target'].reshape(-1))]
     for side in ('left', 'right'):
@@ -374,31 +384,10 @@ def lm(res, theta, target, eps_ref, log_path, max_iterations=MAX_ITERATIONS, wal
     while reason is None:
         J = res.jacobian(theta)
         n_jac += 1
-        H = J.T @ J
-        g = J.T @ r
-        d = torch.diagonal(H).clamp_min(DIAG_FLOOR)
-        accepted, lost, out_of_time = False, False, False
-        while not accepted:
-            A = H.clone()
-            A.diagonal().add_(mu * d)
-            Lc, info = torch.linalg.cholesky_ex(A)
-            if info.item() == 0:
-                step = -torch.cholesky_solve(g.unsqueeze(1), Lc).squeeze(1)
-                r_new = res.vector(theta + step)
-                n_evals += 1
-                loss_new = float(r_new @ r_new)
-                if loss_new < loss:
-                    theta, r, loss = theta + step, r_new, loss_new
-                    mu *= MU_DOWN
-                    accepted = True
-                    break
-            mu *= MU_UP
-            if mu > MU_MAX:
-                lost = True
-                break
-            if time.perf_counter() - t0 - excluded > wall_cap_s:
-                out_of_time = True
-                break
+        s = damped_step(res, theta, r, loss, J, mu, lambda: time.perf_counter() - t0 - excluded > wall_cap_s)
+        n_evals += s.evaluations
+        theta, r, loss, mu = s.theta, s.r, s.loss, s.mu
+        accepted, lost, out_of_time = s.accepted, s.lost, s.out_of_time
         it += 1
         t, _ = log(it, accepted)
         if accepted:

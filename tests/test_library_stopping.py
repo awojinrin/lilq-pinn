@@ -309,3 +309,14 @@ def test_trf_at_its_defaults_equals_scipy_used_directly():
     ref = least_squares(fun, x0, jac=jac, method='trf')
     assert res['exit'] == 'test' and res['options'] == {'method': 'trf'}
     assert np.array_equal(res['x'], ref.x) and (res['nfev'], res['njev'], res['test']) == (ref.nfev, ref.njev, ref.message)
+
+
+def test_trf_lifted_and_scaled_equals_scipy_used_directly():
+    """Package 6 (8.2): the cap lifted, and the networks' cross-check with x_scale='jac'."""
+    import numpy as np
+    from scipy.optimize import least_squares
+    fun, jac, x0 = _residual_problem(3)
+    res = ls.run_trf(fun, jac, x0, max_nfev=ls.LIFTED_NFEV, x_scale='jac')
+    ref = least_squares(fun, x0, jac=jac, method='trf', max_nfev=10 ** 9, x_scale='jac')
+    assert res['options'] == {'method': 'trf', 'max_nfev': 10 ** 9, 'x_scale': 'jac'}
+    assert np.array_equal(res['x'], ref.x) and (res['nfev'], res['njev'], res['test']) == (ref.nfev, ref.njev, ref.message)

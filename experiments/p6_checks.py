@@ -7,7 +7,17 @@ function, the Bratu-type interior residual (``p2_16_certified.bratu_residual``, 
 and their torch twin use) is at most ``K1_TOL`` relative to the source at the interior collocation
 points, and u* on the boundary rows' points is zero (at most ``K1_BOUNDARY_TOL`` relative to max |u*|:
 sin(pi) is 1.2e-16 in floating point, not 0). Checked at every size of item 1 and at the item 5 data.
-The network half of K1 comes with item 6.
+**K1, the network half** (item 6, ``k1_networks``): u* in place of the network, on the Bratu-type
+networks' own points at every size of item 6 (``p6_6_networks``). Two residuals are checked, the ones the
+solvers use: Package 1's autograd residual (``problems.bratu``, L-BFGS and NiL-Q), with u* as a torch module,
+and item 3's Taylor-mode residual (``p2_8_lm_networks``, Levenberg-Marquardt and ``trf``), with u*'s exact
+sympy derivatives. Each, minus the source, is at most ``K1_TOL`` relative to the source; u* on the boundary
+points is at most ``K1_BOUNDARY_TOL`` relative to max |u*|, as for the rows.
+
+**K5, the gravity networks** (item 6, ``k5_gravity``): with ``ic_steepness`` = 100, the loss before the first
+iteration equals that of the Package 1 gravity run at the same size and seed (``K5_GRAVITY_TOL`` relative),
+read from Package 1's ``four_method_tables.csv`` (the first entry of ``loss_history_every_10``). One run:
+P = 1,024, seed 0, on the CPU, as Package 1's CPU run.
 
 u*, its derivatives and the source come from sympy (``problems.bratu_type``, as the advisor's
 ``ref_bratu_type.py``): the components and the source are separate symbolic expressions, lambdified
@@ -35,6 +45,8 @@ Usage::
     python experiments/p6_checks.py k1 --out <root>
     python experiments/p6_checks.py k2 --out <root> --package5 <P5 results root> --package4 <P4 results root> --reference-dir <dir>
     python experiments/p6_checks.py k3 --out <root> --expected expected_estimate.json
+    python experiments/p6_checks.py k1n --out <root>
+    python experiments/p6_checks.py k5g --out <root> --package1-tables <Package 1 four_method_tables.csv>
 """
 
 import argparse
@@ -62,6 +74,8 @@ K2_RTOL = 1e-3
 K3_RTOL = 0.05
 K3_ROWS = (('bratu_type', 13, 17), ('burgers', 17, 21), ('pb_cheb', 14, 18))   # (key, p, p + 4); P = p^2
 K3_LINEAR_TOL = 1e-10
+K5_GRAVITY_TOL = 1e-12
+K5_GRAVITY_RUN = (1024, 0, 'cpu')    # (P, seed, device): Package 1's CPU gravity run
 K3_COLUMNS = (('error_returned_relative', 'error'), ('estimate_relative', 'estimate'), ('q', 'q'))   # (ours, his)
 ITEM1_SIZES = (5, 9, 13, 17, 21, 25, 29, 33)
 ITEM1_RATIO = 10
@@ -100,6 +114,131 @@ def k1(out_root=None):
         (d / 'k1_lil.json').write_text(json.dumps(out, indent=2))
     return out
 
+
+
+class _Caught(Exception):
+    pass
+
+
+def _network_start(bench, P, seed, deep=False, steepness=None, pretrain=True, device='cpu'):
+    """What item 6's runner hands its solver at the start of one run (the network after pretraining, the
+    points, ``pde_fn``, ``bc_fn``, the weights), caught before any solver step. ``steepness``: the gravity
+    step in place of item 2's; ``pretrain`` False skips the pretraining (the points do not depend on it)."""
+    import contextlib
+    import dataclasses
+    from unittest import mock
+    import torch
+    from experiments import p6_6_networks as p66
+    torch.set_default_dtype(torch.float64)
+    mod, config, opt = p66.setup(bench, P, seed, deep)
+    if steepness is not None:
+        config = dataclasses.replace(config, ic_steepness=float(steepness))
+    got = {}
+
+    def catch(pde_fn, bc_fn, model, x_pde, y_pde, bc_data, lambda_pde=1.0, lambda_bc=10.0, lambda_ic=10.0, **_):
+        got.update(pde_fn=pde_fn, bc_fn=bc_fn, model=model, x_pde=x_pde, y_pde=y_pde, bc_data=bc_data,
+                   lambdas=(lambda_pde, lambda_bc, lambda_ic))
+        raise _Caught
+
+    with contextlib.ExitStack() as stack:
+        stack.enter_context(mock.patch.object(mod, 'solve_nil_n', catch))
+        if not pretrain:
+            stack.enter_context(mock.patch.object(mod, 'pretrain_nn', lambda *a, **k: 0.0))
+        try:
+            mod.run_nil_n(config, opt, device=torch.device(device), verbose=False)
+        except _Caught:
+            pass
+    got['config'] = config
+    return got
+
+
+def _u_star_module(problem):
+    """u* as a torch module of the networks' input (n, 2) -> (n, 1), so that Package 1's autograd residual
+    differentiates it exactly as it differentiates a network."""
+    import torch
+
+    class UStar(torch.nn.Module):
+        def forward(self, xy):
+            x, y = xy[:, 0:1], xy[:, 1:2]
+            return (problem.amplitude * torch.sin(math.pi * x) * torch.sin(math.pi * y)
+                    * (1 + torch.tanh(problem.steepness * (x + y - problem.center))))
+    return UStar()
+
+
+def k1_network_size(P, deep=False):
+    """K1's network half at one size of item 6 (see the module docstring)."""
+    import torch
+    from experiments import p2_8_lm_networks as p28
+    g = _network_start('bratu_type', P, 0, deep, pretrain=False)
+    config, x_pde, y_pde = g['config'], g['x_pde'], g['y_pde']
+    problem = config.manufactured
+    X = torch.cat([x_pde.reshape(-1, 1), y_pde.reshape(-1, 1)], 1).detach()
+    s = p28.interior_source('bratu_type', X, config)
+    s_max = float(s.abs().max())
+    autograd = g['pde_fn'](_u_star_module(problem), x_pde, y_pde).reshape(-1)       # minus s inside
+    x, y = X[:, 0].numpy(), X[:, 1].numpy()
+    c = problem.components(x, y)
+    t = lambda k: torch.as_tensor(c[k])  # noqa: E731
+    taylor = p28.pde_function('bratu_type', config)(t('u'), torch.stack([t('u_x'), t('u_y')], -1),
+                                                    torch.stack([t('u_xx'), t('u_yy')], -1)) - s
+    edge = max(float(np.max(np.abs(problem.components(Xb[:, 0].numpy(), Xb[:, 1].numpy())['u'])))
+               for _, _, Xb, _ in p28.boundary_blocks('bratu_type', g['bc_data']))
+    out = {'P': a3_deep_p() if deep else P, 'size': '8x20' if deep else str(P), 'n_interior': int(x.size),
+           'n_boundary': int(sum(len(Xb) for _, _, Xb, _ in p28.boundary_blocks('bratu_type', g['bc_data']))),
+           'autograd_interior_relative': float(autograd.detach().abs().max()) / s_max,
+           'taylor_interior_relative': float(taylor.abs().max()) / s_max,
+           'boundary_relative': edge / float(np.max(np.abs(c['u'])))}
+    out['passed'] = bool(out['autograd_interior_relative'] <= K1_TOL and out['taylor_interior_relative'] <= K1_TOL
+                         and out['boundary_relative'] <= K1_BOUNDARY_TOL)
+    return out
+
+
+def a3_deep_p():
+    from experiments import a3_networks as a3n
+    return a3n.DEEP_P
+
+
+def k1_networks(out_root=None):
+    from experiments import p6_6_networks as p66
+    rows = [k1_network_size(P) for P in p66.SIZES['bratu_type']] + [k1_network_size(p66.SIZES['bratu_type'][0], deep=True)]
+    out = {'check': 'K1 (networks)', 'tol_interior': K1_TOL, 'tol_boundary': K1_BOUNDARY_TOL,
+           'problem': PAPER.describe(), 'rows': rows, 'passed': all(r['passed'] for r in rows)}
+    if out_root is not None:
+        d = Path(out_root) / ITEM
+        d.mkdir(parents=True, exist_ok=True)
+        (d / 'k1_networks.json').write_text(json.dumps(out, indent=2))
+    return out
+
+
+def package1_start_loss(tables_csv, P, seed, device, benchmark='bl_gravity', method='NiL-N'):
+    """The loss before the first iteration of one Package 1 run: the first entry of its
+    ``loss_history_every_10`` in ``four_method_tables.csv``."""
+    for r in read_csv(tables_csv):
+        if (r['benchmark'], r['P'], r['method'], r['seed'], r['device']) == (benchmark, str(P), method, str(seed), device):
+            first = json.loads(r['loss_history_every_10'])[0]
+            if int(first[0]) != 0:
+                raise ValueError(f'the history of {benchmark} P = {P} seed {seed} does not start at iteration 0')
+            return float(first[1])
+    raise KeyError(f'no Package 1 run {benchmark} P = {P} {method} seed {seed} {device} in {tables_csv}')
+
+
+def k5_gravity(out_root, package1_tables, run=K5_GRAVITY_RUN):
+    """K5's gravity check (see the module docstring)."""
+    from lilq.solvers import weighted_loss
+    P, seed, device = run
+    g = _network_start('bl_gravity30', P, seed, steepness=100.0, device=device)
+    ours = float(weighted_loss(g['pde_fn'](g['model'], g['x_pde'], g['y_pde']), g['bc_fn'], g['model'],
+                               g['bc_data'], *g['lambdas'])[0].detach())
+    theirs = package1_start_loss(package1_tables, P, seed, device)
+    out = {'check': 'K5 (gravity networks at steepness 100)', 'P': P, 'seed': seed, 'device': device,
+           'loss_item6': ours, 'loss_package1': theirs, 'relative_difference': abs(ours - theirs) / abs(theirs),
+           'tol': K5_GRAVITY_TOL}
+    out['passed'] = bool(out['relative_difference'] <= K5_GRAVITY_TOL)
+    if out_root is not None:
+        d = Path(out_root) / ITEM
+        d.mkdir(parents=True, exist_ok=True)
+        (d / 'k5_gravity.json').write_text(json.dumps(out, indent=2))
+    return out
 
 # ---------------------------------------------------------------- K2
 
@@ -246,15 +385,20 @@ def k3(out_root, expected_path=None):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description='Package 6: checks K1 (LiL rows), K2 and K3.')
-    ap.add_argument('check', choices=('k1', 'k2', 'k3'))
+    ap.add_argument('check', choices=('k1', 'k2', 'k3', 'k1n', 'k5g'))
     ap.add_argument('--expected', help='K3: expected_estimate.json (without it: the linear half, the rows recorded for the assembly)')
     ap.add_argument('--out', required=True)
     ap.add_argument('--package5')
     ap.add_argument('--package4')
     ap.add_argument('--reference-dir')
+    ap.add_argument('--package1-tables', help="K5: Package 1's four_method_tables.csv")
     a = ap.parse_args(argv)
     if a.check == 'k1':
         out = k1(a.out)
+    elif a.check == 'k1n':
+        out = k1_networks(a.out)
+    elif a.check == 'k5g':
+        out = k5_gravity(a.out, a.package1_tables)
     elif a.check == 'k2':
         out = k2(a.out, a.package5, a.package4, a.reference_dir)
     else:

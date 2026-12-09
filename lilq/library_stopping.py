@@ -87,6 +87,7 @@ ADAM_LR = 1e-3
 SAFEGUARD_S = 3600.0
 EXITS = ('test', 'budget', 'failure')
 MINPACK_TESTS = (1, 2, 3, 4)       # SciPy's statuses for gtol, ftol, xtol, ftol and xtol
+LIFTED_NFEV = 10 ** 9              # Package 6, 8.2: trf's evaluation cap lifted (the network cross-check's value)
 
 
 class Safeguard(Exception):
@@ -304,10 +305,17 @@ def run_minpack_lm(fun, jac, theta0, deadline=None):
     return run_least_squares(fun, jac, theta0, deadline=deadline, method='lm', x_scale='jac')
 
 
-def run_trf(fun, jac, theta0, deadline=None):
+def run_trf(fun, jac, theta0, deadline=None, max_nfev=None, x_scale=None):
     """LiL-Q's system by the library trust region (2, 3.1): :func:`run_least_squares`
-    with ``method='trf'`` and every other argument at its default."""
-    return run_least_squares(fun, jac, theta0, deadline=deadline, method='trf')
+    with ``method='trf'`` and every other argument at its default. Package 6 (8.2) lifts the evaluation
+    cap (``max_nfev=LIFTED_NFEV``) and, for the networks' cross-check, adds ``x_scale='jac'``; None keeps
+    SciPy's default."""
+    options = {'method': 'trf'}
+    if max_nfev is not None:
+        options['max_nfev'] = max_nfev
+    if x_scale is not None:
+        options['x_scale'] = x_scale
+    return run_least_squares(fun, jac, theta0, deadline=deadline, **options)
 
 
 def run_least_squares(fun, jac, theta0, deadline=None, **options):
