@@ -17,6 +17,52 @@ v3-dev three-way comparison run.
 
 ---
 
+## 2026-12-09 -- Package 6, item 6, batch 5: one hidden layer on the random features; the 4b runs re-timed
+
+**The set** (`experiments/p6_6_rf.py`, 8.4): Poisson-Boltzmann, m = 100, 200, 400, 800, sigma 4, draws 0 to 2.
+- The network is u = sum_j beta_j tanh(a_j x + b_j y + c_j), with no output bias.
+- It starts at item 4b's draw (`pb.RandomFeatures(m, 4, draw)`) with beta = 0, and trains a, b, c and beta
+  (4 m parameters).
+- The objective is r . r of item 4b's LiL system: the same 8 m Halton points of seed 0, 12 round(sqrt(m))
+  boundary points, the system's weights (boundary 1,000), rho and g. The derivatives are in closed form.
+- Methods: L-BFGS and Adam then L-BFGS on the CPU and the A100; the Levenberg-Marquardt (the advisor's 1.1)
+  on the A100.
+- Clock, safeguard (1,200 s) and warm-up are item 6's. Building the system is setup.
+- Output: `<out>/P6_6/rf_networks/m<m>_draw<d>/<method>_<device>/`, holding `run.json`, `theta.npz` and
+  `solution.npz`.
+- `measure` writes `post.json`: L2 and H2 by `Norms.errors` of the trained `Features(a, b, c)`, and the
+  measures of 8.6.
+
+**Checks:**
+- The start check: the loss at the start equals ||N(0)||^2 of the LiL system. At m = 100 and 800 it holds
+  to 2e-16 (tolerance 1e-12, his).
+- With (a, b, c) at the draw, the network's residual equals `System.residual(beta)` to 1e-12.
+- The measures give a delivered 4b run's eH2 to 1e-10. `Measures.lil_fields` takes a Poisson-Boltzmann
+  space object.
+
+**The Jacobian for the LM** is built one point at a time (`vmap(jacrev(point))`), as in
+`p2_8_lm_networks`, so its memory is N x 4m.
+- `jacrev` of the whole residual vector would backpropagate once per row through an N x m tensor, which is
+  hundreds of GB at m = 800.
+- It equals `jacrev` of the vector to 1e-12, and central differences to 1e-6.
+- At m = 800 it takes 0.17 s on the laptop CPU. The LM at m = 100 takes about 6 ms an iteration there.
+
+**LiL-Q beside the set** (`time_lilq`): the 12 item 4b runs at sigma 4, re-timed by Package 4's protocol
+(`p4_common.timed`; the system is built inside the timed region).
+- Each record says whether the rule fired within K_max (the reply, Section 3), and keeps the delivered errors.
+- The re-timed run must reach the delivered rule step, with its returned coefficients within 10 kappa eps of
+  the delivered ones (relative). kappa is the delivered `kappa_retained_returned`.
+- That rule was fixed before any comparison was made. A least-squares solve moves by about kappa eps
+  between machines' roundings; the factor 10 covers the steps before the rule.
+- Laptop results:
+  - m = 100, draw 0: rule step 3 as delivered, difference 2.0e-12 (tolerance 9.8e-10), median 0.025 s;
+  - m = 400: rule step 3 as delivered, difference 5.7e-5 (tolerance 1.7e-3, kappa 7.7e11), median 0.45 s.
+
+**Laptop look** (m = 100, draw 0, 30 s, CPU; a look, not a result): L-BFGS goes from 579 to 1.2e-4 and
+Adam-then-L-BFGS to 1.9e-4, both stopped by the clock. The LM on the CPU reaches 2.4e-8 in 30 s.
+
+---
+
 ## 2026-12-09 -- Package 6, item 6, batch 4: the LiL runs (trf with the cap lifted, LiL-N) and their measures
 
 **The runs** (`experiments/p6_6_lil.py`, 8.3): the trf and LiL-N runs, both on the CPU, with the 1,200 s

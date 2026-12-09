@@ -184,16 +184,20 @@ class Measures:
         """The components at the quadrature points and the values at the boundary points of the LiL trial
         function with coefficients ``beta`` in the problem's space of size P (tensor Chebyshev for the
         Bratu-type problem and Poisson-Boltzmann; Buckley-Leverett's ``variant``, lifted sine x Chebyshev by
-        default, lifting included)."""
-        p, beta = int(round(math.sqrt(P))), np.asarray(beta, float)
+        default, lifting included). Poisson-Boltzmann: ``P`` may instead be a space object with ``basis``
+        (``poisson_boltzmann.RandomFeatures`` or ``Features``: item 6's one-hidden-layer networks are
+        ``Features`` at their trained a, b, c with coefficients beta)."""
+        beta = np.asarray(beta, float)
         xb, yb, _ = self.boundary
+        if self.bench == 'pb':
+            space = int(round(math.sqrt(P))) if isinstance(P, (int, np.integer)) else P
+            b = self.pb.space_basis(self.x, self.y, space)
+            return {k: b[k] @ beta for k in self.components}, self.pb.space_basis(xb, yb, space, ['v'])['v'] @ beta
+        p = int(round(math.sqrt(P)))
         if self.bench == 'bratu_type':
             from experiments import p5_1_weights as p51
             mats = p51.scalar_mats('bratu', p, self.x, self.y)
             return {c: mats[c] @ beta for c in self.components}, p51.scalar_mats('bratu', p, xb, yb)['u'] @ beta
-        if self.bench == 'pb':
-            b = self.pb.space_basis(self.x, self.y, p)
-            return {k: b[k] @ beta for k in self.components}, self.pb.space_basis(xb, yb, p, ['v'])['v'] @ beta
         from experiments import p3_2_bl_certified as p32
         from experiments import p5_1_weights as p51
         space = p32.TrialSpace(variant, p, p32.case_info(BL_CASE[self.bench])['T'])
