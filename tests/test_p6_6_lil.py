@@ -33,12 +33,18 @@ def test_sizes_are_8_3s():
     assert L.SIZES['pb'] == tuple(p * p for p in (10, 14, 18, 22, 26, 30))
 
 
-def test_viscous_runs_start_at_the_shipped_iterate_0():
+def test_the_shipped_viscous_starts():
     with np.load(L.STARTS_FILE) as z:
         meta = json.loads(str(z['meta']))
         assert sorted(meta) == sorted(f'P{P}' for P in L.SIZES['bl'])
         assert all(m['same_system']['passed'] for m in meta.values())
-        prob = L.problem('bl', 64, None, REF if REF.exists() else None)
+        assert all(z[f'P{P}'].shape == (P,) and np.all(np.isfinite(z[f'P{P}'])) for P in L.SIZES['bl'])
+
+
+@pytest.mark.skipif(not REF.exists(), reason="needs the viscous reference (the laptop's results tree)")
+def test_viscous_runs_start_at_the_shipped_iterate_0():
+    with np.load(L.STARTS_FILE) as z:
+        prob = L.problem('bl', 64, None, REF)
         assert np.array_equal(prob.beta0, z['P64'])
     assert 'iterate 0' in prob.guess
 
