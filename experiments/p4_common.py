@@ -186,3 +186,12 @@ def to_float(v):
 
 def rel(a, b):
     return abs(a - b) / abs(b) if b else abs(a - b)
+
+
+def part_of(runs, part):
+    """``part`` 'i/n': every n-th run from the i-th (round robin, so that the processes of a job get about the
+    same number of runs of each size; Package 5 item 3's ``part_of``, used by Addendum 3 and Package 6 item 6)."""
+    i, n = (int(x) for x in part.split('/'))
+    if not 0 <= i < n:
+        raise ValueError(f'--part {part}: need 0 <= i < n')
+    return runs[i::n]

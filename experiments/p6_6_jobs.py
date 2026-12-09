@@ -127,9 +127,7 @@ def repeat_runs(device):
             and (device == 'cuda') == (m == 'lm')]
 
 
-def part_of(runs, part):
-    from experiments.a3_networks import part_of as a3_part_of
-    return a3_part_of(runs, part)
+from experiments.p4_common import part_of  # noqa: E402  (the round robin of the jobs' parts, Addendum 3's)
 
 
 def stage_counts():

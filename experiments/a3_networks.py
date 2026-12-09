@@ -428,12 +428,7 @@ def parse_size(token):
     return (DEEP_P, True) if token == size_label(0, True) else (int(token), False)
 
 
-def part_of(runs, part):
-    """``part`` 'i/n': every n-th run from the i-th (round robin; item 3's ``part_of``)."""
-    i, n = (int(x) for x in part.split('/'))
-    if not 0 <= i < n:
-        raise ValueError(f'--part {part}: need 0 <= i < n')
-    return runs[i::n]
+from experiments.p4_common import part_of  # noqa: E402,F401  (the round robin of the jobs' parts; here since Package 6, item 6)
 
 
 def _common(p):
