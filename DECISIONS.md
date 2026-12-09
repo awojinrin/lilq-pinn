@@ -83,6 +83,23 @@ process's warm-up; walltimes x 1.10, rounded up to 15 min):
 **Tests:** `tests/test_p6s_submission.py`. The stage registration (`p6s`) is in `env.sh`, `sbatch.sh`,
 `submit_lib.sh` and `stage_report.py`; the earlier submission tests' pattern now includes `p6s`.
 
+**Verification before hand-off** (bundle `bd2ad32`):
+- Repo suite: 1,328 passed, 55 skipped.
+- The bundle as extracted, without git: 1,279 passed, 105 skipped.
+- WSL's bash tests: 43 of 43 in each of three modes (clean, a Grace job's and a FASTER job's inherited
+  variables).
+
+They caught three faults, fixed in `2ce14dd` to `bd2ad32`:
+- The submit loop named its job ID `id`, which is a local variable of `submit()`, so the loop's variable
+  stayed unbound. On Grace the script would have stopped after submitting the preflight.
+- `p6_6_lil` and the jobs' `part_of` loaded torch at import, so the generator could not load in WSL.
+  `part_of` now lives in `p4_common`, imported by Addendum 3's driver and by item 6.
+- A test built viscous Buckley-Leverett with no reference wherever the laptop's results tree is absent,
+  which would have failed Grace's preflight. It is now split: the check of the shipped file runs anywhere,
+  and the problem's start skips without the reference.
+
+The bundles `66c3a1c`, `2ce14dd`, `a32f30f` and `a705ef4` are superseded.
+
 ---
 
 ## 2026-12-09 -- Package 6, item 6, batch 5: one hidden layer on the random features; the 4b runs re-timed
