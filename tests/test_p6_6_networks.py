@@ -138,12 +138,12 @@ def _item6(weight):
     return functools.partial(p66.setup, weight=weight)
 
 
-@pytest.mark.parametrize('tests', ['minpack', 'trf'])
-def test_solve_with_the_damped_lm_records_its_tests_and_s3(tests):
+def test_solve_with_the_damped_lm_records_its_tests_and_s3():
     from experiments import a3_networks as a3n
-    _, rec = a3n.solve('bratu_type', 25, 'lm', 0, setup=_item6('lil'), lm_tests=tests, safeguard_s=3.0)
-    assert rec['exit'] in ('test', 'budget') and rec['lm_tests'] == tests and rec['lm_tol'] == 1e-8
-    assert f'tests={tests}' in rec['solver'] and rec['s3_rel_diff'] < 1e-12
+    from lilq import damped_lm as dl
+    _, rec = a3n.solve('bratu_type', 25, 'lm', 0, safeguard_s=3.0, **p66.solver_args('bratu_type', 'lm', 'lil'))
+    assert rec['exit'] in ('test', 'budget', 'optimizer_stall') and rec['lm_tests'] == dl.TESTS and rec['lm_tol'] == 1e-8
+    assert rec['solver'] == a3n.DAMPED_LM_SOLVER and rec['lm_restarts'] is not None and rec['s3_rel_diff'] < 1e-12
     assert rec['exit_loss'] <= rec['start_loss']
 
 

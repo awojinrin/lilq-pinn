@@ -11,6 +11,10 @@ file (``a3_errors``). The grids and the errors are item 3's and item 2's:
   (``burgers_cole_hopf.npz``; ``p4_1_burgers_gauss.Errors``);
 - ``bl``: the stored finite-difference reference, viscous, nu = 0.1
   (``bl_fd_ref_viscous_nu0.1.npz``; ``p3_2_bl_certified.error_fn``);
+- ``bratu_type`` (Package 6, item 6): u* on the 201 x 201 grid of the Bratu runs
+  (``bratu_type.test_grid_reference``);
+- ``bl_gravity30`` (Package 6, item 6): item 2's finite-difference reference, gravity with the step of
+  steepness 30 (``bl_fd_ref_gravity30_nu0.1.npz`` in the folder given as ``reference_dir``);
 - ``pb``: the exact solution at item 2's fine quadrature, 70 x 420 polar
   Gauss nodes outside the inclusions (``poisson_boltzmann.Norms``), weighted.
 
@@ -45,6 +49,16 @@ class Grid:
             else:
                 from experiments.p3_2_bl_certified import load_reference
                 (x, t), u = load_reference(reference_dir, 'viscous')
+            X, T = np.meshgrid(x, t, indexing='ij')
+            self.points = np.stack([X.ravel(), T.ravel()], 1)
+            self.u_ref, self.sw, self.shape = np.asarray(u, dtype=float).ravel(), None, tuple(u.shape)
+        elif bench in ('bratu_type', 'bl_gravity30'):    # Package 6, item 6
+            if bench == 'bratu_type':                     # u* on the 201 x 201 grid of the Bratu runs
+                from problems.bratu_type import test_grid_reference
+                (x, t), u = test_grid_reference()
+            else:                                         # item 2's finite-difference reference (its folder)
+                from experiments.p3_2_bl_certified import load_reference
+                (x, t), u = load_reference(reference_dir, 'gravity30')
             X, T = np.meshgrid(x, t, indexing='ij')
             self.points = np.stack([X.ravel(), T.ravel()], 1)
             self.u_ref, self.sw, self.shape = np.asarray(u, dtype=float).ravel(), None, tuple(u.shape)

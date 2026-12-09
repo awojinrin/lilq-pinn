@@ -17,6 +17,115 @@ v3-dev three-way comparison run.
 
 ---
 
+## 2026-12-09 -- Package 6: the advisor's reply to the first report; the Levenberg-Marquardt as he specifies it
+
+The reply (`Post-JCP/advisor/package6/response to report1/Package6_Reply_to_report1.md`, 9 December 2026):
+- Items 1 to 5 and Addendum 1 are accepted as delivered, with nothing to rerun.
+- "The reply of 20 November" stays withdrawn. Every mention of it in Package 6 now points to the reply's
+  Section 1.
+
+**The Levenberg-Marquardt (his 1.1, "your option (b), not (a)")**: `lilq/damped_lm.run_damped_lm`, rewritten
+to his text.
+- The tests are SciPy's `check_termination` plus `trf`'s gradient test, at 1e-8:
+  - `gtol` before each step, max |J^T r| < 1e-8;
+  - `ftol` after an accepted step, F_old - F_new < 1e-8 F_old and ratio > 0.25, where ratio uses his
+    denominator -(g . s + s . H s / 2), computed as written;
+  - `xtol` after an accepted step, ||s|| < 1e-8 (1e-8 + ||theta||).
+- Two changes from batch 2:
+  1. `ftol` and `xtol` are tested only after an accepted step. Batch 2 also tested them on rejected trial
+     steps.
+  2. **The damping overflow keeps Package 2's one restart**: "the damping overflow after one restart is kept
+     and flagged `optimizer_stall`". The first overflow resets mu to 1e-3; a second one with no accepted step
+     between ends the run.
+- **Change 2 reverses the user's decision of the same morning** ("first overflow ends it"). That decision was
+  made while his text was ambiguous; his reply now states the restart outright, so his text is followed.
+  Flagged to the user.
+- **MINPACK's definitions are removed** from the code ("MINPACK's definitions are not used"), with the switch
+  that selected them. `a3_networks.solve(..., damped_lm=True)` selects item 6's LM, and
+  `p6_6_networks.solver_args` sets it for `lm`.
+- **A test pins "everything else is Package 2's"**: with the three tests off (tol = 0), the run and
+  `p2_8_lm_networks.lm` (no target, no caps) take the same Jacobians and residual evaluations, restart once,
+  and end at identical parameters by `optimizer_stall`.
+- **"Discard any run made with MINPACK's definitions"**: none was made. Only laptop looks at P = 25 ran, never
+  a package run. The second report says so.
+- Laptop look (Bratu-type, P = 25, weight 10): `ftol` after 2,682 Jacobians, loss 0.2001, no restart.
+
+**His other points:**
+- "The device that was faster at seed 0" (8.4) is the shorter time at the exit of the seed-0 run, with setup
+  and pretraining included: `time_s`, chosen separately for each weight (8.5). For the Grace stage (batch 6).
+- K4's Poisson-Boltzmann seed-2 differences are accepted.
+- The viscous reference at p = 96 is not run; the two Chebyshev ratios at p = 40 and 48 stay left out.
+- His `expected_square_bratu_type.json` agrees with our transcription of Addendum 1's table. Every row has 5
+  Newton steps, and the errors agree to the table's three figures (largest difference 0.33 %).
+- Item 6 runs on the FY2027 account. Write to him below 3,000 SU.
+- **An addition to the second report, no new run**: for each LiL-Q run in the frozen random-feature spaces
+  (widths 100 to 800), state whether the rule fired within K_max. This goes with the re-timed 4b runs
+  (batch 5).
+
+---
+
+## 2026-12-09 -- Package 6, item 6, batch 3: one run, its folder, the measures after it, `exits.csv`
+
+**One run** (`p6_6_networks.run`): Addendum 3's `a3_networks.run`, given item 6's setup at the weight, item
+6's Levenberg-Marquardt (`damped_lm`), the 1,200 s safeguard and its own folder,
+`<out>/P6_6/networks/<bench>_P<size>_w<nominal|lil>/<method>_s<seed>_<device>/`. `a3_networks.run` gains
+`run_dir`, `setup`, `damped_lm` and `extra`; with none of them it is Addendum 3's.
+- `run.json` adds `item`, `weight` and `lambda_bc`.
+- `run` refuses what 8.4 does not run: LM on the CPU, trf on the A100 or at seeds other than 0, and NiL-Q at
+  P = 2,500 or on the deep network.
+- The test grids (`a3_grid.Grid`) gain two problems:
+  - `bratu_type`: u* on the 201 x 201 grid;
+  - `bl_gravity30`: item 2's finite-difference reference, `P6_2_bl_gravity30/reference` under the same
+    results root, the folder item 2 wrote it to on Grace.
+
+**The clock** (8.6, "with and without setup and pretraining"):
+- `time_s` is the whole clock;
+- `solver_s` is without setup and pretraining, and the Adam steps are in it (`library_stopping.run_lbfgs`
+  times them as solver).
+
+A laptop observation: a process's first L-BFGS run passed its deadline by 0.78 s and spent 1.65 s
+pretraining; the next run passed it by 0.004 s and spent 0.007 s pretraining. These are start-up costs.
+Addendum 3's warm-up before the first timed run removes them, and `p6_6_networks.warm_up` keeps it, with the
+LM on the A100.
+
+**The measures after a run** (`experiments/p6_6_post.py`, 8.6 (i) and (ii)):
+- They come from the saved `network.pt` and `solution.npz`, off the clock, and are written to `post.json` in
+  the run's folder. They can be computed wherever the references are (the laptop assembly holds them all).
+- `Measures` is one object per problem, and `of_fields` serves every class: the LiL runs of batch 4 give
+  their basis components, the networks give their autograd components.
+- **The error in the norm of X**: the norms the first report used. Bratu-type: H2 against u*.
+  Buckley-Leverett: H^{2,1} against the case's fine reference (item 2's `context`). Poisson-Boltzmann:
+  Package 4's H2.
+  - Every error is recorded absolute, beside the reference's norm and the ratio (Section 2).
+  - The reference norms equal the first report's `reference_norms.json` exactly: 9.7334, 7.0767 (viscous),
+    12.2996 (gravity 30). Poisson-Boltzmann's equals Package 4's `den2`, 10.3902.
+- **The derivatives of a network**: autograd at the quadrature points. A test checks them against the
+  Taylor-mode ones of `p2_8_lm_networks.Net` (1e-11) and checks the mixed one against central differences.
+- **The validation residual** is two numbers:
+  - the plain root mean square over the points, sqrt(mean(r^2)), as 8.6 words it ("the root mean square ...
+    at those quadrature points"), not quadrature-weighted;
+  - the interior residual, computed from the norm's components;
+  - the boundary (and initial) residual, u - g at the boundary points of the problem's largest LiL run in 8.3:
+    Bratu-type p = 33 (P2-16's four edges, 1,636 points), Buckley-Leverett p = 48 (`certified.bl_grid`:
+    1,152 initial and 2 x 576 lateral points), Poisson-Boltzmann p = 30 (Package 4's 12 p set: 359 points).
+- **Buckley-Leverett's residual** uses the LiL runs' physics (`p3_2.physics_for`). A test checks that
+  Package 1's network physics under item 6's setup is identical for both cases: flux, f', D, initial and
+  boundary data. It also checks that the interior residual equals the residual the networks train on
+  (`p2_8`'s formula). The same check is made for the Bratu-type problem with its source.
+- With u* in place of the network, the error is zero and the residual is at most 1e-10 of the source's RMS
+  (Bratu-type) or 1e-12 of rho's (Poisson-Boltzmann).
+
+**`exits.csv`** (`p6_6_post.network_rows`, `write_exits`):
+- First come Section 11's columns in its order: problem, method, solver, size, parameters, points, weight
+  (with `lambda_bc`), seed, device, exit, test, iterations, evaluations, time with setup (`time_s`), solver
+  alone (`solver_s`), loss, L2 error, X-norm error (relative), the two validation residuals, job, commit.
+- Then the absolute errors and the reference norms, `setup_s`, `pretrain_s`, the safeguard, the source
+  folder and a note.
+- `a3_errors.write_exits` takes the columns.
+- A `post.json` already present is read, not recomputed.
+
+---
+
 ## 2026-12-09 -- Package 6, item 6, batch 2: the Levenberg-Marquardt ended by SciPy's three tests; trf lifted; the networks' trf cross-check
 
 **One damped step** (`lilq/damped_lm.py`, `damped_step`): Package 2's F2 step, moved out of

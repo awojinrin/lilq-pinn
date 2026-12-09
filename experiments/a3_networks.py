@@ -93,7 +93,8 @@ LABELS = {'nil_n': 'NiL-N (L-BFGS)', 'nil_n_adam': 'NiL-N (Adam, then L-BFGS)', 
 SOLVERS = {'nil_n': 'torch.optim.LBFGS', 'nil_n_adam': 'torch.optim.LBFGS after torch.optim.Adam',
            'nil_q': 'torch.optim.LBFGS', 'lm': "scipy.optimize.least_squares(method='lm')",
            'trf': "scipy.optimize.least_squares(method='trf', x_scale='jac', max_nfev=10**9)"}
-DAMPED_LM_SOLVER = 'p2_8_lm_networks.lm (F2 damping) with SciPy\'s three tests at 1e-8 (lilq.damped_lm, tests={})'
+DAMPED_LM_SOLVER = ("p2_8_lm_networks.lm (F2 damping, one restart) with SciPy's check_termination ftol and xtol "
+                    "and trf's gtol, at 1e-8 (lilq.damped_lm; Package 6 reply to report 1, 1.1)")
 S3_LOSS_TOL = 1e-12                 # S3: fun . fun against the L-BFGS loss, relative
 S3_JAC_TOL = 1e-6                   # S3: jac against central differences, relative (Frobenius)
 S4_TOL = 1e-10                      # S4: the interior residual of u* against rho, relative
@@ -114,19 +115,19 @@ def size_label(P, deep):
 
 
 def solve(bench, P, method, seed, device='cpu', deep=False, safeguard_s=ls.SAFEGUARD_S, fresh=False,
-          adam_steps=ls.ADAM_STEPS, window_s=None, setup=None, lm_tests=None):
+          adam_steps=ls.ADAM_STEPS, window_s=None, setup=None, damped_lm=False):
     """One run. Returns ``(model, record)``; the model holds the exit parameters. ``window_s`` (the solo
     check and the pairing gate only): the solver stops ``window_s`` after it starts, whatever the setup and
     the pretraining took, in place of the safeguard counted from the starting data (Section 4).
 
     Package 6, item 6: ``setup(bench, P, seed, deep) -> (module, config, opt)`` replaces Addendum 3's
-    ``_setup`` (item 6's problems, inner caps and weights); ``lm_tests`` ('minpack' or 'trf') makes ``lm``
+    ``_setup`` (item 6's problems, inner caps and weights); ``damped_lm`` makes ``lm``
     the damped Levenberg-Marquardt of Package 2 ended by SciPy's three tests (:mod:`lilq.damped_lm`), on any
     device, in place of MINPACK; ``method='trf'`` is the library cross-check of the networks
     (``least_squares(method='trf', x_scale='jac', max_nfev=10**9)``, CPU)."""
     if method not in ITEM6_METHODS:
         raise ValueError(f'method must be one of {ITEM6_METHODS}')
-    if method == 'lm' and lm_tests is None and device != 'cpu':
+    if method == 'lm' and not damped_lm and device != 'cpu':
         raise ValueError('Levenberg-Marquardt (MINPACK) runs on the CPU (2.4)')
     if method == 'trf' and device != 'cpu':
         raise ValueError('the trf cross-check runs on the CPU (Package 6, 8.2)')
@@ -190,7 +191,7 @@ def solve(bench, P, method, seed, device='cpu', deep=False, safeguard_s=ls.SAFEG
         return model, None, {}
 
     def lm(pde_fn, bc_fn, model, x_pde, y_pde, bc_data, lambda_pde=1.0, lambda_bc=10.0, lambda_ic=10.0, **_):
-        """Levenberg-Marquardt (MINPACK, or with ``lm_tests`` the damped one) and the trf cross-check."""
+        """Levenberg-Marquardt (MINPACK, or with ``damped_lm`` item 6's) and the trf cross-check."""
         got['n_points'] = _count_points(x_pde, bc_data)
         res = _residual(bench, config, model, x_pde, y_pde, bc_data, (lambda_pde, lambda_bc, lambda_ic))
         theta0 = parameters_to_vector(model.parameters()).detach().clone()
@@ -199,9 +200,9 @@ def solve(bench, P, method, seed, device='cpu', deep=False, safeguard_s=ls.SAFEG
         if method == 'trf':
             out = ls.run_trf(fun, jac, theta0.cpu().numpy(), deadline=deadline(), max_nfev=ls.LIFTED_NFEV,
                              x_scale='jac')
-        elif lm_tests is not None:
+        elif damped_lm:
             from lilq.damped_lm import run_damped_lm
-            out = run_damped_lm(res, theta0, deadline=deadline(), tests=lm_tests)
+            out = run_damped_lm(res, theta0, deadline=deadline())
             out['x'] = out['x'].detach().cpu().numpy()
         else:
             out = ls.run_minpack_lm(fun, jac, theta0.cpu().numpy(), deadline=deadline())
@@ -232,7 +233,7 @@ def solve(bench, P, method, seed, device='cpu', deep=False, safeguard_s=ls.SAFEG
     record.update({
         'benchmark': bench, 'P': P if not deep else DEEP_P, 'size': size_label(P, deep), 'deep': bool(deep),
         'method': LABELS[method], 'method_key': method,
-        'solver': DAMPED_LM_SOLVER.format(lm_tests) if (method == 'lm' and lm_tests) else SOLVERS[method],
+        'solver': DAMPED_LM_SOLVER if (method == 'lm' and damped_lm) else SOLVERS[method],
         'seed': seed, 'collocation_seed': config.seed, 'device': device,
         'n_params': int(sum(p.numel() for p in model.parameters())),
         'n_points': got['n_points'],
@@ -247,6 +248,7 @@ def solve(bench, P, method, seed, device='cpu', deep=False, safeguard_s=ls.SAFEG
         'lm_status': res.get('status'), 'lm_message': res.get('message'), 'lm_nfev': res.get('nfev'),
         'lm_njev': res.get('njev'), 'lm_jacobians': res.get('jacobians'), 'lm_optimality': res.get('optimality'),
         'lm_tests': res.get('tests'), 'lm_tol': res.get('tol'), 'lm_mu_final': res.get('mu_final'),
+        'lm_restarts': res.get('restarts'),
         'lm_test_detail': res.get('test_detail'), 'trf_options': res.get('options') if method == 'trf' else None,
         'lbfgs_start_loss': res.get('lbfgs_start_loss'), 'fun_dot_fun_start': res.get('fun_dot_fun_start'),
         's3_rel_diff': res.get('s3_rel_diff'),
@@ -270,22 +272,25 @@ def network_values(model, points, device):
 
 
 def run(bench, P, method, seed, out_root, reference_dir=None, device='cpu', deep=False,
-        safeguard_s=ls.SAFEGUARD_S, fresh=False, tag='', grid=None):
+        safeguard_s=ls.SAFEGUARD_S, fresh=False, tag='', grid=None, run_dir=None, setup=None, damped_lm=False,
+        extra=None):
     """One run into its folder; returns its record. A run this commit already finished (same
-    safeguard) is not run again. ``grid``: the problem's :class:`a3_grid.Grid` (built if None)."""
-    d = run_dir_of(out_root, bench, P, method, seed, device, deep, fresh)
+    safeguard) is not run again. ``grid``: the problem's :class:`a3_grid.Grid` (built if None).
+    Package 6, item 6: ``run_dir`` (its own layout), ``setup`` and ``damped_lm`` as in :func:`solve`;
+    ``extra`` is added to the record (the weight)."""
+    d = Path(run_dir) if run_dir is not None else run_dir_of(out_root, bench, P, method, seed, device, deep, fresh)
     held = finished(d, safeguard_s=safeguard_s)
     if held is not None:
         return held
-    model, record = solve(bench, P, method, seed, device, deep, safeguard_s, fresh)
+    model, record = solve(bench, P, method, seed, device, deep, safeguard_s, fresh, setup=setup, damped_lm=damped_lm)
     grid = grid or a3_grid.Grid(bench, reference_dir)
     d.mkdir(parents=True, exist_ok=True)
     from lilq.saved_models import save_network
-    _, config, opt = _setup(bench, P, seed, deep)
+    _, config, opt = (setup or _setup)(bench, P, seed, deep)
     save_network(d, model, config, opt)
     a3_grid.save_solution(d, bench, network_values(model, grid.points, device))
     record.update(commit=current_commit(), tag=tag, slurm_job_id=os.environ.get('SLURM_JOB_ID'),
-                  versions=_versions())
+                  versions=_versions(), **(extra or {}))
     (d / 'run.json').write_text(json.dumps(record, indent=2, default=str))
     return record
 

@@ -184,14 +184,15 @@ def recomputed_error(row, grids, reference_dir, item3_dir=None, pb_folders=None)
     return grids['pb'].error(Norms().values(np.load(d / 'beta_returned.npy'), p))
 
 
-def write_exits(path, rows):
+def write_exits(path, rows, columns=COLUMNS):
+    """``columns``: Addendum 3's by default (Package 6, item 6 passes its own)."""
     Path(path).parent.mkdir(parents=True, exist_ok=True)
     with open(path, 'w', newline='') as fh:
-        w = csv.DictWriter(fh, fieldnames=COLUMNS, lineterminator='\n')
+        w = csv.DictWriter(fh, fieldnames=columns, lineterminator='\n')
         w.writeheader()
         for r in rows:
             w.writerow({k: ('' if r.get(k) is None else repr(r[k]) if isinstance(r[k], float) else r[k])
-                        for k in COLUMNS})
+                        for k in columns})
     return path
 
 
