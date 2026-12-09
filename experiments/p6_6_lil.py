@@ -49,9 +49,7 @@ if _proj not in sys.path:
 
 import lilq.blas_threads  # noqa: F401  (must import before numpy)
 
-from experiments import a3_lil
-from experiments import p6_6_networks as p66
-from lilq import library_stopping as ls
+from experiments import p6_6_networks as p66      # light (the job generator and tests read SIZES without torch)
 
 ITEM = p66.ITEM
 SIZES = {'bratu_type': tuple(p * p for p in range(5, 34, 4)),
@@ -104,7 +102,9 @@ def run(bench, P, method, out_root, reference_dir=None, safeguard_s=p66.SAFEGUAR
     """One run (module docstring); returns its record. A run this commit already finished with the same
     safeguard is not run again."""
     from experiments import a3_grid
+    from experiments import a3_lil
     from experiments.p5_3_networks import finished
+    from lilq import library_stopping as ls
     if method not in METHODS:
         raise ValueError(f'method must be one of {METHODS}')
     if P not in SIZES[bench]:
@@ -134,6 +134,8 @@ def run(bench, P, method, out_root, reference_dir=None, safeguard_s=p66.SAFEGUAR
 
 def warm_up(bench, out_root, reference_dir=None, points_dir=None):
     """Both methods once, untimed, at the problem's smallest size, before the process's first timed run."""
+    from experiments import a3_lil
+    from lilq import library_stopping as ls
     prob = problem(bench, SIZES[bench][0], out_root, reference_dir, points_dir)
     out = {}
     for method in METHODS:
