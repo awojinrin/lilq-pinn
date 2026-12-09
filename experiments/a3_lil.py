@@ -88,19 +88,22 @@ def _record(prob, method, **fields):
             'boundary_weight': prob.weight, 'initial_coefficients': prob.guess, **fields}
 
 
-def _save(d, record, beta, prob, tag=''):
+def _save(d, record, beta, prob, tag='', bench=None):
+    """``bench``: the name the solution is saved under (Package 6, item 6: its problem names); default
+    the problem's."""
     d.mkdir(parents=True, exist_ok=True)
     record['tag'] = tag
     np.save(d / 'beta.npy', np.asarray(beta))
-    a3_grid.save_solution(d, prob.bench, prob.values(beta))
+    a3_grid.save_solution(d, bench or prob.bench, prob.values(beta))
     record.update(commit=current_commit(), thread_env=capture_blas_thread_env(), scipy_version=scipy.__version__,
                   slurm_job_id=os.environ.get('SLURM_JOB_ID'))
     (d / 'run.json').write_text(json.dumps(record, indent=2, default=p53._plain))
     return record
 
 
-def solve_trf(prob, deadline):
-    res = ls.run_trf(prob.residual, prob.jacobian, prob.beta0, deadline=deadline)
+def solve_trf(prob, deadline, max_nfev=None):
+    """``max_nfev``: None keeps SciPy's default (Addendum 3); Package 6 lifts it (``ls.LIFTED_NFEV``)."""
+    res = ls.run_trf(prob.residual, prob.jacobian, prob.beta0, deadline=deadline, max_nfev=max_nfev)
     return res.pop('x'), res
 
 

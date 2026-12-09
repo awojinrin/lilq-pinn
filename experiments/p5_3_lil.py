@@ -163,7 +163,12 @@ class Problem:
             self.rows = p51.ScalarRows('bratu', P, lam, problem=problem)
             self.beta0, self.guess = np.zeros(P), 'zero'
             self.setup_s = time.perf_counter() - t0
-            self.error = p216.error_fn('bratu', self.p, test_grid_reference(problem))
+            grid_ref = test_grid_reference(problem)
+            self.error = p216.error_fn('bratu', self.p, grid_ref)
+            (gx, gy), _ = grid_ref
+            dom = p216.DOMAIN['bratu']
+            Vx, Vy = p216.cheb(gx, self.p, *dom[0])[0], p216.cheb(gy, self.p, *dom[1])[0]
+            self.values = lambda b: (Vx @ np.asarray(b).reshape(self.p, self.p) @ Vy.T).ravel()   # (x_i, y_j), ij
             self._torch = lambda dev: p216.torch_residual(self.rows.rows, dev)
             self.weight = lam
             self.space = 'tensor Chebyshev on the CGL set, N/P = 10 (P2-16); the Bratu-type problem (Package 6)'

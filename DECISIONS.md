@@ -17,6 +17,56 @@ v3-dev three-way comparison run.
 
 ---
 
+## 2026-12-09 -- Package 6, item 6, batch 4: the LiL runs (trf with the cap lifted, LiL-N) and their measures
+
+**The runs** (`experiments/p6_6_lil.py`, 8.3): the trf and LiL-N runs, both on the CPU, with the 1,200 s
+safeguard and Addendum 3's clock and warm-up.
+- trf is `least_squares(method='trf')` with the analytic Jacobian, the tolerances at 1e-8 and `max_nfev`
+  10^9. `a3_lil.solve_trf` takes `max_nfev`; None keeps Addendum 3's default.
+- LiL-N is `a3_lil.solve_lbfgs`, unchanged.
+- Folder: `<out>/P6_6/lil/<bench>_P<P>/<method>_cpu/`, holding `run.json`, `beta.npy` and `solution.npz`.
+- Sizes:
+  - Bratu-type p = 5, 9, ..., 33 (item 1's);
+  - viscous Buckley-Leverett P = 64, 256, 576, 1,024, 1,600, 2,304;
+  - gravity p = 8, 16, ..., 48;
+  - Poisson-Boltzmann p = 10, 14, ..., 30, seed 0.
+- LiL-Q is not run: its rows are reused from item 1, Package 5 item 3 with item 2, item 2, and Package 4
+  item 2a.
+
+**The systems** are the reused runs' (`p5_3_lil.Problem`): Buckley-Leverett lifted sine x Chebyshev at
+10^4; Bratu-type at 10^4; Poisson-Boltzmann on Package 4's seed-0 set.
+- `same_system` takes one LiL-Q step (gelsy, rcond = eps) on our rows from a reused run's delivered iterate 0.
+  The step must give its iterate 1 within 1e-10, scaled by iterate 1's norm.
+- Laptop results: item 1's Bratu-type p = 13, 1.0e-15; item 2's gravity P = 576, 1.5e-15; all six viscous
+  sizes, at most 1.7e-15.
+
+**The viscous start (the user's decision, 9 December 2026: "Delivered iterate 0")**:
+- Viscous Buckley-Leverett's start is `pretrain_lil`, a least-squares fit of the initial data on a 50 x 50
+  grid, computed on each machine. Against the delivered (Grace) starts, the laptop's fit differs by at most
+  2.8e-14 up to P = 1,024, but by 3.5e-11 at p = 40 and 1.3e-8 at p = 48 (1.2e-8 as a function, 4.8e-7 in
+  the start residual).
+- So the viscous trf and LiL-N runs start from the reused runs' iterate 0. The six arrays are shipped in
+  `data/package6/bl_viscous_lilq_starts.npz` (47 KB), written by `write_starts` with each source, its
+  SHA-256 and the system check.
+- The sources: Package 5's published `P5_3_cost/lil/bl_P{64,256,576,1024}/lilq_cpu/betas.npy`, and item 2's
+  `bl_sine_viscous/P{1600,2304}_lam10000/betas.npy`.
+- Loading the file counts as setup. The gravity, Bratu-type and Poisson-Boltzmann runs start from zero, as
+  their LiL-Q runs did.
+
+**The measures of a LiL trial function** (`p6_6_post.Measures.lil_fields` / `of_lil`): the basis components
+at the norm's quadrature points and the values at the boundary points, the lifting included.
+- They reproduce the published errors in the norm of X: item 1, p = 13: 1.1282e-2 to 1e-13; item 2, gravity
+  P = 576 and 2,304 and viscous P = 2,304: to 1e-12.
+- The Bratu-type `Problem` gains `values` on the 201 x 201 grid. It reproduces item 1's grid L2, 3.2791e-4.
+- Tests: Measures' interior residual equals Poisson-Boltzmann's `System.residual` and Package 3's `Rows`
+  (unit weights) at the same points.
+
+**Laptop look at each problem's smallest size** (120 s safeguard; a look, not a result): both methods end by
+their tests (trf by `ftol`, LiL-N by the change test), at the same L2 error. Exception: Poisson-Boltzmann
+p = 10, where LiL-N takes 5,451 iterations and 9.3 s, against trf's 0.2 s.
+
+---
+
 ## 2026-12-09 -- Package 6: the advisor's reply to the first report; the Levenberg-Marquardt as he specifies it
 
 The reply (`Post-JCP/advisor/package6/response to report1/Package6_Reply_to_report1.md`, 9 December 2026):

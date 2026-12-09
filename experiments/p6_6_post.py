@@ -178,6 +178,32 @@ class Measures:
                 'n_quadrature': int(len(self.x)), 'n_boundary': int(len(self.boundary[0])),
                 'largest_lil_p': LARGEST_LIL[self.bench]}
 
+    # ------------------------------------------------------------ LiL trial functions
+
+    def lil_fields(self, P, beta, variant='sine'):
+        """The components at the quadrature points and the values at the boundary points of the LiL trial
+        function with coefficients ``beta`` in the problem's space of size P (tensor Chebyshev for the
+        Bratu-type problem and Poisson-Boltzmann; Buckley-Leverett's ``variant``, lifted sine x Chebyshev by
+        default, lifting included)."""
+        p, beta = int(round(math.sqrt(P))), np.asarray(beta, float)
+        xb, yb, _ = self.boundary
+        if self.bench == 'bratu_type':
+            from experiments import p5_1_weights as p51
+            mats = p51.scalar_mats('bratu', p, self.x, self.y)
+            return {c: mats[c] @ beta for c in self.components}, p51.scalar_mats('bratu', p, xb, yb)['u'] @ beta
+        if self.bench == 'pb':
+            b = self.pb.space_basis(self.x, self.y, p)
+            return {k: b[k] @ beta for k in self.components}, self.pb.space_basis(xb, yb, p, ['v'])['v'] @ beta
+        from experiments import p3_2_bl_certified as p32
+        from experiments import p5_1_weights as p51
+        space = p32.TrialSpace(variant, p, p32.case_info(BL_CASE[self.bench])['T'])
+        mats, lift = p51.bl_mats(space, self.x, self.y)
+        f = {c: mats[c] @ beta + (0 if lift is None else lift[c]) for c in self.components}
+        return f, space.evaluate(xb, yb) @ beta + space.lift(xb)
+
+    def of_lil(self, P, beta, variant='sine'):
+        return self.of_fields(*self.lil_fields(P, beta, variant))
+
     # ------------------------------------------------------------ networks
 
     def network_fields(self, model):
