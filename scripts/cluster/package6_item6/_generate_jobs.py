@@ -121,30 +121,54 @@ def cpu_job(bench, weight):
           record=f'cpu_{bench}_{weight}'))
 
 
-def pair_lines(bench, weight, item=J.ITEM, extra='', what=None):
+def pair_lines(bench, weight, item=J.ITEM, extra='', what=None, pin=False):
     """The solo check and the pairing gate (Package 5 item 3's): GATE's configuration alone on GPU 0, then
     on both GPUs at once; the job stops unless the run on GPU 0 is within 5 % of the solo. ``extra``: options
     added to the solo and gate commands (the remaining seeds' ``--rest-part``); ``what``: the configuration's
-    words in the comment."""
+    words in the comment. ``pin`` (the remaining seeds; the user's decision, 14 December 2026, after the
+    CPU-affinity diagnostic): each process on its GPU by UUID and on that GPU's CPUs (``gpu_bind``; ``taskset``),
+    and the job stops unless the two GPUs' CPU lists can pin one process each; ``pin_prefix(i)`` then starts
+    process i."""
     ci = f' --check-item {item}' if item != J.ITEM else ''
     run = f'python {JOBS_PY} {REQ} solo --bench {bench} --weight {weight}{ci}{extra} {NET}'
     what = what or f'L-BFGS, P = {J.GATE[0]}, seed 0'
-    return f'''gpus=$(nvidia-smi -L | grep -c '^GPU' || true)
+    head = f'''gpus=$(nvidia-smi -L | grep -c '^GPU' || true)
 [[ "$gpus" == 2 ]] || {{ echo "THIS JOB NEEDS BOTH A100S OF THE NODE, SEES $gpus: STOPPING"; exit 1; }}
-# The solo check: {what}, {bench} at the {weight} weight, alone on GPU 0 for 60 s
-( export CUDA_VISIBLE_DEVICES=0
-  until_end {run} )
+'''
+    if pin:
+        head += GPU_BIND + f'''# Each process on its GPU (by UUID) and on that GPU's CPUs (its PCI record), as the CPU-affinity diagnostic
+gpu_bind 0 || {{ echo "STOPPING: GPU 0 NOT FOUND"; exit 1; }}
+u0=$GPU_UUID; c0=$GPU_CPUS
+gpu_bind 1 || {{ echo "STOPPING: GPU 1 NOT FOUND"; exit 1; }}
+u1=$GPU_UUID; c1=$GPU_CPUS
+echo "GPU 0: $u0, CPUs $c0"; echo "GPU 1: $u1, CPUs $c1"
+python {JOBS_PY} affinity-check --cpus0 "$c0" --cpus1 "$c1" \\
+    || {{ echo "THE GPUS' CPU LISTS CANNOT PIN ONE PROCESS EACH: STOPPING BEFORE THE TIMED RUNS"; exit 1; }}
+'''
+    return head + f'''# The solo check: {what}, {bench} at the {weight} weight, alone on GPU 0 for 60 s
+( export CUDA_VISIBLE_DEVICES={pin_cvd(0, pin)}
+  until_end {pin_prefix(0, pin)}{run} )
 # The pairing gate: the same run on both GPUs at once for 60 s. The job stops here, before any timed run,
 # unless the one on GPU 0 is within 5% of the solo (seconds per evaluation)
 pids=()
-( export CUDA_VISIBLE_DEVICES=0
-  until_end {run} --gate 0 ) & pids+=($!)
-( export CUDA_VISIBLE_DEVICES=1
-  until_end {run} --gate 1 ) & pids+=($!)
+( export CUDA_VISIBLE_DEVICES={pin_cvd(0, pin)}
+  until_end {pin_prefix(0, pin)}{run} --gate 0 ) & pids+=($!)
+( export CUDA_VISIBLE_DEVICES={pin_cvd(1, pin)}
+  until_end {pin_prefix(1, pin)}{run} --gate 1 ) & pids+=($!)
 for pid in "${{pids[@]}}"; do wait "$pid" || true; done
 timeout 5m python {JOBS_PY} gate --bench {bench} --weight {weight} --gpu 0{ci}{extra} --out "$PKG" \\
     || {{ echo "THE PAIRING GATE DID NOT PASS (see above): STOPPING BEFORE THE TIMED RUNS"; exit 1; }}
 '''
+
+
+def pin_cvd(i, pin):
+    """CUDA_VISIBLE_DEVICES of process i: the GPU's index, or its UUID when pinned (``pair_lines``)."""
+    return f'$u{i}' if pin else str(i)
+
+
+def pin_prefix(i, pin):
+    """What starts process i: nothing, or ``taskset`` on GPU i's CPUs when pinned (``pair_lines``)."""
+    return f'taskset -c "$c{i}" ' if pin else ''
 
 
 def gpu_job(bench, weight):

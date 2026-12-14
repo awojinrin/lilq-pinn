@@ -310,3 +310,89 @@ def test_the_venv_pins_are_the_runs_torch_and_sympy_and_nothing_from_the_modules
     from lilq.provenance import REQUIRED_TORCH_VERSION
     assert pins['torch'] == f'{REQUIRED_TORCH_VERSION}+cu126' and pins['sympy'] == '1.14.0'
     assert not {'numpy', 'scipy', 'pytest', 'threadpoolctl'} & set(pins)       # the modules' own
+
+
+
+# ---------------------------------------------------------------- pinning (the user's decision, 14 December 2026)
+
+def test_every_a100_process_of_the_remaining_seeds_is_pinned_and_seed0_is_not(made):
+    folder, written, *_ = made
+    n = 0
+    for stage, js in written.items():
+        for name in _nets(js):
+            if '_gpu_' not in name:
+                continue
+            text = (folder / name).read_text()
+            body = text.split('set -euo pipefail\n', 1)[1]
+            starts = re.findall(r'export CUDA_VISIBLE_DEVICES=(\S+)\n  until_end (.*)', body)
+            assert len(starts) == 5                                     # solo, two gate runs, two parts
+            for cvd, cmd in starts:
+                i = cvd[-1]
+                assert cvd == f'$u{i}' and cmd.startswith(f'taskset -c "$c{i}" python '), (name, cvd, cmd)
+            assert body.index('affinity-check') < body.index(' solo --bench ')
+            n += 1
+    assert n
+    for f in (CLUSTER / 'package6_item6').glob('p6s_gpu_*.slurm'):
+        assert 'taskset' not in f.read_text() and 'gpu_bind' not in f.read_text()
+
+
+@pytest.mark.skipif(os.name == 'nt', reason='runs the bash job script')
+def test_a_pinned_a100_job_runs_every_process_on_its_gpus_cpus(tmp_path):
+    folder, written, *_ = _make(tmp_path / 'made')
+    name = next(n for js in written.values() for n in _nets(js) if '_gpu_' in n)
+    body = (folder / name).read_text().split('set -euo pipefail\n', 1)[1]
+    bin_ = tmp_path / 'bin'
+    bin_.mkdir()
+    scripts = {
+        'nvidia-smi': 'case "$*" in *--query-gpu*) echo "0, GPU-aaa, 00000000:07:00.0"; echo "1, GPU-bbb, 00000000:B7:00.0";; '
+                      '-L) echo "GPU 0: A100"; echo "GPU 1: A100";; esac\n',
+        'taskset': 'echo "taskset $2 for: ${*:3:5}" >> "$LOG"; shift 2; exec "$@"\n',
+        'python': 'echo "python $* CVD=${CUDA_VISIBLE_DEVICES:-}" >> "$LOG"\nexit 0\n'}
+    for k, v in scripts.items():
+        (bin_ / k).write_text('#!/bin/bash\n' + v)
+        (bin_ / k).chmod(0o755)
+    for bus, cpus in (('0000:07:00.0', '0-46:2'), ('0000:b7:00.0', '1-47:2')):
+        d = tmp_path / 'sys' / 'bus' / 'pci' / 'devices' / bus
+        d.mkdir(parents=True)
+        (d / 'local_cpulist').write_text(cpus + '\n')
+    env = dict(os.environ, PATH=f"{bin_}:{os.environ['PATH']}", LOG=str(tmp_path / 'log'), PKG='pkg', RESULTS='res',
+               LILQ_SYSFS=str(tmp_path / 'sys'))
+    out = subprocess.run(['bash', '-c', 'set -euo pipefail\n' + body], env=env, capture_output=True, text=True, timeout=60)
+    assert out.returncode == 0 and 'PAIR' in out.stdout and 'DONE' in out.stdout, out.stdout + out.stderr
+    assert 'GPU 0: GPU-aaa, CPUs 0-46:2' in out.stdout and 'GPU 1: GPU-bbb, CPUs 1-47:2' in out.stdout
+    log = (tmp_path / 'log').read_text().splitlines()
+    runs = [l for l in log if l.startswith('python ') and (' solo ' in l or ' net ' in l)]
+    assert len(runs) == 5
+    for l in runs:
+        gpu = '1' if ('--gate 1' in l or re.search(r'--part (\d+)/', l) and int(re.search(r'--part (\d+)/', l).group(1)) % 2) else '0'
+        assert l.endswith('CVD=GPU-aaa' if gpu == '0' else 'CVD=GPU-bbb'), l
+    pins = [l for l in log if l.startswith('taskset ')]
+    assert sum('0-46:2' in l for l in pins) == 3 and sum('1-47:2' in l for l in pins) == 2
+
+
+@pytest.mark.skipif(os.name == 'nt', reason='runs the bash job script')
+def test_a_pinned_a100_job_stops_before_its_runs_when_the_cpu_lists_overlap(tmp_path):
+    folder, written, *_ = _make(tmp_path / 'made')
+    name = next(n for js in written.values() for n in _nets(js) if '_gpu_' in n)
+    body = (folder / name).read_text().split('set -euo pipefail\n', 1)[1]
+    bin_ = tmp_path / 'bin'
+    bin_.mkdir()
+    scripts = {
+        'nvidia-smi': 'case "$*" in *--query-gpu*) echo "0, GPU-aaa, 00000000:07:00.0"; echo "1, GPU-bbb, 00000000:B7:00.0";; '
+                      '-L) echo "GPU 0: A100"; echo "GPU 1: A100";; esac\n',
+        'taskset': 'echo "taskset $*" >> "$LOG"\n',
+        'python': 'echo "python $*" >> "$LOG"\ncase "$*" in *affinity-check*) exit 1;; esac\nexit 0\n'}
+    for k, v in scripts.items():
+        (bin_ / k).write_text('#!/bin/bash\n' + v)
+        (bin_ / k).chmod(0o755)
+    for bus in ('0000:07:00.0', '0000:b7:00.0'):
+        d = tmp_path / 'sys' / 'bus' / 'pci' / 'devices' / bus
+        d.mkdir(parents=True)
+        (d / 'local_cpulist').write_text('0-47\n')
+    env = dict(os.environ, PATH=f"{bin_}:{os.environ['PATH']}", LOG=str(tmp_path / 'log'), PKG='pkg', RESULTS='res',
+               LILQ_SYSFS=str(tmp_path / 'sys'))
+    out = subprocess.run(['bash', '-c', 'set -euo pipefail\n' + body], env=env, capture_output=True, text=True,
+                         timeout=60)
+    assert out.returncode != 0 and 'CANNOT PIN ONE PROCESS EACH: STOPPING' in out.stdout, out.stdout + out.stderr
+    log = (tmp_path / 'log').read_text()
+    assert 'taskset' not in log and ' solo ' not in log and ' net ' not in log

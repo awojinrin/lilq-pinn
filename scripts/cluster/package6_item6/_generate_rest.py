@@ -99,16 +99,17 @@ def gpu_job(bench, weight, parts, e, ns):
     first = parts[0]
     j = int(first.split('/')[0]) // 2 + 1
     total = int(first.split('/')[1]) // 2
-    procs = ''.join(f'( export CUDA_VISIBLE_DEVICES={i}\n  until_end python {g6.JOBS_PY} {g6.REQ} net --stage rest '
+    procs = ''.join(f'( export CUDA_VISIBLE_DEVICES={g6.pin_cvd(i, True)}\n  until_end {g6.pin_prefix(i, True)}'
+                    f'python {g6.JOBS_PY} {g6.REQ} net --stage rest '
                     f'--bench {bench} --weight {weight} --device cuda --part {p} {g6.NET} ) & pids+=($!)\n'
                     for i, p in enumerate(parts))
     what = f'the L-BFGS run of the largest size in part {first} (p6_6_jobs.gate_config)'
     return (f'gpu-{bench.replace("_", "-")}-{weight}-{j}of{total}', 'gpu-pair', g6.walltime(e), e, sum(ns),
             f'''# Package 6, item 6 (8.4), the remaining seeds: {bench} at the {weight} weight on the A100, parts
 # {parts[0]} and {parts[1]} of the runs ({ns[0]} and {ns[1]} runs), two at a time on a whole two-A100 node, one per GPU,
-# 24 threads each, after the solo check and the pairing gate. Estimate {e / 3600:.2f} h.
-''', g6.body(g6.pair_lines(bench, weight, extra=f' --rest-part {first}', what=what)
-             + f'# The pair: process i on GPU i, part {parts[0]} and {parts[1]}\npids=()\n{procs}'
+# 24 threads each on that GPU's CPUs, after the solo check and the pairing gate. Estimate {e / 3600:.2f} h.
+''', g6.body(g6.pair_lines(bench, weight, extra=f' --rest-part {first}', what=what, pin=True)
+             + f'# The pair: process i on GPU i and its CPUs, part {parts[0]} and {parts[1]}\npids=()\n{procs}'
              + g6.WAIT_ALL.format(what=f'THE {bench.upper()} {weight.upper()} PAIR {j} OF {total}'),
              g6.THREADS24, f'rest_gpu_{bench}_{weight}_{first.replace("/", "of")}'))
 

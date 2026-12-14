@@ -17,6 +17,46 @@ v3-dev three-way comparison run.
 
 ---
 
+## 2026-12-14 -- Package 6, item 6: the diagnostic's result, and pinning for the remaining seeds (the user's decision)
+
+**The diagnostic** (stage p6a, job 20950677, FY2027) ran the gate's configuration on viscous Buckley-Leverett
+at the LiL weight (L-BFGS, P = 2,500, seed 0), in 60 s windows, twice. GPU 0's CPUs were the even cores
+0-46 and GPU 1's the odd cores 1-47, 24 each, disjoint. Each paired run against the solo run on GPU 0
+(the gate's comparison; it passes within 5%):
+
+| | repeat 1, GPU 0 | repeat 1, GPU 1 | repeat 2, GPU 0 | repeat 2, GPU 1 |
+|---|---|---|---|---|
+| unpinned, as seed 0 | -10.4% | +9.8% | +32.2% | +0.5% |
+| pinned to the GPU's CPUs | -2.8% | -0.2% | +0.9% | +8.3% |
+
+- **Solo runs.** Unpinned they took 12.86 to 14.54 ms per evaluation (mean 13.47, a 13% spread); pinned,
+  12.85 to 13.27 ms (mean 13.08, a 3% spread).
+- **Which GPU lost when unpinned varied.** It was GPU 1 in repeat 1, so the cause is the two processes'
+  threads sharing the node's cores, not one GPU.
+
+**The user's decision (14 December 2026): option 1, pin.** In the remaining seeds' A100 jobs
+(`_generate_rest.gpu_job`; `pair_lines(..., pin=True)`), each of the five processes (the solo check, the two
+gate runs, the two parts) runs:
+- on its GPU, by UUID (`CUDA_VISIBLE_DEVICES`);
+- on that GPU's CPUs (`taskset`, from the GPU's PCI record, `gpu_bind`), as in the diagnostic.
+
+The job stops before its runs unless the two lists can pin one process each (`affinity-check`).
+
+**What stays as it was:**
+- the seed-0 stage (unpinned; its scripts are unchanged);
+- the gate and its 5% limit;
+- the runs, seeds, sizes and devices.
+
+**The options not taken:**
+- Keep unpinned, as seed 0: 3 of the 4 unpinned windows fail the gate, and there are more than ten A100
+  jobs in the remaining seeds.
+- One run at a time: twice the A100 node-hours.
+
+**For the second report:**
+- Seed 0's A100 times are unpinned; the remaining seeds' are pinned.
+- Pinned solo runs averaged about 3% faster, inside the unpinned runs' 13% spread.
+- The table above is the reason.
+
 ## 2026-12-14 -- Package 6, item 6: the second account's folder, venv and guard
 
 The remaining seeds' jobs that do not fit on the FY2027 account (stage `p6r2`) run on the second
