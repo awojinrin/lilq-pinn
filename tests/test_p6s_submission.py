@@ -133,6 +133,25 @@ def test_device_choice_is_the_replys_rule(tmp_path):
     assert J.choose(tmp_path, 'pb', 2500, False, 'nominal')['device'] == 'cpu'      # chosen per weight
 
 
+def test_a_configuration_with_no_device_chosen_is_reported_and_fails_the_adam_job(tmp_path, capsys):
+    """A seed-0 L-BFGS run missing (its network job failed or ran out of time): the Adam then L-BFGS jobs say
+    so, by name, and end in failure; ``list`` keeps stdout to the count the A100 job reads."""
+    import json
+    for device in ('cpu', 'cuda'):                     # P = 2,500 chosen; the deep network's runs missing
+        d = p66.run_dir_of(tmp_path, 'pb', 2500, 'nil_n', 0, device, 'lil')
+        d.mkdir(parents=True)
+        (d / 'run.json').write_text(json.dumps({'time_s': 9.0 if device == 'cpu' else 5.0, 'solver_s': 1.0,
+                                                'exit': 'test', 'test': 'gtol'}))
+    assert J.unchosen(tmp_path, 'pb', 'lil') == [J.size_name(J.DEEP_P, True)]
+    with pytest.raises(SystemExit, match='no device chosen'):
+        J.main(['adam-large', '--bench', 'pb', '--weight', 'lil', '--device', 'cpu', '--out', str(tmp_path)])
+    out = capsys.readouterr().out
+    assert 'NO DEVICE CHOSEN: pb P8x20 wlil' in out and 'no runs for this device' in out
+    J.main(['list', '--stage', 'adam-large', '--device', 'cuda', '--out', str(tmp_path)])
+    got = capsys.readouterr()
+    assert got.out.strip() == '1' and 'NO DEVICE CHOSEN: pb P8x20 wlil' in got.err
+
+
 def test_every_job_checks_the_openmp_library_and_records_itself_before_any_run():
     import importlib.util as iu
     for d in GEN.DRIVERS:

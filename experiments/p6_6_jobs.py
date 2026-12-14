@@ -121,6 +121,19 @@ def adam_large_runs(out_root, bench, weight, device):
     return [(P, deep, 'nil_n_adam') for P, deep in LARGE if choose(out_root, bench, P, deep, weight)['device'] == device]
 
 
+def unchosen(out_root, bench, weight):
+    """The large configurations of ``bench`` at ``weight`` with no device chosen (a seed-0 L-BFGS run is
+    missing: its network job failed or ran out of time). Prints one line for each, to ``stream``."""
+    return [size_name(P, deep) for P, deep in LARGE if choose(out_root, bench, P, deep, weight)['device'] is None]
+
+
+def warn_unchosen(sizes, bench, weight, stream=None):
+    for s in sizes:
+        print(f'NO DEVICE CHOSEN: {bench} P{s} w{weight}: a seed-0 L-BFGS run is missing; resubmit its network '
+              f'job, then this one (its Adam then L-BFGS run is not made until then)', file=stream or sys.stdout,
+              flush=True)
+
+
 def repeat_runs(device):
     bench, P, seed, weight = REPEAT
     return [(P, False, m) for m in SMALL_METHODS[device] if m in p66.DEVICES and device in p66.DEVICES[m]
@@ -277,6 +290,9 @@ def main(argv=None):
     a = ap.parse_args(argv)
     if a.cmd == 'list':
         if a.stage == 'adam-large':            # prints the number of runs (the A100 job skips its gate at 0)
+            for b in STAGE_BENCHES:            # the job reads stdout: the warnings go to stderr
+                for w in p66.WEIGHTS:
+                    warn_unchosen(unchosen(a.out, b, w), b, w, sys.stderr)
             print(sum(len(adam_large_runs(a.out, b, w, a.device)) for b in STAGE_BENCHES for w in p66.WEIGHTS))
             return
         print(json.dumps({str(k): v for k, v in stage_counts().items()}, indent=2))
@@ -326,14 +342,20 @@ def main(argv=None):
                 else adam_large_runs(a.out, a.bench, a.weight, a.device))
         todo = part_of(todo, a.part)
         label = f'{a.cmd}_{a.bench}_w{a.weight}_{a.device}_{a.part.replace("/", "of")}'
+        missing = unchosen(a.out, a.bench, a.weight) if a.cmd == 'adam-large' else []
+        warn_unchosen(missing, a.bench, a.weight)
         if not todo:
             print(f'{label}: no runs for this device', flush=True)
+            if missing:
+                raise SystemExit(f'{len(missing)} configuration(s) with no device chosen: see above')
             return
         t = time.perf_counter()
         failed = run_list(a.bench, a.weight, a.device, todo, a.out, a.reference_dir, a.safeguard, a.tag, label)
         print(f'{label}: {len(todo)} runs in {time.perf_counter() - t:.0f} s wall-clock', flush=True)
     if failed:
         raise SystemExit(f'{failed} run(s) failed: see error.json in their folders')
+    if a.cmd == 'adam-large' and missing:
+        raise SystemExit(f'{len(missing)} configuration(s) with no device chosen: see above')
 
 
 if __name__ == '__main__':
