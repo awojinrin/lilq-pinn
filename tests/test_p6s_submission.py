@@ -43,7 +43,7 @@ def _body(name):
 
 def test_job_scripts_their_classes_and_the_su_plan():
     js = GEN.jobs()
-    assert {p.stem for p in P6S.glob('*.slurm')} == set(JOBS)
+    assert {p.stem for p in P6S.glob('p6s_*.slurm')} == set(JOBS)
     assert len(JOBS) == 20
     for name in JOBS:
         short, cls = js[f'{name}.slurm'][:2]
@@ -260,7 +260,7 @@ def test_every_input_is_checked_and_exists():
 def test_p6s_is_a_stage_of_the_cluster_scripts():
     cluster = REPO / 'scripts' / 'cluster'
     assert 'p6s)  export PKG="$RESULTS/package6_item6_seed0"' in (cluster / 'env.sh').read_text()
-    assert '|a3e|a3f|p6|p6s|p6r1|p6r2)$' in (cluster / 'sbatch.sh').read_text()
+    assert '|a3e|a3f|p6|p6s|p6r1|p6r2|p6a)$' in (cluster / 'sbatch.sh').read_text()
     assert 'LILQ_WAVE" == p6s' in (cluster / 'submit_lib.sh').read_text()
     assert _module('stage_report', cluster / 'package2' / 'stage_report.py').STAGES['p6s'] == 'package6_item6_seed0'
 

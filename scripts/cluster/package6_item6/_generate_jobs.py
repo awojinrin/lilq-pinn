@@ -60,6 +60,20 @@ RATE = {'cpu': 24, 'timed-cpu': 48, 'gpu-pair': 192}   # SU per hour on Grace (s
 RUN_S = SAFEGUARD_S + RUN_FIXED_S
 
 
+# gpu_bind i: GPU_UUID and GPU_CPUS of the node's GPU i (nvidia-smi's order), the CPUs from the GPU's own PCI
+# record (sysfs local_cpulist; LILQ_SYSFS overrides /sys in the tests). The CPU-affinity diagnostic (stage p6a).
+GPU_BIND = '''gpu_bind() {
+    local line bus
+    line=$(nvidia-smi --query-gpu=index,uuid,pci.bus_id --format=csv,noheader | awk -F', *' -v i="$1" '$1 == i')
+    [[ -n "$line" ]] || { echo "NO GPU $1 IN nvidia-smi"; return 1; }
+    GPU_UUID=$(awk -F', *' '{print $2}' <<<"$line")
+    bus=$(awk -F', *' '{print $3}' <<<"$line" | tr 'A-F' 'a-f')
+    bus=${bus#0000}                          # nvidia-smi: 00000000:07:00.0; sysfs: 0000:07:00.0
+    GPU_CPUS=$(cat "${LILQ_SYSFS:-/sys}/bus/pci/devices/$bus/local_cpulist") || { echo "NO CPU LIST FOR GPU $1 ($bus)"; return 1; }
+}
+'''
+
+
 def walltime(seconds):
     m = max(15, -(-int(seconds * MARGIN) // 900) * 15)
     return f'{m // 60:02d}:{m % 60:02d}:00'

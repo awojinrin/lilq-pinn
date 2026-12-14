@@ -86,6 +86,7 @@ REST_SEEDS = {'small': (1, 2, 3, 4), 'large': (1, 2)}     # 8.4: seeds 0 to 4; a
 REST_SMALL_METHODS = {'cpu': ('nil_n', 'nil_n_adam', 'nil_q'), 'cuda': ('nil_n', 'nil_n_adam', 'nil_q', 'lm')}
 CHOSEN_METHODS = ('nil_n', 'nil_n_adam')                  # on the device chosen at seed 0 (8.4, the reply's 1.3)
 CHOICES_FILE = Path(_proj) / 'data' / 'package6' / 'item6_device_choice.json'
+AFFINITY_ITEM = f'{ITEM}/affinity'                  # the CPU-affinity diagnostic's windows (stage p6a)
 TIMES_FILE = Path(_proj) / 'data' / 'package6' / 'item6_seed0_times.json'   # the remaining seeds' job plan
 
 
@@ -326,6 +327,53 @@ def gate(bench, weight, gpu, out_root, item=ITEM, config=None):
     return a3n.gate(out_root, bench, P, method, seed, 'cuda', gpu, deep, item=item, weight=weight)
 
 
+def cpulist(text):
+    """The CPUs of a Linux CPU list (``0-23,48-71``), sorted."""
+    out = set()
+    for part in str(text).strip().split(','):
+        if part:
+            a, _, b = part.partition('-')
+            out.update(range(int(a), int(b or a) + 1))
+    return sorted(out)
+
+
+def affinity_check(cpus0, cpus1):
+    """The two GPUs' local CPU lists (from their PCI records) can pin one process each: both non-empty and
+    disjoint. Returns the record; ``passed`` False otherwise."""
+    a, b = cpulist(cpus0), cpulist(cpus1)
+    return {'cpus0': cpus0, 'cpus1': cpus1, 'n0': len(a), 'n1': len(b), 'overlap': len(set(a) & set(b)),
+            'passed': bool(a and b and not set(a) & set(b))}
+
+
+def window(bench, weight, out_root, label, tag=''):
+    """One 60 s window of the gate's configuration (``GATE``, seed 0) into ``AFFINITY_ITEM/<label>``, with the
+    process's CPU affinity and visible GPU in the record (the CPU-affinity diagnostic)."""
+    from experiments import a3_networks as a3n
+    P, deep, method = GATE
+    aff = sorted(os.sched_getaffinity(0)) if hasattr(os, 'sched_getaffinity') else []
+    extra = {'item': ITEM, 'weight': weight, 'lambda_bc': p66.weight_value(bench, weight), 'label': label,
+             'cpu_affinity_n': len(aff), 'cpu_affinity_min': min(aff, default=None),
+             'cpu_affinity_max': max(aff, default=None),
+             'cuda_visible_devices': os.environ.get('CUDA_VISIBLE_DEVICES')}
+    return a3n.solo(bench, P, method, 0, out_root, 'cuda', deep, None, tag, item=f'{AFFINITY_ITEM}/{label}',
+                    weight=weight, solve_kw=p66.solver_args(bench, method, weight), extra=extra)
+
+
+def affinity_table(out_root):
+    """Every window's seconds per evaluation, by label; written to ``AFFINITY_ITEM/affinity.json``."""
+    from experiments import a3_networks as a3n
+    rows = []
+    for rj in sorted((Path(out_root) / AFFINITY_ITEM).glob('*/networks_checks/solo_*/run.json')):
+        rec = json.loads(rj.read_text())
+        rows.append({k: rec.get(k) for k in ('label', 'evaluations', 'solver_s', 'cpu_affinity_n', 'cpu_affinity_min',
+                                             'cpu_affinity_max', 'cuda_visible_devices', 'slurm_job_id')}
+                    | {'s_per_evaluation': a3n.seconds_per_evaluation(rec)})
+    out = Path(out_root) / AFFINITY_ITEM
+    out.mkdir(parents=True, exist_ok=True)
+    (out / 'affinity.json').write_text(json.dumps(rows, indent=2))
+    return rows
+
+
 def pairing(out_root, item=ITEM):
     from experiments import a3_networks as a3n
     return a3n.pairing(out_root, item=item, paired_dir=lambda root, s: p66.run_dir_of(
@@ -388,6 +436,14 @@ def main(argv=None):
         q.add_argument('--rest-part', help="the remaining seeds: the job's first part i/n (its gate configuration "
                                           "and check folder)")
         q.add_argument('--choices', default=str(CHOICES_FILE))
+    wi = sub.add_parser('window', help="the CPU-affinity diagnostic: one 60 s window of the gate's configuration")
+    _common(wi, device=False)
+    wi.add_argument('--label', required=True)
+    ac = sub.add_parser('affinity-check', help="exit 1 unless the two GPUs' CPU lists are non-empty and disjoint")
+    ac.add_argument('--cpus0', required=True)
+    ac.add_argument('--cpus1', required=True)
+    at = sub.add_parser('affinity', help="the diagnostic's table: seconds per evaluation of every window")
+    at.add_argument('--out', required=True)
     pa = sub.add_parser('pairing', help='after the jobs: every solo run against its paired run')
     pa.add_argument('--out', required=True)
     pa.add_argument('--check-item', default=ITEM)
@@ -409,6 +465,19 @@ def main(argv=None):
     if a.cmd == 'freeze-choices':
         rows = freeze_choices(a.out, a.bench)
         print(json.dumps({k: r['device'] for k, r in rows.items()}, indent=2), flush=True)
+        return
+    if a.cmd == 'affinity-check':
+        res = affinity_check(a.cpus0, a.cpus1)
+        print(json.dumps(res), flush=True)
+        if not res['passed']:
+            raise SystemExit(1)
+        return
+    if a.cmd == 'affinity':
+        for r in affinity_table(a.out):
+            spe = r['s_per_evaluation']
+            print(f"{r['label']:<22} {r['evaluations'] or 0:>6} evaluations  "
+                  f"{(spe or 0) * 1e3:7.3f} ms each  cpus {r['cpu_affinity_n']} ({r['cpu_affinity_min']}-"
+                  f"{r['cpu_affinity_max']})  gpu {r['cuda_visible_devices']}", flush=True)
         return
     if a.cmd == 'freeze-times':
         print(f'{len(freeze_times(a.out))} seed-0 times written to {TIMES_FILE}', flush=True)
@@ -449,6 +518,12 @@ def main(argv=None):
         print(json.dumps({'S3 passed': res['passed']}), flush=True)
         if not res['passed']:
             raise SystemExit('S3 FAILED')
+        return
+    if a.cmd == 'window':
+        p66.warm_up(a.bench, 'cuda', a.weight)
+        rec = window(a.bench, a.weight, a.out, a.label, a.tag)
+        print(json.dumps({k: rec.get(k) for k in ('label', 'evaluations', 'solver_s', 'cpu_affinity_n',
+                                                  'cuda_visible_devices')}), flush=True)
         return
     if a.cmd == 'solo':
         p66.warm_up(a.bench, 'cuda', a.weight)

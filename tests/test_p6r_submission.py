@@ -183,7 +183,7 @@ def test_p6r_stages_and_the_run_folder_setting():
     assert 'LILQ_HOME="${LILQ_HOME:-$SCRATCH/lilq-run}"' in env
     code = '\n'.join(l for l in env.splitlines() if not l.lstrip().startswith('#'))
     assert code.count('$SCRATCH/lilq-run') == 1                 # the default only
-    assert '|p6s|p6r1|p6r2)$' in (CLUSTER / 'sbatch.sh').read_text()
+    assert '|p6s|p6r1|p6r2|p6a)$' in (CLUSTER / 'sbatch.sh').read_text()
     assert 'LILQ_WAVE" == p6r1 || "$LILQ_WAVE" == p6r2' in (CLUSTER / 'submit_lib.sh').read_text()
     st = _module('stage_report', CLUSTER / 'package2' / 'stage_report.py').STAGES
     assert st['p6r1'] == 'package6_item6_rest1' and st['p6r2'] == 'package6_item6_rest2'

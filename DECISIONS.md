@@ -17,6 +17,50 @@ v3-dev three-way comparison run.
 
 ---
 
+## 2026-12-14 -- Package 6, item 6: the seed-0 gates that failed, and the CPU-affinity diagnostic (stage p6a)
+
+**What happened.** The seed-0 stage's preflight passed, and the three LiL jobs ended in 6 to 10 minutes,
+every run by its own test. Four of nine pairing gates failed, each before any timed run:
+
+| Job | First try | Second try |
+|---|---|---|
+| viscous Buckley-Leverett, nominal weight | +10.6% | passed (node g001) |
+| viscous Buckley-Leverett, LiL weight | +40.4% | +5.8% (node g002) |
+| Poisson-Boltzmann, LiL weight | +6.6% | passed (node g041) |
+
+The limit is 5%. In every failure the paired run on GPU 0 was the slow one; the paired run on GPU 1 was as
+fast as the solo run (on GPU 0) or faster. In evaluations per 60 s (GPU 0 paired, GPU 1 paired, solo):
+- 3,047, 4,364, 3,369;
+- 3,226, 4,654, 4,528;
+- 4,056, 4,562, 4,322;
+- 3,898, 4,308, 4,122.
+
+Package 5 item 3's gates, at P = 225 to 1,024, passed at -2% to +3%. At P = 2,500 an L-BFGS evaluation
+takes about 15 ms and is bound by its host side (Python, kernel launches). The seed-0 jobs do not pin: each
+process has 24 threads anywhere on the node's 48 cores.
+
+**Steps taken** (the user's choice, option 1: resubmit as is):
+- The three failed jobs were resubmitted. The Adam jobs and the report were cancelled and resubmitted,
+  waiting on the new job IDs; the repeat job was kept.
+- The Buckley-Leverett job at the LiL weight was resubmitted a third time.
+
+**Option 3, started on the user's request: the CPU-affinity diagnostic** (`_generate_affinity.py`, stage
+`p6a`, `results/package6_item6_affinity`). One two-A100 node runs the gate's configuration on viscous
+Buckley-Leverett at the LiL weight, in 60 s windows, twice over:
+- unpinned, as the seed-0 jobs: alone on GPU 0, alone on GPU 1, then both at once;
+- pinned, the same three: each process on its GPU by UUID, and on that GPU's CPUs (`taskset`).
+
+The CPUs come from the GPU's own PCI record (`gpu_bind`, sysfs `local_cpulist`). `affinity-check` skips
+the pinned windows unless the two lists are non-empty and disjoint. Each window records its process's CPU
+affinity and visible GPU, and the job prints the table of seconds per evaluation at the end of its log.
+About 25 min, 144 SU requested.
+
+It runs from its own folder (`LILQ_HOME`), so the seed-0 stage's tree, which its pending jobs will still
+start from, is not touched.
+
+**Not decided yet:** pinning for the later stages. That goes to the user with the diagnostic's table,
+including how much pinning changes a solo run, since seed 0's A100 times are unpinned.
+
 ## 2026-12-14 -- Package 6, item 6, batches 7 and 8: the remaining seeds (stages p6r1, p6r2), built while seed 0 runs
 
 **Context.** The seed-0 stage was submitted on 14 December 2026 on the FY2027 account. The user's instruction of
