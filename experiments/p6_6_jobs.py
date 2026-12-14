@@ -20,6 +20,14 @@ L-BFGS run has the shorter ``time_s`` (setup and pretraining included), chosen p
 ``<out>/P6_6/device_choice/<bench>_P<size>_w<weight>.json``. The rule is applied as written when both runs
 reached the safeguard (their ``time_s`` then differ by setup and pretraining only), and the report says so.
 
+**The remaining seeds** (``rest_runs``), from the table of 8.4, at both weights:
+- configurations up to 1,024 parameters: seeds 1 to 4 of L-BFGS, Adam then L-BFGS and NiL-Q on both devices,
+  and of the Levenberg-Marquardt on the A100;
+- P = 2,500 and the deep network: seeds 1 and 2 of L-BFGS and of Adam then L-BFGS on the device chosen at
+  seed 0, and of the Levenberg-Marquardt on the A100.
+The choices are read from one committed file, ``CHOICES_FILE``, written from the seed-0 stage's results by
+``freeze_choices``, so that the jobs on every account read the same input.
+
 **S5, repeatability** (:func:`repeat_runs`): Addendum 3 repeats one configuration per method (Burgers, which
 item 6 does not run). Item 6 repeats viscous Buckley-Leverett, P = 64, seed 0, at the nominal weight, each
 method on its device (the Levenberg-Marquardt on the A100), and the LiL ``trf`` and LiL-N runs at P = 64,
@@ -33,6 +41,8 @@ is L-BFGS at P = 2,500, seed 0, at the job's weight (``GATE``).
 Usage (the jobs; ``--require-openmp module`` on Grace)::
 
     python experiments/p6_6_jobs.py net   --bench B --weight W --device D --part i/n --out <root> --reference-dir <ref>
+    python experiments/p6_6_jobs.py net   --stage rest --bench B --weight W --device D --part i/n --out <root> ...
+    python experiments/p6_6_jobs.py freeze-choices --out <seed-0 root>   (writes CHOICES_FILE, laptop)
     python experiments/p6_6_jobs.py lil   --bench B [--sizes P ...] [--methods trf lbfgs] --out <root> --reference-dir <ref>
     python experiments/p6_6_jobs.py adam-large --bench B --weight W --device D --part i/n --out <root> --reference-dir <ref>
     python experiments/p6_6_jobs.py repeat --device D --out <root> --reference-dir <ref>
@@ -72,15 +82,67 @@ REPEAT = ('bl', 64, 0, 'nominal')                   # S5: bench, P, seed, weight
 REPEAT_LIL = ('bl', 64)
 ADAM_GATE_ITEM = f'{ITEM}/adam_large'               # the Adam-large A100 job's gate checks
 ADAM_GATE = ('bl', 'nominal')                       # its gate's problem and weight (GATE's configuration)
+REST_SEEDS = {'small': (1, 2, 3, 4), 'large': (1, 2)}     # 8.4: seeds 0 to 4; at the large sizes seeds 0 to 2
+REST_SMALL_METHODS = {'cpu': ('nil_n', 'nil_n_adam', 'nil_q'), 'cuda': ('nil_n', 'nil_n_adam', 'nil_q', 'lm')}
+CHOSEN_METHODS = ('nil_n', 'nil_n_adam')                  # on the device chosen at seed 0 (8.4, the reply's 1.3)
+CHOICES_FILE = Path(_proj) / 'data' / 'package6' / 'item6_device_choice.json'
 
 
 def seed0_runs(bench, weight, device):
-    """The seed-0 stage's runs of one problem, weight and device: ``[(P, deep, method), ...]``, sizes in
+    """The seed-0 stage's runs of one problem, weight and device: ``[(P, deep, method, seed), ...]``, sizes in
     increasing order, then the deep network (Adam then L-BFGS at the large sizes apart: ``adam_large_runs``)."""
     if weight not in p66.WEIGHTS or device not in SMALL_METHODS:
         raise ValueError(f'weight in {p66.WEIGHTS}, device in {tuple(SMALL_METHODS)}')
-    runs = [(P, False, m) for P in SMALL[bench] for m in SMALL_METHODS[device]]
-    return runs + [(P, deep, m) for P, deep in LARGE for m in LARGE_METHODS[device]]
+    runs = [(P, False, m, 0) for P in SMALL[bench] for m in SMALL_METHODS[device]]
+    return runs + [(P, deep, m, 0) for P, deep in LARGE for m in LARGE_METHODS[device]]
+
+
+def choice_key(bench, P, deep, weight):
+    return f'{bench}_P{size_name(P, deep)}_w{weight}'
+
+
+def freeze_choices(out_root, benches=STAGE_BENCHES, path=CHOICES_FILE):
+    """``CHOICES_FILE`` from a seed-0 stage's results: every large configuration of ``benches`` at both weights,
+    recomputed from the seed-0 L-BFGS runs (:func:`choose`). Rows already in the file for other problems are
+    kept (the gravity case is added after its own seed-0 stage); a row that would change raises. Raises if a
+    configuration has no device chosen. Returns the file's rows."""
+    path = Path(path)
+    rows = json.loads(path.read_text()) if path.exists() else {}
+    for bench in benches:
+        for weight in p66.WEIGHTS:
+            for P, deep in LARGE:
+                row = choose(out_root, bench, P, deep, weight)
+                key = choice_key(bench, P, deep, weight)
+                if row['device'] is None:
+                    raise ValueError(f'{key}: no device chosen ({row["reason"]})')
+                if key in rows and rows[key]['device'] != row['device']:
+                    raise ValueError(f'{key}: {rows[key]["device"]} in {path.name}, {row["device"]} now')
+                rows[key] = row
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(dict(sorted(rows.items())), indent=2) + '\n', encoding='utf-8', newline='\n')
+    return rows
+
+
+def chosen_device(bench, P, deep, weight, path=CHOICES_FILE):
+    """The device chosen at seed 0 for one large configuration and weight, from ``CHOICES_FILE``."""
+    rows = json.loads(Path(path).read_text())
+    key = choice_key(bench, P, deep, weight)
+    if key not in rows:
+        raise KeyError(f'{key} is not in {Path(path).name}: run freeze-choices on the seed-0 results first')
+    return rows[key]['device']
+
+
+def rest_runs(bench, weight, device, path=CHOICES_FILE):
+    """The remaining seeds of one problem, weight and device (module docstring): ``[(P, deep, method, seed),
+    ...]``, sizes in increasing order, then the deep network."""
+    if weight not in p66.WEIGHTS or device not in REST_SMALL_METHODS:
+        raise ValueError(f'weight in {p66.WEIGHTS}, device in {tuple(REST_SMALL_METHODS)}')
+    runs = [(P, False, m, s) for P in SMALL[bench] for s in REST_SEEDS['small'] for m in REST_SMALL_METHODS[device]]
+    for P, deep in LARGE:
+        chosen = chosen_device(bench, P, deep, weight, path) == device
+        methods = (CHOSEN_METHODS if chosen else ()) + (('lm',) if device == 'cuda' else ())
+        runs += [(P, deep, m, s) for s in REST_SEEDS['large'] for m in methods]
+    return runs
 
 
 def size_name(P, deep):
@@ -118,7 +180,8 @@ def choose(out_root, bench, P, deep, weight):
 
 def adam_large_runs(out_root, bench, weight, device):
     """The large configurations whose chosen device is ``device`` (Adam then L-BFGS, seed 0)."""
-    return [(P, deep, 'nil_n_adam') for P, deep in LARGE if choose(out_root, bench, P, deep, weight)['device'] == device]
+    return [(P, deep, 'nil_n_adam', 0) for P, deep in LARGE
+            if choose(out_root, bench, P, deep, weight)['device'] == device]
 
 
 def unchosen(out_root, bench, weight):
@@ -136,7 +199,7 @@ def warn_unchosen(sizes, bench, weight, stream=None):
 
 def repeat_runs(device):
     bench, P, seed, weight = REPEAT
-    return [(P, False, m) for m in SMALL_METHODS[device] if m in p66.DEVICES and device in p66.DEVICES[m]
+    return [(P, False, m, seed) for m in SMALL_METHODS[device] if m in p66.DEVICES and device in p66.DEVICES[m]
             and (device == 'cuda') == (m == 'lm')]
 
 
@@ -160,7 +223,7 @@ def run_list(bench, weight, device, todo, out_root, reference_dir, safeguard_s, 
     from experiments.p5_3_networks import finished
     from lilq.provenance import job_dir, save_provenance
     root = Path(root or out_root)
-    left = [t for t in todo if finished(p66.run_dir_of(root, bench, t[0], t[2], 0, device, weight, t[1]),
+    left = [t for t in todo if finished(p66.run_dir_of(root, bench, t[0], t[2], t[3], device, weight, t[1]),
                                         safeguard_s=safeguard_s) is None]
     if len(left) < len(todo):
         print(f'{len(todo) - len(left)} of {len(todo)} runs already done here (run.json of this commit): not rerun',
@@ -174,12 +237,12 @@ def run_list(bench, weight, device, todo, out_root, reference_dir, safeguard_s, 
     d.mkdir(parents=True, exist_ok=True)
     (d / f'{label}.json').write_text(json.dumps({'seconds': w, 'bench': bench, 'weight': weight}, indent=2))
     failed = 0
-    for P, deep, method in left:
+    for P, deep, method, seed in left:
         try:
-            rec = p66.run(bench, P, method, 0, weight, root, reference_dir, device, deep, safeguard_s, tag, grid)
+            rec = p66.run(bench, P, method, seed, weight, root, reference_dir, device, deep, safeguard_s, tag, grid)
         except Exception as exc:                             # noqa: BLE001  (recorded; the next run goes on)
-            a3n.record_error(p66.run_dir_of(root, bench, P, method, 0, device, weight, deep), exc)
-            print(f'RUN FAILED: {bench} {size_name(P, deep)} w{weight} {method} s0 {device}: {exc!r}', flush=True)
+            a3n.record_error(p66.run_dir_of(root, bench, P, method, seed, device, weight, deep), exc)
+            print(f'RUN FAILED: {bench} {size_name(P, deep)} w{weight} {method} s{seed} {device}: {exc!r}', flush=True)
             failed += 1
             continue
         print(json.dumps({k: rec.get(k) for k in ('benchmark', 'size', 'weight', 'method_key', 'seed', 'device',
@@ -254,9 +317,15 @@ def main(argv=None):
     ap.add_argument('--require-openmp', choices=OPENMP_KINDS,
                     help="stop before any run unless the process loaded this OpenMP library ('module' on Grace)")
     sub = ap.add_subparsers(dest='cmd', required=True)
-    n = sub.add_parser('net', help="the seed-0 stage's network runs of one problem, weight and device")
+    n = sub.add_parser('net', help="the network runs of one problem, weight and device: the seed-0 stage's, or "
+                                   "the remaining seeds (--stage rest)")
     _common(n)
     n.add_argument('--part', default='0/1')
+    n.add_argument('--stage', choices=('seed0', 'rest'), default='seed0')
+    n.add_argument('--choices', default=str(CHOICES_FILE), help='the frozen device choices (--stage rest)')
+    fc = sub.add_parser('freeze-choices', help="write CHOICES_FILE from a seed-0 stage's results (laptop)")
+    fc.add_argument('--out', required=True)
+    fc.add_argument('--bench', nargs='+', default=list(STAGE_BENCHES), choices=p66.BENCHES)
     a = sub.add_parser('adam-large', help='Adam then L-BFGS, seed 0, at the large sizes chosen for this device')
     _common(a)
     a.add_argument('--part', default='0/1')
@@ -288,6 +357,10 @@ def main(argv=None):
     ls_.add_argument('--device', choices=('cpu', 'cuda'), help='adam-large: the runs chosen for this device')
     ls_.add_argument('--out', help='adam-large: the results root')
     a = ap.parse_args(argv)
+    if a.cmd == 'freeze-choices':
+        rows = freeze_choices(a.out, a.bench)
+        print(json.dumps({k: r['device'] for k, r in rows.items()}, indent=2), flush=True)
+        return
     if a.cmd == 'list':
         if a.stage == 'adam-large':            # prints the number of runs (the A100 job skips its gate at 0)
             for b in STAGE_BENCHES:            # the job reads stdout: the warnings go to stderr
@@ -338,10 +411,14 @@ def main(argv=None):
             failed += lil_list(REPEAT_LIL[0], [REPEAT_LIL[1]], ['trf', 'lbfgs'], a.out, a.reference_dir,
                                a.safeguard, 'repeat', root=root)
     else:
-        todo = (seed0_runs(a.bench, a.weight, a.device) if a.cmd == 'net'
-                else adam_large_runs(a.out, a.bench, a.weight, a.device))
+        if a.cmd == 'net':
+            todo = (rest_runs(a.bench, a.weight, a.device, a.choices) if a.stage == 'rest'
+                    else seed0_runs(a.bench, a.weight, a.device))
+        else:
+            todo = adam_large_runs(a.out, a.bench, a.weight, a.device)
         todo = part_of(todo, a.part)
-        label = f'{a.cmd}_{a.bench}_w{a.weight}_{a.device}_{a.part.replace("/", "of")}'
+        stage = '_rest' if a.cmd == 'net' and a.stage == 'rest' else ''
+        label = f'{a.cmd}{stage}_{a.bench}_w{a.weight}_{a.device}_{a.part.replace("/", "of")}'
         missing = unchosen(a.out, a.bench, a.weight) if a.cmd == 'adam-large' else []
         warn_unchosen(missing, a.bench, a.weight)
         if not todo:

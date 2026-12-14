@@ -100,17 +100,20 @@ def test_the_run_lists_are_8_4s():
         for weight in p66.WEIGHTS:
             cpu, gpu = J.seed0_runs(bench, weight, 'cpu'), J.seed0_runs(bench, weight, 'cuda')
             small = [P for P in p66.SIZES[bench] if P <= 1024]
-            assert {(P, m) for P, d, m in cpu if P <= 1024} == {(P, m) for P in small
-                                                                 for m in ('nil_n', 'nil_n_adam', 'nil_q', 'trf')}
-            assert {(P, m) for P, d, m in gpu if P <= 1024} == {(P, m) for P in small
-                                                                 for m in ('nil_n', 'nil_n_adam', 'nil_q', 'lm')}
+            assert {s for *_, s in cpu + gpu} == {0}
+            assert {(P, m) for P, d, m, _ in cpu if P <= 1024} == {(P, m) for P in small
+                                                                    for m in ('nil_n', 'nil_n_adam', 'nil_q', 'trf')}
+            assert {(P, m) for P, d, m, _ in gpu if P <= 1024} == {(P, m) for P in small
+                                                                    for m in ('nil_n', 'nil_n_adam', 'nil_q', 'lm')}
             large = {(P, d) for P, d in J.LARGE}
-            assert {(P, d, m) for P, d, m in cpu if (P, d) in large} == {(P, d, m) for P, d in large for m in ('nil_n', 'trf')}
-            assert {(P, d, m) for P, d, m in gpu if (P, d) in large} == {(P, d, m) for P, d in large for m in ('nil_n', 'lm')}
-            for P, deep, method in cpu + gpu:
+            assert {(P, d, m) for P, d, m, _ in cpu if (P, d) in large} == {(P, d, m) for P, d in large
+                                                                            for m in ('nil_n', 'trf')}
+            assert {(P, d, m) for P, d, m, _ in gpu if (P, d) in large} == {(P, d, m) for P, d in large
+                                                                            for m in ('nil_n', 'lm')}
+            for P, deep, method, _ in cpu + gpu:
                 assert not (method == 'nil_q' and (deep or P > 1024))
-    assert J.repeat_runs('cpu') == [(64, False, m) for m in ('nil_n', 'nil_n_adam', 'nil_q', 'trf')]
-    assert J.repeat_runs('cuda') == [(64, False, 'lm')]
+    assert J.repeat_runs('cpu') == [(64, False, m, 0) for m in ('nil_n', 'nil_n_adam', 'nil_q', 'trf')]
+    assert J.repeat_runs('cuda') == [(64, False, 'lm', 0)]
 
 
 def test_device_choice_is_the_replys_rule(tmp_path):
@@ -126,7 +129,7 @@ def test_device_choice_is_the_replys_rule(tmp_path):
     row = J.choose(tmp_path, 'pb', 2500, False, 'lil')
     assert row['device'] == 'cuda' and row['both_budget'] is True
     assert J.choice_path(tmp_path, 'pb', 2500, False, 'lil').exists()
-    assert J.adam_large_runs(tmp_path, 'pb', 'lil', 'cuda') == [(2500, False, 'nil_n_adam')]
+    assert J.adam_large_runs(tmp_path, 'pb', 'lil', 'cuda') == [(2500, False, 'nil_n_adam', 0)]
     assert J.adam_large_runs(tmp_path, 'pb', 'lil', 'cpu') == []
     put('cpu', 300.0, 'test', 'nominal')
     put('cuda', 400.0, 'test', 'nominal')
@@ -150,6 +153,69 @@ def test_a_configuration_with_no_device_chosen_is_reported_and_fails_the_adam_jo
     J.main(['list', '--stage', 'adam-large', '--device', 'cuda', '--out', str(tmp_path)])
     got = capsys.readouterr()
     assert got.out.strip() == '1' and 'NO DEVICE CHOSEN: pb P8x20 wlil' in got.err
+
+
+def _seed0_lbfgs(root, bench, weight, cpu_s, cuda_s):
+    """Seed-0 L-BFGS run.json files at both large sizes: the CPU faster when cpu_s < cuda_s."""
+    import json
+    for P, deep in J.LARGE:
+        for device, t in (('cpu', cpu_s), ('cuda', cuda_s)):
+            d = p66.run_dir_of(root, bench, P, 'nil_n', 0, device, weight, deep)
+            d.mkdir(parents=True)
+            (d / 'run.json').write_text(json.dumps({'time_s': t, 'solver_s': t - 1, 'exit': 'budget', 'test': None}))
+
+
+def _frozen(tmp_path):
+    """A choices file: the CPU chosen at the nominal weight, the A100 at the LiL weight, every problem."""
+    for bench in J.STAGE_BENCHES:
+        _seed0_lbfgs(tmp_path, bench, 'nominal', 1201.0, 1202.0)
+        _seed0_lbfgs(tmp_path, bench, 'lil', 1203.0, 1201.5)
+    path = tmp_path / 'choices.json'
+    J.freeze_choices(tmp_path, path=path)
+    return path
+
+
+def test_the_remaining_seeds_are_8_4s(tmp_path):
+    """Seeds 1 to 4 up to 1,024 parameters (L-BFGS, Adam then L-BFGS, NiL-Q on both devices; the LM on the
+    A100); seeds 1 and 2 at the large sizes, L-BFGS and Adam then L-BFGS on the chosen device and the LM on
+    the A100; no trf, no seed 0. 800 runs: 728 small and 72 large."""
+    path = _frozen(tmp_path)
+    total = {'small': 0, 'large': 0}
+    for bench in J.STAGE_BENCHES:
+        small = [P for P in p66.SIZES[bench] if P <= 1024]
+        for weight in p66.WEIGHTS:
+            chosen = 'cpu' if weight == 'nominal' else 'cuda'
+            for device in ('cpu', 'cuda'):
+                runs = J.rest_runs(bench, weight, device, path)
+                assert len(set(runs)) == len(runs) and all(m != 'trf' and s != 0 for _, _, m, s in runs)
+                methods = ('nil_n', 'nil_n_adam', 'nil_q') + (('lm',) if device == 'cuda' else ())
+                assert {(P, m, s) for P, d, m, s in runs if not d and P <= 1024} == {
+                    (P, m, s) for P in small for m in methods for s in (1, 2, 3, 4)}
+                large = {(P, d, m, s) for P, d, m, s in runs if d or P > 1024}
+                want = {(P, d, m, s) for P, d in J.LARGE for s in (1, 2)
+                        for m in (('nil_n', 'nil_n_adam') if device == chosen else ()) + (('lm',) if device == 'cuda' else ())}
+                assert large == want
+                total['small'] += len(runs) - len(large)
+                total['large'] += len(large)
+    assert total == {'small': 728, 'large': 72}
+
+
+def test_frozen_choices_refuse_a_missing_or_changed_device(tmp_path):
+    path = _frozen(tmp_path)
+    rows = __import__('json').loads(path.read_text())
+    assert len(rows) == 12 and rows['pb_P8x20_wlil']['device'] == 'cuda' and path.read_bytes().endswith(b'}\n')
+    assert J.chosen_device('bl', 2500, False, 'nominal', path) == 'cpu'
+    with pytest.raises(KeyError, match='freeze-choices'):
+        J.chosen_device('bl_gravity30', 2500, False, 'nominal', path)
+    import shutil
+    shutil.rmtree(p66.run_dir_of(tmp_path, 'bl', 2500, 'nil_n', 0, 'cuda', 'lil'))
+    with pytest.raises(ValueError, match='no device chosen'):
+        J.freeze_choices(tmp_path, path=path)
+    other = tmp_path / 'other'
+    _seed0_lbfgs(other, 'bl', 'nominal', 1205.0, 1201.0)              # the A100 now: a changed choice
+    _seed0_lbfgs(other, 'bl', 'lil', 1205.0, 1201.0)
+    with pytest.raises(ValueError, match='cpu in choices.json, cuda now'):
+        J.freeze_choices(other, benches=('bl',), path=path)
 
 
 def test_every_job_checks_the_openmp_library_and_records_itself_before_any_run():
