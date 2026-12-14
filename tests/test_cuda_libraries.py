@@ -58,12 +58,13 @@ def test_report_records_the_environment():
 
 def test_env_sh_puts_the_wheel_libraries_first():
     text = (CLUSTER / 'env.sh').read_text()
-    venv = text.index('source "$SCRATCH/lilq-run/venv/bin/activate"')
-    cd = text.index('cd "$SCRATCH/lilq-run/lilq-pinn"')
+    home = text.index('LILQ_HOME="${LILQ_HOME:-$SCRATCH/lilq-run}"')
+    venv = text.index('source "$LILQ_HOME/venv/bin/activate"')
+    cd = text.index('cd "$LILQ_HOME/lilq-pinn"')
     keep = text.index('export LILQ_MODULE_LD_LIBRARY_PATH="${LD_LIBRARY_PATH:-}"')
     first = text.index('export LD_LIBRARY_PATH="$_lilq_nv${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"')
     lock = text.index('python -m lilq.source_lock')
-    assert venv < cd < keep < first < lock                     # after the venv and the cd; before any job's python work
+    assert home < venv < cd < keep < first < lock                     # after the venv and the cd; before any job's python work
     assert 'p2s2g) export PKG="$RESULTS/package2_stage2_gpu"' in text
 
 
