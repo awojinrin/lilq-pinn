@@ -1,0 +1,250 @@
+"""Package 6, item 6, the remaining seeds: the job generator (scripts/cluster/package6_item6/_generate_rest.py),
+its two stages (p6r1 on the FY2027 account, p6r2 on the second account) and their submission scripts. The
+job scripts are made after the seed-0 stage, so these tests generate them from made-up seed-0 results into a
+copy of scripts/cluster."""
+import importlib.util
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+REPO = Path(__file__).resolve().parents[1]
+CLUSTER = REPO / 'scripts' / 'cluster'
+
+
+def _module(name, path):
+    spec = importlib.util.spec_from_file_location(name, path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+GR = _module('p6r_generate_rest', CLUSTER / 'package6_item6' / '_generate_rest.py')
+from experiments import p6_6_jobs as J          # noqa: E402
+from experiments import p6_6_networks as p66    # noqa: E402
+
+SMALL_S = 300.0                                  # every small seed-0 run: 300 s (made up)
+
+
+def _seed0(root):
+    """Made-up seed-0 results: the L-BFGS runs at the large sizes (the CPU chosen at the nominal weight, the
+    A100 at the LiL weight) and a time for every seed-0 run."""
+    for bench in J.STAGE_BENCHES:
+        for weight, (cpu_s, cuda_s) in (('nominal', (1201.0, 1202.0)), ('lil', (1203.0, 1201.5))):
+            for P, deep in J.LARGE:
+                for device, t in (('cpu', cpu_s), ('cuda', cuda_s)):
+                    d = p66.run_dir_of(root, bench, P, 'nil_n', 0, device, weight, deep)
+                    d.mkdir(parents=True)
+                    (d / 'run.json').write_text(json.dumps({'time_s': t, 'solver_s': t - 1, 'exit': 'budget',
+                                                            'test': None}))
+    choices = root / 'choices.json'
+    J.freeze_choices(root, path=choices)
+    times = {J.time_key(b, w, P, False, m, d): SMALL_S for b in J.STAGE_BENCHES for w in p66.WEIGHTS
+             for P in J.SMALL[b] for d in ('cpu', 'cuda') for m in J.REST_SMALL_METHODS[d]}
+    return choices, times
+
+
+def _make(tmp_path):
+    """A copy of scripts/cluster with the remaining seeds' jobs generated into it (memo basis; 6,500 SU on the
+    FY2027 account). Returns (folder, written, choices, times)."""
+    choices, times = _seed0(tmp_path / 'seed0')
+    copy = tmp_path / 'repo' / 'scripts' / 'cluster'
+    shutil.copytree(CLUSTER, copy, ignore=shutil.ignore_patterns('__pycache__', 'p6r[12]_*', 'submit_p6r*'))
+    written = GR.generate(times, 'memo', 6500, out=copy / 'package6_item6', choices=choices)
+    return copy / 'package6_item6', written, choices, times
+
+
+@pytest.fixture
+def made(tmp_path):
+    return _make(tmp_path)
+
+
+def _nets(js):
+    return {n: j for n, j in js.items() if not n.endswith(('_preflight.slurm', '_report.slurm'))}
+
+
+def test_every_remaining_run_is_in_one_job_once(made):
+    """The parts in the jobs of each problem, weight and device cover rest_runs exactly once, over both
+    stages."""
+    folder, written, choices, _ = made
+    seen = {}
+    for stage, js in written.items():
+        for name in _nets(js):
+            text = (folder / name).read_text()
+            for b, w, d, part in re.findall(r' net --stage rest --bench (\S+) --weight (\S+) --device (\S+) --part (\S+) ', text):
+                seen.setdefault((b, w, d), []).append(part)
+    assert len(seen) == len(J.STAGE_BENCHES) * len(p66.WEIGHTS) * 2
+    total = 0
+    for (b, w, d), parts in seen.items():
+        runs = J.rest_runs(b, w, d, choices)
+        n = int(parts[0].split('/')[1])
+        assert sorted(parts) == sorted(f'{i}/{n}' for i in range(n)), (b, w, d)
+        got = [r for p in parts for r in J.part_of(runs, p)]
+        assert sorted(got) == sorted(runs) and len(got) == len(set(got))
+        total += len(got)
+    assert total == 800
+
+
+def test_estimates_walltimes_and_the_account_split(made):
+    folder, written, choices, times = made
+    assert set(written) == {'p6r1', 'p6r2'}
+    assert GR.su_requested(written['p6r1']) <= 6500
+    for js in written.values():
+        for name, (short, cls, wall, e, *_) in _nets(js).items():
+            assert e <= GR.JOB_MAX_S and GR.g6.hours(wall) * 3600 >= e * GR.g6.MARGIN, name
+            assert f'#SBATCH --time={wall}' in (folder / name).read_text()
+    every = GR.generate(times, 'memo', 10 ** 9, out=folder, choices=choices)
+    assert set(every) == {'p6r1'} and not list(folder.glob('p6r2_*'))
+    none = GR.generate(times, 'memo', 0, out=folder, choices=choices)
+    assert set(none) == {'p6r2'} and not list(folder.glob('p6r1_*')) and not (folder / 'submit_p6r1.sh').exists()
+
+
+def test_the_memo_basis_is_the_projections_rules():
+    """The small L-BFGS-type runs at the seed-0 time, the LM and every large run to the safeguard; a missing
+    seed-0 time to the safeguard; the upper basis every run to the safeguard."""
+    times = {J.time_key('pb', 'lil', 100, False, 'nil_q', 'cuda'): 50.0}
+    fixed = GR.g6.RUN_FIXED_S
+    assert GR.run_s('pb', 'lil', (100, False, 'nil_q', 3), 'cuda', times, 'memo') == 50.0 + fixed
+    assert GR.run_s('pb', 'lil', (100, False, 'nil_q', 3), 'cuda', times, 'upper') == GR.g6.RUN_S
+    assert GR.run_s('pb', 'lil', (100, False, 'nil_n', 3), 'cuda', times, 'memo') == GR.g6.RUN_S     # no time
+    assert GR.run_s('pb', 'lil', (100, False, 'lm', 3), 'cuda', {}, 'memo') == GR.g6.RUN_S
+    assert GR.run_s('pb', 'lil', (2500, False, 'nil_n', 1), 'cpu', {}, 'memo') == GR.g6.RUN_S
+    big = {J.time_key('pb', 'lil', 100, False, 'nil_q', 'cuda'): 5000.0}
+    assert GR.run_s('pb', 'lil', (100, False, 'nil_q', 3), 'cuda', big, 'memo') == GR.g6.RUN_S       # capped
+
+
+def test_each_a100_job_gates_on_a_run_of_its_own_first_part_and_is_paired_after(made):
+    folder, written, choices, _ = made
+    for stage, js in written.items():
+        report = (folder / f'{stage}_report.slurm').read_text()
+        for name in _nets(js):
+            text = (folder / name).read_text()
+            if '_gpu_' not in name:
+                assert 'solo' not in text and '--require-openmp module net --stage rest' in text
+                continue
+            b, w, first = re.search(r'net --stage rest --bench (\S+) --weight (\S+) --device cuda --part (\S+) ', text).groups()
+            assert len(re.findall(rf' solo --bench {b} --weight {w} --rest-part {first} ', text)) == 3
+            assert f' gate --bench {b} --weight {w} --gpu 0 --rest-part {first} ' in text
+            assert text.index('PAIRING GATE DID NOT PASS') < text.index(' net --stage rest ')
+            config = J.gate_config(J.part_of(J.rest_runs(b, w, 'cuda', choices), first))
+            assert config in J.part_of(J.rest_runs(b, w, 'cuda', choices), first) and config[2] == 'nil_n'
+            assert f'pairing --check-item {J.rest_check_item(b, w, first)} ' in report
+
+
+def test_gate_config_is_the_largest_lbfgs_run_lowest_seed_first():
+    runs = [(100, False, 'nil_n', 2), (400, False, 'lm', 1), (400, False, 'nil_n', 3), (400, False, 'nil_n', 1),
+            (225, False, 'nil_q', 1)]
+    assert J.gate_config(runs) == (400, False, 'nil_n', 1)
+    assert J.gate_config(runs + [(J.DEEP_P, True, 'nil_n', 2), (2500, False, 'nil_n', 1)]) == (J.DEEP_P, True, 'nil_n', 2)
+    with pytest.raises(ValueError):
+        J.gate_config([(100, False, 'lm', 1)])
+
+
+def test_the_preflights_check_the_inputs_the_reference_and_the_choices(made):
+    folder, written, *_ = made
+    for stage in written:
+        pre = (folder / f'{stage}_preflight.slurm').read_text()
+        for f in GR.INPUTS:
+            assert f in pre, f
+        assert 'data/package6/item6_device_choice.json' in GR.INPUTS
+        assert f'echo "{GR.REFERENCE_SHA256}  $RESULTS/package2_stage2/reference/{GR.REFERENCE}" | sha256sum -c -' in pre
+        assert pre.index('sha256sum') < pre.index('list --stage rest') < pre.index('pytest') < pre.index('k1n')
+    ref = REPO.parent / 'results' / 'package2_results' / 'reference' / GR.REFERENCE
+    if ref.exists():
+        assert GR.check_reference(ref)
+
+
+def test_every_job_checks_the_openmp_library_first_and_is_lf(made):
+    folder, written, *_ = made
+    for stage, js in written.items():
+        for name in js:
+            raw = (folder / name).read_bytes()
+            assert b'\r' not in raw and f'--job-name=lilq-{stage}-' in raw.decode()
+            body = raw.decode()
+            record = body.index('p4_checks.py provenance --out "$PKG" --name ')
+            if name.endswith('_report.slurm'):
+                continue
+            assert "require_openmp('module')" in body[:record]
+            for line in re.findall(r'python experiments/p6_6_jobs\.py [^\n]*', body):
+                if re.search(r' (net|solo) ', line):
+                    assert '--require-openmp module' in line, (name, line)
+        assert b'\r' not in (folder / f'submit_{stage}.sh').read_bytes()
+
+
+def test_p6r_stages_and_the_run_folder_setting():
+    assert 'p6r1) export PKG="$RESULTS/package6_item6_rest1"' in (CLUSTER / 'env.sh').read_text()
+    assert 'p6r2) export PKG="$RESULTS/package6_item6_rest2"' in (CLUSTER / 'env.sh').read_text()
+    env = (CLUSTER / 'env.sh').read_text()
+    assert 'LILQ_HOME="${LILQ_HOME:-$SCRATCH/lilq-run}"' in env
+    code = '\n'.join(l for l in env.splitlines() if not l.lstrip().startswith('#'))
+    assert code.count('$SCRATCH/lilq-run') == 1                 # the default only
+    assert '|p6s|p6r1|p6r2)$' in (CLUSTER / 'sbatch.sh').read_text()
+    assert 'LILQ_WAVE" == p6r1 || "$LILQ_WAVE" == p6r2' in (CLUSTER / 'submit_lib.sh').read_text()
+    st = _module('stage_report', CLUSTER / 'package2' / 'stage_report.py').STAGES
+    assert st['p6r1'] == 'package6_item6_rest1' and st['p6r2'] == 'package6_item6_rest2'
+
+
+# ---------------------------------------------------------------- the submission scripts (bash)
+
+def _fake_cluster(tmp_path, dry):
+    bin_ = tmp_path / 'bin'
+    bin_.mkdir(parents=True)
+    if dry:
+        (bin_ / 'sbatch').write_text('#!/bin/bash\nfor a in "$@"; do [[ "$a" == --test-only ]] && { echo "$*" >> '
+                                     '"$(dirname "$0")/log"; echo "sbatch: Job 1 to start at soon" >&2; exit 0; }; done\nexit 1\n')
+    else:
+        (bin_ / 'sbatch').write_text('#!/bin/bash\nn=$(cat "$(dirname "$0")/n" 2>/dev/null || echo 100); '
+                                     'echo $((n+1)) > "$(dirname "$0")/n"\necho "$*" >> "$(dirname "$0")/log"; echo $((n+1))\n')
+    (bin_ / 'python').write_text(f'#!/bin/bash\nexec "{sys.executable}" "$@"\n')
+    for p in bin_.iterdir():
+        p.chmod(0o755)
+    env = dict(os.environ, PATH=f"{bin_}:{os.environ['PATH']}", LILQ_ACCOUNT='000000000000', YES='1',
+               LILQ_RESULTS=str(tmp_path / 'results'), **({'DRY_RUN': '1'} if dry else {}))
+    env.pop('CLUSTER', None)
+    return env, bin_ / 'log'
+
+
+def _job(line):
+    return re.search(r'(p6r[12]_[a-z0-9_]+)\.slurm', line).group(1)
+
+
+@pytest.mark.skipif(os.name == 'nt', reason='runs the bash submission scripts')
+def test_dry_runs_check_every_job_and_submit_nothing(tmp_path):
+    folder, written, *_ = _make(tmp_path / 'made')
+    for stage, js in written.items():
+        env, log = _fake_cluster(tmp_path / stage, True)
+        out = subprocess.run(['bash', str(folder / f'submit_{stage}.sh')], env=env, capture_output=True, text=True)
+        assert out.returncode == 0 and 'DRY RUN OK' in out.stdout, out.stdout + out.stderr
+        assert f'the remaining seeds, part {stage[-1]} (results/package6_item6_rest{stage[-1]})' in out.stdout
+        lines = log.read_text().splitlines()
+        assert sorted(_job(l) for l in lines) == sorted(n[:-6] for n in js)
+        assert all('--test-only' in l and '--dependency' not in l for l in lines)
+        for l in lines:
+            cls = js[f'{_job(l)}.slurm'][1]
+            assert ('--exclusive' in l) == (cls == 'timed-cpu') and ('gpu:a100:2' in l) == (cls == 'gpu-pair'), l
+
+
+@pytest.mark.skipif(os.name == 'nt', reason='runs the bash submission scripts')
+def test_each_stage_chains_its_jobs(tmp_path):
+    folder, written, *_ = _make(tmp_path / 'made')
+    for stage, js in written.items():
+        env, log = _fake_cluster(tmp_path / stage, False)
+        out = subprocess.run(['bash', str(folder / f'submit_{stage}.sh')], env=env, capture_output=True, text=True)
+        assert out.returncode == 0, out.stdout + out.stderr
+        lines = log.read_text().splitlines()
+        order = [_job(l) for l in lines]
+        assert order[0] == f'{stage}_preflight' and order[-1] == f'{stage}_report' and len(order) == len(js)
+        ids = {_job(l): 101 + i for i, l in enumerate(lines)}
+        by = {_job(l): l for l in lines}
+        pre = ids[f'{stage}_preflight']
+        nets = order[1:-1]
+        assert '--dependency' not in by[f'{stage}_preflight']
+        for job in nets:
+            assert f'--dependency=afterok:{pre} ' in by[job], job
+        dep = re.search(r'--dependency=(\S+)', by[f'{stage}_report']).group(1)
+        assert dep == 'afterany:' + ':'.join(str(ids[j]) for j in nets)

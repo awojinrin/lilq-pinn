@@ -1,20 +1,23 @@
 # Sourced by every job script (before `set -euo pipefail`: Lmod's own
 # functions are not safe under `set -u`): software environment, threads,
 # paths. Layout, on either cluster:
-#   $SCRATCH/lilq-run/venv           (python -m venv --system-site-packages)
-#   $SCRATCH/lilq-run/lilq-pinn      (the extracted upload bundle)
+#   $LILQ_HOME/venv           (python -m venv --system-site-packages)
+#   $LILQ_HOME/lilq-pinn      (the extracted upload bundle)
+# LILQ_HOME is $SCRATCH/lilq-run unless set (a second account's holder keeps this work in its own folder;
+# sbatch.sh passes the submitting shell's variables to the job: --export=ALL)
 # LILQ_MODULES comes from the cluster profile (scripts/cluster/profiles/),
 # exported by sbatch.sh.
 LILQ_MODULES="${LILQ_MODULES:-GCC/13.3.0 OpenMPI/5.0.3 PyTorch/2.9.1-CUDA-12.6.0}"
 
 module purge
 module load $LILQ_MODULES || { echo "module load failed: $LILQ_MODULES"; exit 1; }
-source "$SCRATCH/lilq-run/venv/bin/activate" || { echo "venv missing: $SCRATCH/lilq-run/venv"; exit 1; }
+LILQ_HOME="${LILQ_HOME:-$SCRATCH/lilq-run}"
+source "$LILQ_HOME/venv/bin/activate" || { echo "venv missing: $LILQ_HOME/venv"; exit 1; }
 # The PyTorch module puts its own torch 2.9.1 on PYTHONPATH, which Python
 # searches before the venv; the venv's torch 2.10.0 (Addendum v2.2 Section
 # 2.4) must come first. numpy and scipy still come from the modules.
 export PYTHONPATH="$(python -c 'import sysconfig; print(sysconfig.get_paths()["purelib"])')${PYTHONPATH:+:$PYTHONPATH}"
-cd "$SCRATCH/lilq-run/lilq-pinn" || { echo "repo missing: $SCRATCH/lilq-run/lilq-pinn"; exit 1; }
+cd "$LILQ_HOME/lilq-pinn" || { echo "repo missing: $LILQ_HOME/lilq-pinn"; exit 1; }
 # The wheel's own NVIDIA libraries first (Package 2, Stage 2, batch 8). The module put
 # CUDA 12.6.0's libraries on LD_LIBRARY_PATH, which the loader searches before the
 # wheel's RUNPATH, so some of torch 2.10.0+cu126's companions came from the module.
@@ -43,7 +46,7 @@ export PYTHONUNBUFFERED=1    # progress lines reach the .out file as they happen
 # Each wave writes its own package root, locked to its own commit (Addendum
 # v2.2 Section 4.2; results/wave<N>); 90_finalize assembles results/package1
 # (package1_results/) from the three.
-export RESULTS="$SCRATCH/lilq-run/lilq-pinn/results"
+export RESULTS="$LILQ_HOME/lilq-pinn/results"
 : "${LILQ_WAVE:?LILQ_WAVE is not set: submit through scripts/cluster/sbatch.sh or submit_wave<N>.sh}"
 # Package 2's two stages (p2s1, p2s2) write results/package2_stage1 and
 # results/package2_stage2, each locked to its own commit like a wave.
@@ -66,6 +69,8 @@ case "$LILQ_WAVE" in
     a3f)  export PKG="$RESULTS/package5_a3_full" ;;       # Package 5, Addendum 3: the remaining runs, after the estimate
     p6)   export PKG="$RESULTS/package6" ;;               # Package 6 (7 December 2026), items 1 to 5
     p6s)  export PKG="$RESULTS/package6_item6_seed0" ;;   # Package 6, item 6: the LiL runs and seed 0 of the networks (9 December 2026)
+    p6r1) export PKG="$RESULTS/package6_item6_rest1" ;;   # Package 6, item 6: the remaining seeds, the jobs on the FY2027 account (14 December 2026)
+    p6r2) export PKG="$RESULTS/package6_item6_rest2" ;;   # Package 6, item 6: the remaining seeds, the jobs on the second account (14 December 2026)
     *)    export PKG="$RESULTS/wave$LILQ_WAVE" ;;
 esac
 export A="$PKG/A_calibration" B="$PKG/B_instrumentation" C="$PKG/C_oversampling"

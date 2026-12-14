@@ -107,14 +107,17 @@ def cpu_job(bench, weight):
           record=f'cpu_{bench}_{weight}'))
 
 
-def pair_lines(bench, weight, item=J.ITEM):
+def pair_lines(bench, weight, item=J.ITEM, extra='', what=None):
     """The solo check and the pairing gate (Package 5 item 3's): GATE's configuration alone on GPU 0, then
-    on both GPUs at once; the job stops unless the run on GPU 0 is within 5 % of the solo."""
+    on both GPUs at once; the job stops unless the run on GPU 0 is within 5 % of the solo. ``extra``: options
+    added to the solo and gate commands (the remaining seeds' ``--rest-part``); ``what``: the configuration's
+    words in the comment."""
     ci = f' --check-item {item}' if item != J.ITEM else ''
-    run = f'python {JOBS_PY} {REQ} solo --bench {bench} --weight {weight}{ci} {NET}'
+    run = f'python {JOBS_PY} {REQ} solo --bench {bench} --weight {weight}{ci}{extra} {NET}'
+    what = what or f'L-BFGS, P = {J.GATE[0]}, seed 0'
     return f'''gpus=$(nvidia-smi -L | grep -c '^GPU' || true)
 [[ "$gpus" == 2 ]] || {{ echo "THIS JOB NEEDS BOTH A100S OF THE NODE, SEES $gpus: STOPPING"; exit 1; }}
-# The solo check: L-BFGS, P = {J.GATE[0]}, seed 0, {bench} at the {weight} weight, alone on GPU 0 for 60 s
+# The solo check: {what}, {bench} at the {weight} weight, alone on GPU 0 for 60 s
 ( export CUDA_VISIBLE_DEVICES=0
   until_end {run} )
 # The pairing gate: the same run on both GPUs at once for 60 s. The job stops here, before any timed run,
@@ -125,7 +128,7 @@ pids=()
 ( export CUDA_VISIBLE_DEVICES=1
   until_end {run} --gate 1 ) & pids+=($!)
 for pid in "${{pids[@]}}"; do wait "$pid" || true; done
-timeout 5m python {JOBS_PY} gate --bench {bench} --weight {weight} --gpu 0{ci} --out "$PKG" \\
+timeout 5m python {JOBS_PY} gate --bench {bench} --weight {weight} --gpu 0{ci}{extra} --out "$PKG" \\
     || {{ echo "THE PAIRING GATE DID NOT PASS (see above): STOPPING BEFORE THE TIMED RUNS"; exit 1; }}
 '''
 
@@ -260,11 +263,11 @@ def su_upper(js):
     return total
 
 
-def render(name, js):
+def render(name, js, stage=STAGE):
     short, cls, wall, _, _, header, text = js[name]
     text = text.replace('__WALL_S__', str(wall_s(wall)))
     return (HEAD + header + f'# lilq-resources: {cls}   (applied by scripts/cluster/sbatch.sh from the cluster profile)\n'
-            f'#SBATCH --job-name=lilq-{STAGE}-{short}\n#SBATCH --time={wall}\n' + TAIL + text)
+            f'#SBATCH --job-name=lilq-{stage}-{short}\n#SBATCH --time={wall}\n' + TAIL + text)
 
 
 def submit_script(js):

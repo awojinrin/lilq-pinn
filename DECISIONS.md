@@ -17,6 +17,67 @@ v3-dev three-way comparison run.
 
 ---
 
+## 2026-12-14 -- Package 6, item 6, batches 7 and 8: the remaining seeds (stages p6r1, p6r2), built while seed 0 runs
+
+**Context.** The seed-0 stage was submitted on 14 December 2026 on the FY2027 account. The user's instruction of
+the same day: Dr. Younis asked them to liaise with Hongchao, who holds the extra SUs. Any item 6 job that would
+take the FY2027 account past its 15,000 SU runs on Hongchao's account, with no wait on Dr. Younis. Hongchao
+needs a venv kept apart from his own work.
+
+**Batch 7: the run lists** (`experiments/p6_6_jobs.py`, `7b9d192`).
+- Run tuples carry their seed.
+- `rest_runs` follows the table of 8.4, at both weights, 800 runs in all:
+  - up to 1,024 parameters: seeds 1 to 4 of L-BFGS, Adam then L-BFGS and NiL-Q on both devices, and of the
+    LM on the A100 (728 runs);
+  - at P = 2,500 and the deep network: seeds 1 and 2 of L-BFGS and of Adam then L-BFGS on the device chosen
+    at seed 0, and of the LM on the A100 (72 runs);
+  - no `trf` (seed 0 only).
+- The device choices are frozen after the seed-0 assembly: `freeze-choices` writes them into
+  `data/package6/item6_device_choice.json`, which is committed. The jobs on both accounts then read one
+  input, and a missing or changed choice raises.
+
+**Batch 8: the jobs** (`scripts/cluster/package6_item6/_generate_rest.py`).
+- Seed 0's layout: CPU runs one at a time on a whole node; A100 runs in pairs behind the solo check and the
+  pairing gate.
+- Each problem, weight and device is cut into the fewest jobs whose estimates stay within 12 h.
+- **The gate's configuration:** a run of the job's own first part, the L-BFGS run of the largest size,
+  lowest seed first (`gate_config`). Each A100 job has its own check folder, `P6_6/rest/<job>`. The report
+  job runs the pairing check for each folder.
+- **The run estimates** (`--basis`): `memo`, the rules his projection used ("small L-BFGS-type runs at your
+  estimate; Levenberg-Marquardt and every large run to the safeguard"). The small runs take the seed-0 run's
+  `time_s` on the same device, from `data/package6/item6_seed0_times.json` (`freeze-times`). The other
+  option, `upper`, takes every run to the safeguard. The choice goes to the user with both SU figures,
+  after seed 0.
+- **The accounts:** jobs go in turn to the FY2027 account (stage `p6r1`, `results/package6_item6_rest1`)
+  while that stage's requested SUs stay within a given balance. The rest go to the second account (stage
+  `p6r2`, `results/package6_item6_rest2`). Each stage has its own preflight and report. The stages are
+  numbered, not named after the account holder, so no person's name appears in published results.
+- **Preflight:**
+  - the inputs, including the frozen choices, and `list --stage rest`;
+  - a sha256 check that the viscous reference is the laptop's copy, so a wrong file on the second account
+    stops the stage;
+  - the OpenMP library, the test suite, K1 for the networks and S3, on that account's setup.
+- **The run folder:** `env.sh` reads `LILQ_HOME`, `$SCRATCH/lilq-run` unless set. The second account keeps
+  this work in its own folder; `sbatch.sh` passes the variable to the jobs (`--export=ALL`).
+- `size_label` moved to `p4_common` (torch-free), like `part_of`, so the generator and its tests load
+  without torch.
+
+**Tests:** `tests/test_p6r_submission.py`, which generates the stages from made-up seed-0 results into a
+copy of `scripts/cluster`. The checks:
+- every remaining run is in one job, once;
+- the estimates, walltimes and account split;
+- the memo rules;
+- each A100 gate's configuration is a run of its own part, with its pairing check;
+- the preflights;
+- the OpenMP check and LF endings;
+- the stage registration;
+- the dry run and the job chain in bash.
+
+The seed-0 job scripts regenerate byte-identical.
+
+**Not yet made:** the job scripts themselves, the SU figures and the split. They need the seed-0 times and
+choices.
+
 ## 2026-12-09 -- Package 6, item 6, batch 6: the Grace seed-0 stage (stage p6s)
 
 **What the stage runs** (Section 10, step 4, first half; the gravity case apart):

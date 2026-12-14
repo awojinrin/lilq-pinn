@@ -86,6 +86,7 @@ REST_SEEDS = {'small': (1, 2, 3, 4), 'large': (1, 2)}     # 8.4: seeds 0 to 4; a
 REST_SMALL_METHODS = {'cpu': ('nil_n', 'nil_n_adam', 'nil_q'), 'cuda': ('nil_n', 'nil_n_adam', 'nil_q', 'lm')}
 CHOSEN_METHODS = ('nil_n', 'nil_n_adam')                  # on the device chosen at seed 0 (8.4, the reply's 1.3)
 CHOICES_FILE = Path(_proj) / 'data' / 'package6' / 'item6_device_choice.json'
+TIMES_FILE = Path(_proj) / 'data' / 'package6' / 'item6_seed0_times.json'   # the remaining seeds' job plan
 
 
 def seed0_runs(bench, weight, device):
@@ -120,6 +121,24 @@ def freeze_choices(out_root, benches=STAGE_BENCHES, path=CHOICES_FILE):
                 rows[key] = row
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(dict(sorted(rows.items())), indent=2) + '\n', encoding='utf-8', newline='\n')
+    return rows
+
+
+def time_key(bench, weight, P, deep, method, device):
+    return f'{bench}|w{weight}|P{size_name(P, deep)}|{method}|{device}'
+
+
+def freeze_times(out_root, path=TIMES_FILE):
+    """``TIMES_FILE`` from a seed-0 stage's results: ``time_s`` of every seed-0 network run (its ``run.json``),
+    keyed by ``time_key``. The job generator of the remaining seeds plans with it. Returns the rows."""
+    rows = {}
+    for rj in sorted((Path(out_root) / ITEM / 'networks').glob('*/*_s0_*/run.json')):
+        rec = json.loads(rj.read_text())
+        key = time_key(rec['benchmark'], rec['weight'], rec['P'], rec['deep'], rec['method_key'], rec['device'])
+        rows[key] = rec['time_s']
+    if not rows:
+        raise ValueError(f'no seed-0 network run under {out_root}')
+    Path(path).write_text(json.dumps(dict(sorted(rows.items())), indent=2) + '\n', encoding='utf-8', newline='\n')
     return rows
 
 
@@ -275,25 +294,41 @@ def lil_list(bench, sizes, methods, out_root, reference_dir, safeguard_s, tag, r
 
 # ---------------------------------------------------------------- the pairs
 
-def solo(bench, weight, out_root, gate=None, tag='', item=ITEM):
+def gate_config(runs):
+    """The pairing gate's configuration for a job of the remaining seeds, from the runs of its first part: the
+    L-BFGS run of the largest size (the deep network counts as P = 3,025), the lowest seed first. The pairing
+    check after the jobs compares it with that timed run, so it must be one of the job's runs."""
+    lbfgs = [r for r in runs if r[2] == 'nil_n']
+    if not lbfgs:
+        raise ValueError('no L-BFGS run in the part: no gate configuration')
+    return max(lbfgs, key=lambda r: (DEEP_P if r[1] else r[0], -r[3]))
+
+
+def rest_check_item(bench, weight, part):
+    """The check folder of one A100 job of the remaining seeds (its first part ``part``), under ``ITEM``."""
+    return f'{ITEM}/rest/gpu_{bench}_w{weight}_{part.replace("/", "of")}'
+
+
+def solo(bench, weight, out_root, gate=None, tag='', item=ITEM, config=None):
     """``item``: the folder of the check runs (``ITEM``; the Adam-large job's gate has its own,
-    ``ADAM_GATE_ITEM``, so that it does not overwrite the checks of the job whose configuration it uses)."""
+    ``ADAM_GATE_ITEM``, and each A100 job of the remaining seeds its own, ``rest_check_item``, so that none
+    overwrites another's). ``config``: ``(P, deep, method, seed)``, ``GATE`` at seed 0 if None."""
     from experiments import a3_networks as a3n
-    P, deep, method = GATE
-    return a3n.solo(bench, P, method, 0, out_root, 'cuda', deep, gate, tag, item=item, weight=weight,
+    P, deep, method, seed = config or GATE + (0,)
+    return a3n.solo(bench, P, method, seed, out_root, 'cuda', deep, gate, tag, item=item, weight=weight,
                     solve_kw=p66.solver_args(bench, method, weight),
                     extra={'item': ITEM, 'weight': weight, 'lambda_bc': p66.weight_value(bench, weight)})
 
 
-def gate(bench, weight, gpu, out_root, item=ITEM):
+def gate(bench, weight, gpu, out_root, item=ITEM, config=None):
     from experiments import a3_networks as a3n
-    P, deep, method = GATE
-    return a3n.gate(out_root, bench, P, method, 0, 'cuda', gpu, deep, item=item, weight=weight)
+    P, deep, method, seed = config or GATE + (0,)
+    return a3n.gate(out_root, bench, P, method, seed, 'cuda', gpu, deep, item=item, weight=weight)
 
 
-def pairing(out_root):
+def pairing(out_root, item=ITEM):
     from experiments import a3_networks as a3n
-    return a3n.pairing(out_root, item=ITEM, paired_dir=lambda root, s: p66.run_dir_of(
+    return a3n.pairing(out_root, item=item, paired_dir=lambda root, s: p66.run_dir_of(
         root, s['benchmark'], s['P'], s['method_key'], s['seed'], s['device'], s['weight'], s['deep']))
 
 
@@ -326,6 +361,8 @@ def main(argv=None):
     fc = sub.add_parser('freeze-choices', help="write CHOICES_FILE from a seed-0 stage's results (laptop)")
     fc.add_argument('--out', required=True)
     fc.add_argument('--bench', nargs='+', default=list(STAGE_BENCHES), choices=p66.BENCHES)
+    ft = sub.add_parser('freeze-times', help="write TIMES_FILE from a seed-0 stage's results (laptop)")
+    ft.add_argument('--out', required=True)
     a = sub.add_parser('adam-large', help='Adam then L-BFGS, seed 0, at the large sizes chosen for this device')
     _common(a)
     a.add_argument('--part', default='0/1')
@@ -341,25 +378,40 @@ def main(argv=None):
     so = sub.add_parser('solo', help="the solo check's run, or a gate run (--gate GPU)")
     _common(so, device=False)
     so.add_argument('--gate', type=int, choices=(0, 1))
-    so.add_argument('--check-item', default=ITEM, choices=(ITEM, ADAM_GATE_ITEM))
     g = sub.add_parser('gate', help='the pairing gate: exit 1 unless it passed')
     g.add_argument('--bench', required=True, choices=p66.BENCHES)
     g.add_argument('--weight', required=True, choices=p66.WEIGHTS)
     g.add_argument('--gpu', type=int, required=True, choices=(0, 1))
     g.add_argument('--out', required=True)
-    g.add_argument('--check-item', default=ITEM, choices=(ITEM, ADAM_GATE_ITEM))
+    for q in (so, g):
+        q.add_argument('--check-item', default=ITEM, help=f'{ITEM}, {ADAM_GATE_ITEM}, or the rest-part\'s own')
+        q.add_argument('--rest-part', help="the remaining seeds: the job's first part i/n (its gate configuration "
+                                          "and check folder)")
+        q.add_argument('--choices', default=str(CHOICES_FILE))
     pa = sub.add_parser('pairing', help='after the jobs: every solo run against its paired run')
     pa.add_argument('--out', required=True)
+    pa.add_argument('--check-item', default=ITEM)
     s3 = sub.add_parser('s3', help="K5's S3 on one run per problem (seed 0, the smallest size), both weights")
     s3.add_argument('--out', required=True)
     ls_ = sub.add_parser('list', help="the seed-0 stage's run counts")
-    ls_.add_argument('--stage', default='seed0', choices=('seed0', 'adam-large'))
+    ls_.add_argument('--stage', default='seed0', choices=('seed0', 'adam-large', 'rest'))
+    ls_.add_argument('--choices', default=str(CHOICES_FILE), help='rest: the frozen device choices')
     ls_.add_argument('--device', choices=('cpu', 'cuda'), help='adam-large: the runs chosen for this device')
     ls_.add_argument('--out', help='adam-large: the results root')
     a = ap.parse_args(argv)
+    if a.cmd in ('solo', 'gate') and a.rest_part:
+        a.config = gate_config(part_of(rest_runs(a.bench, a.weight, 'cuda', a.choices), a.rest_part))
+        a.check_item = rest_check_item(a.bench, a.weight, a.rest_part)
+    elif a.cmd in ('solo', 'gate'):
+        a.config = None
+        if a.check_item not in (ITEM, ADAM_GATE_ITEM):
+            raise SystemExit(f'--check-item: {ITEM} or {ADAM_GATE_ITEM} (the rest-part sets its own)')
     if a.cmd == 'freeze-choices':
         rows = freeze_choices(a.out, a.bench)
         print(json.dumps({k: r['device'] for k, r in rows.items()}, indent=2), flush=True)
+        return
+    if a.cmd == 'freeze-times':
+        print(f'{len(freeze_times(a.out))} seed-0 times written to {TIMES_FILE}', flush=True)
         return
     if a.cmd == 'list':
         if a.stage == 'adam-large':            # prints the number of runs (the A100 job skips its gate at 0)
@@ -368,13 +420,18 @@ def main(argv=None):
                     warn_unchosen(unchosen(a.out, b, w), b, w, sys.stderr)
             print(sum(len(adam_large_runs(a.out, b, w, a.device)) for b in STAGE_BENCHES for w in p66.WEIGHTS))
             return
+        if a.stage == 'rest':                  # the remaining seeds' counts: fails unless every choice is frozen
+            counts = {f'{b} w{w} {d}': len(rest_runs(b, w, d, a.choices))
+                      for b in STAGE_BENCHES for w in p66.WEIGHTS for d in ('cpu', 'cuda')}
+            print(json.dumps(counts | {'total': sum(counts.values())}, indent=2))
+            return
         print(json.dumps({str(k): v for k, v in stage_counts().items()}, indent=2))
         return
     if a.cmd == 'pairing':
-        print(json.dumps(pairing(a.out), indent=2), flush=True)
+        print(json.dumps(pairing(a.out, a.check_item), indent=2), flush=True)
         return
     if a.cmd == 'gate':
-        res = gate(a.bench, a.weight, a.gpu, a.out, a.check_item)
+        res = gate(a.bench, a.weight, a.gpu, a.out, a.check_item, a.config)
         print(json.dumps(res, indent=2), flush=True)
         if res['passed'] is not True:
             raise SystemExit(1)
@@ -395,7 +452,7 @@ def main(argv=None):
         return
     if a.cmd == 'solo':
         p66.warm_up(a.bench, 'cuda', a.weight)
-        rec = solo(a.bench, a.weight, a.out, a.gate, a.tag, a.check_item)
+        rec = solo(a.bench, a.weight, a.out, a.gate, a.tag, a.check_item, a.config)
         print(json.dumps({k: rec.get(k) for k in ('benchmark', 'size', 'weight', 'method_key', 'evaluations',
                                                   'solver_s')}), flush=True)
         return

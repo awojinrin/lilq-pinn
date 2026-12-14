@@ -110,8 +110,7 @@ SEEDS = (0, 1, 2, 3, 4)
 WARMUP_S = 2.0                      # the warm-up's safeguard: every method once, untimed, at the smallest size
 
 
-def size_label(P, deep):
-    return '8x20' if deep else str(P)
+from experiments.p4_common import size_label  # noqa: E402,F401  (the size's folder name; torch-free there)
 
 
 def solve(bench, P, method, seed, device='cpu', deep=False, safeguard_s=ls.SAFEGUARD_S, fresh=False,

@@ -114,9 +114,7 @@ def setup(bench, P, seed, deep=False, weight='nominal'):
     return mod, config, dataclasses.replace(opt, **changes)
 
 
-def size_label(P, deep):
-    from experiments import a3_networks as a3n
-    return a3n.size_label(P, deep)
+from experiments.p4_common import size_label  # noqa: E402,F401  (Addendum 3's, torch-free)
 
 
 def run_dir_of(out_root, bench, P, method, seed, device, weight, deep=False):

@@ -195,3 +195,9 @@ def part_of(runs, part):
     if not 0 <= i < n:
         raise ValueError(f'--part {part}: need 0 <= i < n')
     return runs[i::n]
+
+
+def size_label(P, deep):
+    """A network size's name in folder names: P, or ``8x20`` for the deep network (8 hidden layers of width
+    20; Addendum 3 and Package 6 item 6)."""
+    return '8x20' if deep else str(P)
