@@ -100,6 +100,33 @@ They caught three faults, fixed in `2ce14dd` to `bd2ad32`:
 
 The bundles `66c3a1c`, `2ce14dd`, `a32f30f` and `a705ef4` are superseded.
 
+**Rehearsal and the second implicit-state scan** (bundle `b511a26`, superseding `bd2ad32`). Every command of
+every job script was run on the laptop in submission order: 3 s safeguards, no OpenMP flag, one GPU. All 94
+commands exit cleanly. The stage gave:
+- 256 seed-0 network runs and 40 LiL runs;
+- 12 device choices;
+- 12 Adam then L-BFGS runs, 4 on the A100 and 8 on the CPU;
+- the repeat runs.
+
+The assembly path wrote 268 `exits.csv` rows with every measure.
+
+The scan checked the run start. The main and the repeated runs at viscous Buckley-Leverett, P = 64, seed 0,
+start from the same loss and pretraining loss, to every printed digit, on both devices, although they ran in
+different processes after different earlier runs. So the warm-up and the run order leave no state behind.
+
+It found one gap. A seed-0 L-BFGS run missing at a large size gave no device choice, and both Adam jobs
+skipped that configuration but still ended without an error. Now they print `NO DEVICE CHOSEN` with the
+configuration and end in failure, and the steps say what to resubmit.
+
+Checks on `b511a26`:
+- Repo suite: 1,330 passed, 55 skipped.
+- WSL's bash tests: 43 of 43 in each of three modes.
+- The bundle copy without git: 1,279 passed, 105 skipped and 1 failed. The failure was
+  `test_f1_pinn::test_interrupted_call_logs_its_best_point_inside_the_budget`, a wall-clock test that needs
+  20 Adam steps inside 3 s. The laptop was loaded: that suite took 871 s against 542 s for the same suite
+  earlier. Run alone in the same copy, the test passed 5 times out of 5, and it and its code are unchanged
+  since `98db792`.
+
 ---
 
 ## 2026-12-09 -- Package 6, item 6, batch 5: one hidden layer on the random features; the 4b runs re-timed
