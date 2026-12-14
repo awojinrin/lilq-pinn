@@ -38,7 +38,10 @@ objective are those of the LiL random-feature runs, and the only difference is t
 usual protocol (``p4_common.timed``: warm-up, three timings, a median of five for runs under 1 s; the
 system is built inside the timed region, as Package 4's ``run_timing``). The re-timed run must reach the
 delivered rule step, and its returned coefficients must lie within 10 kappa eps of the delivered ones
-(relative). Here kappa is the delivered run's ``kappa_retained_returned`` (``terminal_4b.csv``): a least-squares
+(relative). The record also holds the re-timed iterate's own L2 and H2 errors (off the clock): at m = 800,
+kappa is about 6e11 and the laptop's coefficients differ from Grace's by 1 to 2 % after four steps while the
+H2 errors agree to three figures (14 December 2026), so the errors show whether the returned function is
+the same when the coefficients are not. Here kappa is the delivered run's ``kappa_retained_returned`` (``terminal_4b.csv``): a least-squares
 solve moves by about kappa eps between machines' roundings, and the factor 10 covers the few iterations
 before the rule. The rule was set before any comparison was made. The record also says whether the rule fired
 within K_max (the reply to the first report, Section 3), and the delivered errors are kept.
@@ -56,7 +59,6 @@ if _proj not in sys.path:
 
 import lilq.blas_threads  # noqa: F401  (must import before numpy)
 import numpy as np
-import torch
 
 from experiments import p6_6_networks as p66
 
@@ -94,6 +96,7 @@ class Residual:
     ``vector(theta)``, ``jacobian(theta)`` (``torch.func.jacrev``) and ``loss(theta)`` = r . r."""
 
     def __init__(self, S, device):
+        import torch
         from problems import poisson_boltzmann as pb
         on = lambda v: torch.as_tensor(np.ascontiguousarray(v, dtype=float), device=device)  # noqa: E731
         Xi, Yi, _ = S.points['interior']
@@ -103,6 +106,7 @@ class Residual:
         self.kap2, self.m = float(S.kap2), int(S.P)
 
     def _point_pde(self, theta, x, y, w, rho):
+        import torch
         m = self.m
         a, b, c, beta = theta[:m], theta[m:2 * m], theta[2 * m:3 * m], theta[3 * m:]
         t = torch.tanh(x * a + y * b + c)
@@ -110,19 +114,23 @@ class Residual:
         return (-(q * (a * a + b * b)) @ beta + self.kap2 * torch.sinh(t @ beta) - rho) * w
 
     def _point_value(self, theta, x, y, w, g):
+        import torch
         m = self.m
         return (torch.tanh(x * theta[:m] + y * theta[m:2 * m] + theta[2 * m:3 * m]) @ theta[3 * m:] - g) * w
 
     def parts(self, theta):
+        import torch
         from torch.func import vmap
         return (vmap(self._point_pde, (None, 0, 0, 0, 0))(theta, self.Xi, self.Yi, self.wi, self.rho),
                 vmap(self._point_value, (None, 0, 0, 0, 0))(theta, self.Xb, self.Yb, self.wb, self.g))
 
     def vector(self, theta):
+        import torch
         return torch.cat(self.parts(theta))
 
     def jacobian(self, theta):
         """One row per point, as ``p2_8_lm_networks`` (``vmap(jacrev(point))``): memory N x 4m."""
+        import torch
         from torch.func import jacrev, vmap
         return torch.cat([vmap(jacrev(self._point_pde), (None, 0, 0, 0, 0))(theta, self.Xi, self.Yi, self.wi, self.rho),
                           vmap(jacrev(self._point_value), (None, 0, 0, 0, 0))(theta, self.Xb, self.Yb, self.wb, self.g)])
@@ -133,6 +141,7 @@ class Residual:
 
 
 def theta0(m, draw, device):
+    import torch
     sp = space(m, draw)
     return torch.as_tensor(np.concatenate([sp.a, sp.b, sp.c, np.zeros(m)]), dtype=torch.float64, device=device)
 
@@ -140,6 +149,7 @@ def theta0(m, draw, device):
 def start_check(m, draw, device='cpu', points_dir=None):
     """8.4: the network's loss at the start against ||N(0)||^2 of the LiL system (relative, at most
     ``START_TOL``)."""
+    import torch
     S = system(m, draw, points_dir)
     r0 = S.residual(np.zeros(m))
     lil = float(r0 @ r0)
@@ -151,6 +161,7 @@ def start_check(m, draw, device='cpu', points_dir=None):
 
 def solve(m, draw, method, device='cpu', safeguard_s=p66.SAFEGUARD_S, points_dir=None):
     """One run. Returns ``(theta at the exit as NumPy, record)``."""
+    import torch
     from lilq import library_stopping as ls
     if method not in METHODS:
         raise ValueError(f'method must be one of {METHODS}')
@@ -281,11 +292,12 @@ def time_lilq(m, draw, out_root, delivered_root, points_dir=None):
            if int(r['P']) == m and float(r['sigma']) == SIGMA and int(r['draw']) == draw][0]
     kappa = float(row['kappa_retained_returned'])
     tol = LIL_Q_KAPPA_FACTOR * kappa * np.finfo(float).eps
+    eL2, eH2 = pb.Norms().errors(got['beta'], sp)          # off the clock: the re-timed iterate's own errors
     rec = {**out, 'm': m, 'sigma': SIGMA, 'draw': draw, 'rule_fired_within_k_max': got['k_s'] is not None,
            'rule_step': got['k_s'], 'delivered_rule_step': k_del, 'same_rule_step': got['k_s'] == k_del,
            'returned_beta_rel_diff': diff, 'returned_beta_tol': tol, 'kappa_retained_returned': kappa,
            'same_returned_iterate': bool(got['k_s'] == k_del and diff <= tol),
-           'delivered_eL2': float(row['eL2']), 'delivered_eH2': float(row['eH2']),
+           'eL2': float(eL2), 'eH2': float(eH2), 'delivered_eL2': float(row['eL2']), 'delivered_eH2': float(row['eH2']),
            'delivered_rule_fires_at_step': run.get('package5', {}).get('rule_fires_at_step'),
            'delivered': f'P5_4_pb/random_features/{delivered.name}', 'thread_env': capture_blas_thread_env()}
     d = Path(out_root) / ITEM / 'rf_lilq' / f'm{m}_draw{draw}'

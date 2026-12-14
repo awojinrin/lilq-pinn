@@ -67,6 +67,9 @@ confirm_balance() {   # confirm_balance <the advisor's SU estimate for this wave
         local dir=package6_item6_rest${LILQ_WAVE#p6r}
         what="Package 6, item 6, the remaining seeds, part ${LILQ_WAVE#p6r}"
         echo "Package 6, item 6, the remaining seeds, part ${LILQ_WAVE#p6r} (results/$dir), code at $(code_commit)."
+    elif [[ "$LILQ_WAVE" == p6h ]]; then   # Package 6, item 6: the one-hidden-layer set (8.4)
+        what="Package 6, item 6, the one-hidden-layer set"
+        echo "Package 6, item 6, the one-hidden-layer set (results/package6_item6_onehidden), code at $(code_commit)."
     elif [[ "$LILQ_WAVE" == p6a ]]; then   # Package 6, item 6: the CPU-affinity diagnostic of the A100 pairs (14 December 2026)
         what="Package 6, item 6, the CPU-affinity diagnostic"
         echo "Package 6, item 6, the CPU-affinity diagnostic (results/package6_item6_affinity), code at $(code_commit)."

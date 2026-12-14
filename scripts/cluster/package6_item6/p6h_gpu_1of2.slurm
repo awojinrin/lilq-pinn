@@ -1,0 +1,70 @@
+#!/bin/bash
+# Package 6, item 6 (8.4), the one-hidden-layer set on the A100: parts 0/4 and 1/4 of its runs (9
+# and 9 runs: L-BFGS, Adam then L-BFGS, the Levenberg-Marquardt), two at a time on a whole two-A100 node,
+# one per GPU, 24 threads each on that GPU's CPUs, after the solo check and the pairing gate. Upper bound
+# 3.35 h.
+# lilq-resources: gpu-pair   (applied by scripts/cluster/sbatch.sh from the cluster profile)
+#SBATCH --job-name=lilq-p6h-gpu-1of2
+#SBATCH --time=03:45:00
+#SBATCH --output=logs/%x.%j.out
+
+source scripts/cluster/env.sh
+set -euo pipefail
+LILQ_WALL_S=13500   # the walltime, in seconds
+# until_end <command...>: the command, stopped 5 min before the walltime if still running. It
+# keeps the runs that finished: a run writes its records when it ends, so the one in progress is
+# lost (a resubmitted job runs it again and skips the finished ones). The job goes on.
+# With no time left it skips the command and says so (timeout 0 would mean no limit).
+until_end() { local left=$((LILQ_WALL_S - SECONDS - 300))
+    (( left > 0 )) || { echo "NOT RUN, NO TIME LEFT: $*"; return 0; }
+    timeout "${left}s" "$@" || echo "STOPPED OR FAILED (exit $?): $*"; }
+export OMP_NUM_THREADS=24 OPENBLAS_NUM_THREADS=24 MKL_NUM_THREADS=24
+# The OpenMP library each driver loads: the GCC module's, as Package 1's runs (DECISIONS.md, 17 November 2026)
+for m in p6_6_jobs p6_6_rf; do
+    python -c "import sys; sys.path.insert(0, '.'); import experiments.$m; from lilq.provenance import require_openmp; require_openmp('module')"
+done
+python experiments/p4_checks.py provenance --out "$PKG" --name rf_gpu_1of2
+# 8.4's start check on the A100 (every width and draw)
+python experiments/p6_6_jobs.py --require-openmp module rf-start --device cuda --out "$PKG"
+gpus=$(nvidia-smi -L | grep -c '^GPU' || true)
+[[ "$gpus" == 2 ]] || { echo "THIS JOB NEEDS BOTH A100S OF THE NODE, SEES $gpus: STOPPING"; exit 1; }
+gpu_bind() {
+    local line bus
+    line=$(nvidia-smi --query-gpu=index,uuid,pci.bus_id --format=csv,noheader | awk -F', *' -v i="$1" '$1 == i')
+    [[ -n "$line" ]] || { echo "NO GPU $1 IN nvidia-smi"; return 1; }
+    GPU_UUID=$(awk -F', *' '{print $2}' <<<"$line")
+    bus=$(awk -F', *' '{print $3}' <<<"$line" | tr 'A-F' 'a-f')
+    bus=${bus#0000}                          # nvidia-smi: 00000000:07:00.0; sysfs: 0000:07:00.0
+    GPU_CPUS=$(cat "${LILQ_SYSFS:-/sys}/bus/pci/devices/$bus/local_cpulist") || { echo "NO CPU LIST FOR GPU $1 ($bus)"; return 1; }
+}
+# Each process on its GPU (by UUID) and on that GPU's CPUs (its PCI record), as the CPU-affinity diagnostic
+gpu_bind 0 || { echo "STOPPING: GPU 0 NOT FOUND"; exit 1; }
+u0=$GPU_UUID; c0=$GPU_CPUS
+gpu_bind 1 || { echo "STOPPING: GPU 1 NOT FOUND"; exit 1; }
+u1=$GPU_UUID; c1=$GPU_CPUS
+echo "GPU 0: $u0, CPUs $c0"; echo "GPU 1: $u1, CPUs $c1"
+python experiments/p6_6_jobs.py affinity-check --cpus0 "$c0" --cpus1 "$c1" \
+    || { echo "THE GPUS' CPU LISTS CANNOT PIN ONE PROCESS EACH: STOPPING BEFORE THE TIMED RUNS"; exit 1; }
+# The solo check: L-BFGS at m = 400, draw 2 (p6_6_jobs.rf_gate_config), alone on GPU 0 for 60 s
+( export CUDA_VISIBLE_DEVICES=$u0
+  until_end taskset -c "$c0" python experiments/p6_6_jobs.py --require-openmp module rf-solo --part 0/4 --check-item P6_6/rf/gpu_0of4 --out "$PKG" )
+# The pairing gate: the same run on both GPUs at once for 60 s. The job stops here, before any timed run,
+# unless the one on GPU 0 is within 5% of the solo (seconds per evaluation)
+pids=()
+( export CUDA_VISIBLE_DEVICES=$u0
+  until_end taskset -c "$c0" python experiments/p6_6_jobs.py --require-openmp module rf-solo --part 0/4 --check-item P6_6/rf/gpu_0of4 --out "$PKG" --gate 0 ) & pids+=($!)
+( export CUDA_VISIBLE_DEVICES=$u1
+  until_end taskset -c "$c1" python experiments/p6_6_jobs.py --require-openmp module rf-solo --part 0/4 --check-item P6_6/rf/gpu_0of4 --out "$PKG" --gate 1 ) & pids+=($!)
+for pid in "${pids[@]}"; do wait "$pid" || true; done
+timeout 5m python experiments/p6_6_jobs.py rf-gate --part 0/4 --check-item P6_6/rf/gpu_0of4 --gpu 0 --out "$PKG" \
+    || { echo "THE PAIRING GATE DID NOT PASS (see above): STOPPING BEFORE THE TIMED RUNS"; exit 1; }
+# The pair: process i on GPU i and its CPUs, part 0/4 and 1/4
+pids=()
+( export CUDA_VISIBLE_DEVICES=$u0
+  until_end taskset -c "$c0" python experiments/p6_6_jobs.py --require-openmp module rf --device cuda --part 0/4 --out "$PKG" ) & pids+=($!)
+( export CUDA_VISIBLE_DEVICES=$u1
+  until_end taskset -c "$c1" python experiments/p6_6_jobs.py --require-openmp module rf --device cuda --part 1/4 --out "$PKG" ) & pids+=($!)
+failed=0
+for pid in "${pids[@]}"; do wait "$pid" || failed=1; done
+[[ $failed == 0 ]] || { echo "THE ONE-HIDDEN-LAYER PAIR 1 OF 2: A PROCESS FAILED (see above)"; exit 1; }
+echo "THE ONE-HIDDEN-LAYER PAIR 1 OF 2 DONE"

@@ -33,6 +33,14 @@ item 6 does not run). Item 6 repeats viscous Buckley-Leverett, P = 64, seed 0, a
 method on its device (the Levenberg-Marquardt on the A100), and the LiL ``trf`` and LiL-N runs at P = 64,
 into ``<out>/repeat``.
 
+**The one-hidden-layer set** (8.4; ``p6_6_rf``): Poisson-Boltzmann, m = 100 to 800, sigma 4, draws 0 to 2
+(``rf_runs``): L-BFGS and Adam then L-BFGS on the CPU and the A100, the Levenberg-Marquardt on the A100, the
+draw as the seed; and LiL-Q in the frozen space of each draw, re-timed (``p6_6_rf.time_lilq``). Its runs are
+ordered method, width, draw, so that the round-robin parts of a job get the same number of each method. Its
+A100 jobs are pinned pairs (the user's decision of 14 December 2026), each with its own check folder
+(``rf_check_item``); the gate's configuration is the L-BFGS run of the largest width in the job's first
+part, the lowest draw first (``rf_gate_config``), as for the remaining seeds.
+
 **The A100 pairs**: two runs side by side on a two-A100 node, one per GPU (Package 5 item 3's layout, the
 user's decision of 16 November 2026), behind Addendum 3's solo check and pairing gate
 (``a3_networks.solo``, ``gate``, ``pairing``: seconds per evaluation, within 5 %). The gate's configuration
@@ -50,6 +58,12 @@ Usage (the jobs; ``--require-openmp module`` on Grace)::
     python experiments/p6_6_jobs.py gate  --bench B --weight W --gpu G --out <root>
     python experiments/p6_6_jobs.py pairing --out <root>
     python experiments/p6_6_jobs.py s3    --out <root>
+    python experiments/p6_6_jobs.py rf       --device D --part i/n --out <root>         (the one-hidden-layer set)
+    python experiments/p6_6_jobs.py rf-start --device D --out <root>                    (8.4's start check, all widths and draws)
+    python experiments/p6_6_jobs.py rf-lilq  --out <root> --delivered-root <package 5 root>   (the 4b runs, re-timed)
+    python experiments/p6_6_jobs.py rf-solo  --part i/n --check-item X [--gate G] --out <root>
+    python experiments/p6_6_jobs.py rf-gate  --part i/n --check-item X --gpu G --out <root>
+    python experiments/p6_6_jobs.py rf-pairing --check-item X --out <root>
     python experiments/p6_6_jobs.py list  [--stage seed0]          (the run counts, for the job generator)
     python experiments/p6_6_jobs.py list  --stage adam-large --device D --out <root>   (prints how many)
 """
@@ -293,6 +307,138 @@ def lil_list(bench, sizes, methods, out_root, reference_dir, safeguard_s, tag, r
     return failed
 
 
+# ---------------------------------------------------------------- the one-hidden-layer set (8.4)
+
+RF_BENCH = 'pb_rf'                                  # the set's name in its check folders
+
+
+def rf_runs(device):
+    """The one-hidden-layer set's runs on ``device``: ``[(m, draw, method), ...]``, ordered method, width, draw
+    (module docstring)."""
+    from experiments import p6_6_rf as rf
+    return [(m, d, method) for method in rf.METHODS if device in rf.DEVICES[method] for m in rf.WIDTHS for d in rf.DRAWS]
+
+
+def rf_list(device, part, out_root, safeguard_s, tag, label, points_dir=None):
+    """The runs of ``part`` one after another, after the process's warm-up, as ``run_list``. Returns the number
+    that failed."""
+    from experiments import a3_networks as a3n
+    from experiments import p6_6_rf as rf
+    from experiments.p4_common import part_of
+    from experiments.p5_3_networks import finished
+    from lilq.provenance import job_dir, save_provenance
+    todo = part_of(rf_runs(device), part)
+    left = [t for t in todo if finished(rf.run_dir_of(out_root, *t, device), safeguard_s=safeguard_s) is None]
+    if len(left) < len(todo):
+        print(f'{len(todo) - len(left)} of {len(todo)} runs already done here (run.json of this commit): not rerun',
+              flush=True)
+    if not left:
+        return 0
+    save_provenance(job_dir(Path(out_root) / ITEM / 'provenance' / label))
+    w = rf.warm_up(device, points_dir=points_dir)
+    d = Path(out_root) / ITEM / 'warmup'
+    d.mkdir(parents=True, exist_ok=True)
+    (d / f'{label}.json').write_text(json.dumps({'seconds': w, 'set': 'rf'}, indent=2))
+    failed = 0
+    for m, draw, method in left:
+        try:
+            rec = rf.run(m, draw, method, out_root, device, safeguard_s, points_dir, tag)
+        except Exception as exc:                             # noqa: BLE001  (recorded; the next run goes on)
+            a3n.record_error(rf.run_dir_of(out_root, m, draw, method, device), exc)
+            print(f'RUN FAILED: rf m{m} draw{draw} {method} {device}: {exc!r}', flush=True)
+            failed += 1
+            continue
+        print(json.dumps({k: rec.get(k) for k in ('size', 'draw', 'method_key', 'device', 'exit', 'test',
+                                                  'iterations', 'time_s', 'exit_loss')}), flush=True)
+    return failed
+
+
+def rf_check_item(part):
+    """The check folder of one A100 job of the set (its first part ``part``), under ``ITEM``."""
+    return f'{ITEM}/rf/gpu_{part.replace("/", "of")}'
+
+
+def rf_gate_config(runs):
+    """The gate's configuration of a job of the set, from its first part's runs: the L-BFGS run of the largest
+    width, the lowest draw first. It is one of the job's own timed runs (the pairing check compares them)."""
+    lbfgs = [r for r in runs if r[2] == 'nil_n']
+    if not lbfgs:
+        raise ValueError('no L-BFGS run in the part: no gate configuration')
+    return max(lbfgs, key=lambda r: (r[0], -r[1]))
+
+
+def _rf_check_args(part):
+    from experiments.p4_common import part_of
+    m, draw, method = rf_gate_config(part_of(rf_runs('cuda'), part))
+    return m, draw, method
+
+
+def rf_solo(part, out_root, item, gate=None, tag='', points_dir=None):
+    """The solo check's window (``gate`` None) or a gate window on GPU ``gate``: the job's gate configuration
+    for ``a3_networks.SOLO_S``, into ``a3_networks.check_dir_of`` (``RF_BENCH``, P = 4 m, the draw as the seed),
+    where ``a3_networks.gate`` reads it."""
+    from experiments import a3_networks as a3n
+    from experiments import p6_6_rf as rf
+    from lilq.source_lock import current_commit
+    m, draw, method = _rf_check_args(part)
+    d = a3n.check_dir_of(out_root, RF_BENCH, 4 * m, method, draw, 'cuda', gate=gate, item=item)
+    _, record = rf.solve(m, draw, method, 'cuda', safeguard_s=a3n.SOLO_S, points_dir=points_dir)
+    d.mkdir(parents=True, exist_ok=True)
+    record.update(commit=current_commit(), tag=tag, slurm_job_id=os.environ.get('SLURM_JOB_ID'))
+    (d / 'run.json').write_text(json.dumps(record, indent=2, default=str))
+    return record
+
+
+def rf_gate(part, gpu, out_root, item):
+    from experiments import a3_networks as a3n
+    m, draw, method = _rf_check_args(part)
+    return a3n.gate(out_root, RF_BENCH, 4 * m, method, draw, 'cuda', gpu, item=item)
+
+
+def rf_pairing(out_root, item):
+    """After the jobs: the solo window against the job's timed run of the same configuration."""
+    from experiments import a3_networks as a3n
+    from experiments import p6_6_rf as rf
+    return a3n.pairing(out_root, item=item,
+                       paired_dir=lambda root, s: rf.run_dir_of(root, s['m'], s['draw'], s['method_key'], s['device']))
+
+
+def rf_start(device, out_root, points_dir=None):
+    """8.4's start check for every width and draw on ``device``; written to ``P6_6/rf_checks/start_<device>.json``.
+    Returns the rows."""
+    from experiments import p6_6_rf as rf
+    rows = [{'m': m, 'draw': d, 'device': device, **rf.start_check(m, d, device, points_dir)}
+            for m in rf.WIDTHS for d in rf.DRAWS]
+    out = Path(out_root) / ITEM / 'rf_checks'
+    out.mkdir(parents=True, exist_ok=True)
+    (out / f'start_{device}.json').write_text(json.dumps(rows, indent=2, default=str))
+    return rows
+
+
+def rf_lilq(out_root, delivered_root, points_dir=None):
+    """The 12 item 4b runs, re-timed (``p6_6_rf.time_lilq``), one after another. Returns the number that failed
+    or did not return the delivered iterate."""
+    from experiments import a3_networks as a3n
+    from experiments import p6_6_rf as rf
+    from lilq.provenance import job_dir, save_provenance
+    save_provenance(job_dir(Path(out_root) / ITEM / 'provenance' / 'rf_lilq'))
+    bad = 0
+    for m in rf.WIDTHS:
+        for d in rf.DRAWS:
+            try:
+                rec = rf.time_lilq(m, d, out_root, delivered_root, points_dir)
+            except Exception as exc:                         # noqa: BLE001
+                a3n.record_error(Path(out_root) / ITEM / 'rf_lilq' / f'm{m}_draw{d}', exc)
+                print(f'RUN FAILED: rf_lilq m{m} draw{d}: {exc!r}', flush=True)
+                bad += 1
+                continue
+            print(json.dumps({k: rec.get(k) for k in ('m', 'draw', 'rule_fired_within_k_max', 'rule_step',
+                                                      'same_returned_iterate', 'median_s', 'eH2', 'delivered_eH2')},
+                             default=str), flush=True)
+            bad += not rec['same_returned_iterate']
+    return bad
+
+
 # ---------------------------------------------------------------- the pairs
 
 def gate_config(runs):
@@ -449,6 +595,26 @@ def main(argv=None):
     pa.add_argument('--check-item', default=ITEM)
     s3 = sub.add_parser('s3', help="K5's S3 on one run per problem (seed 0, the smallest size), both weights")
     s3.add_argument('--out', required=True)
+    rfp = sub.add_parser('rf', help='the one-hidden-layer set: the runs of one part on one device')
+    rfp.add_argument('--device', required=True, choices=('cpu', 'cuda'))
+    rfp.add_argument('--part', default='0/1')
+    rfs = sub.add_parser('rf-start', help="8.4's start check, every width and draw: exit 1 unless all pass")
+    rfs.add_argument('--device', required=True, choices=('cpu', 'cuda'))
+    rfl = sub.add_parser('rf-lilq', help='the 12 item 4b runs, re-timed: exit 1 unless each returns the delivered iterate')
+    rfl.add_argument('--delivered-root', required=True, help="the root holding Package 5's P5_4_pb")
+    rfo = sub.add_parser('rf-solo', help="the set's solo window, or a gate window (--gate GPU)")
+    rfo.add_argument('--gate', type=int, choices=(0, 1))
+    rfg = sub.add_parser('rf-gate', help="the set's pairing gate: exit 1 unless it passed")
+    rfg.add_argument('--gpu', type=int, required=True, choices=(0, 1))
+    rfa = sub.add_parser('rf-pairing', help="after the set's A100 jobs: the solo window against the timed run")
+    for q in (rfo, rfg):
+        q.add_argument('--part', required=True, help="the job's first part i/n (its gate configuration)")
+    for q in (rfo, rfg, rfa):
+        q.add_argument('--check-item', required=True)
+    for q in (rfp, rfs, rfl, rfo, rfg, rfa):
+        q.add_argument('--out', required=True)
+        q.add_argument('--tag', default='')
+        q.add_argument('--safeguard', type=float, default=p66.SAFEGUARD_S)
     ls_ = sub.add_parser('list', help="the seed-0 stage's run counts")
     ls_.add_argument('--stage', default='seed0', choices=('seed0', 'adam-large', 'rest'))
     ls_.add_argument('--choices', default=str(CHOICES_FILE), help='rest: the frozen device choices')
@@ -499,6 +665,15 @@ def main(argv=None):
     if a.cmd == 'pairing':
         print(json.dumps(pairing(a.out, a.check_item), indent=2), flush=True)
         return
+    if a.cmd == 'rf-pairing':
+        print(json.dumps(rf_pairing(a.out, a.check_item), indent=2), flush=True)
+        return
+    if a.cmd == 'rf-gate':
+        res = rf_gate(a.part, a.gpu, a.out, a.check_item)
+        print(json.dumps(res, indent=2), flush=True)
+        if res['passed'] is not True:
+            raise SystemExit(1)
+        return
     if a.cmd == 'gate':
         res = gate(a.bench, a.weight, a.gpu, a.out, a.check_item, a.config)
         print(json.dumps(res, indent=2), flush=True)
@@ -518,6 +693,30 @@ def main(argv=None):
         print(json.dumps({'S3 passed': res['passed']}), flush=True)
         if not res['passed']:
             raise SystemExit('S3 FAILED')
+        return
+    if a.cmd == 'rf-start':
+        rows = rf_start(a.device, a.out)
+        bad = [r for r in rows if not r['passed']]
+        print(json.dumps({'start check': f'{len(rows) - len(bad)} of {len(rows)} passed', 'device': a.device,
+                          'failed': [(r['m'], r['draw']) for r in bad]}), flush=True)
+        if bad:
+            raise SystemExit('THE START CHECK FAILED')
+        return
+    if a.cmd == 'rf-lilq':
+        bad = rf_lilq(a.out, a.delivered_root)
+        if bad:
+            raise SystemExit(f'{bad} RE-TIMED LIL-Q RUNS FAILED OR DID NOT RETURN THE DELIVERED ITERATE')
+        return
+    if a.cmd == 'rf-solo':
+        from experiments import p6_6_rf as rf
+        rf.warm_up('cuda')
+        rec = rf_solo(a.part, a.out, a.check_item, a.gate, a.tag)
+        print(json.dumps({k: rec.get(k) for k in ('size', 'draw', 'method_key', 'evaluations', 'solver_s')}), flush=True)
+        return
+    if a.cmd == 'rf':
+        failed = rf_list(a.device, a.part, a.out, a.safeguard, a.tag, f'rf_{a.device}_{a.part.replace("/", "of")}')
+        if failed:
+            raise SystemExit(f'{failed} RUN(S) FAILED (see above)')
         return
     if a.cmd == 'window':
         p66.warm_up(a.bench, 'cuda', a.weight)

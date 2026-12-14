@@ -74,6 +74,32 @@ GPU_BIND = '''gpu_bind() {
 '''
 
 
+def home_guard(stage, second=False):
+    """Bash run before anything is submitted: this shell's run folder and environment, which the jobs inherit
+    (sbatch.sh: --export=ALL). The script must sit in ``$LILQ_HOME/lilq-pinn`` and ``$LILQ_HOME/venv`` must be
+    the active venv, with no conda environment active. On the second account LILQ_HOME must be set (its
+    holder keeps this work in a folder of its own) and the holder's ``~/.local`` packages are kept out
+    (PYTHONNOUSERSITE=1). LILQ_HOME_CHECK=0 skips the check (tests of the job chain only). ``second``: the
+    stage is on the second account (the remaining seeds' p6r2)."""
+    checks = []
+    if second:
+        checks.append('[[ -n "${LILQ_HOME:-}" ]] || { echo "STOPPING: set LILQ_HOME to this work\'s own folder first '
+                      '(export LILQ_HOME=\\$SCRATCH/<folder>)" >&2; exit 1; }')
+    checks += ['home="${LILQ_HOME:-${SCRATCH:-}/lilq-run}"',
+               '[[ "$(realpath "$PWD")" == "$(realpath -m "$home/lilq-pinn")" ]] \\\n'
+               '    || { echo "STOPPING: this script is in $PWD, not in $home/lilq-pinn (LILQ_HOME=${LILQ_HOME:-unset})" >&2; exit 1; }',
+               '[[ -n "${VIRTUAL_ENV:-}" && "$(realpath "$VIRTUAL_ENV")" == "$(realpath -m "$home/venv")" ]] \\\n'
+               '    || { echo "STOPPING: the active venv is \'${VIRTUAL_ENV:-none}\', not $home/venv: run the environment step first" >&2; exit 1; }',
+               '[[ -z "${CONDA_PREFIX:-}" ]] \\\n'
+               '    || { echo "STOPPING: a conda environment is active ($CONDA_PREFIX): run \'conda deactivate\' until none is" >&2; exit 1; }']
+    body = ''.join('    ' + c.replace('\n', '\n    ') + '\n' for c in checks)
+    nouser = ('export PYTHONNOUSERSITE=1   # the account holder\'s own ~/.local packages stay out of the jobs\n'
+              if second else '')
+    return ('# The run folder and the environment of this shell: the jobs inherit them (--export=ALL)\n'
+            'if [[ "${LILQ_HOME_CHECK:-1}" != 0 ]]; then\n' + body + 'fi\n' + nouser +
+            f'echo "Account $ACCOUNT, run folder ${{LILQ_HOME:-${{SCRATCH:-}}/lilq-run}}, stage {stage}."\n')
+
+
 def walltime(seconds):
     m = max(15, -(-int(seconds * MARGIN) // 900) * 15)
     return f'{m // 60:02d}:{m % 60:02d}:00'
@@ -131,7 +157,15 @@ def pair_lines(bench, weight, item=J.ITEM, extra='', what=None, pin=False):
     process i."""
     ci = f' --check-item {item}' if item != J.ITEM else ''
     run = f'python {JOBS_PY} {REQ} solo --bench {bench} --weight {weight}{ci}{extra} {NET}'
-    what = what or f'L-BFGS, P = {J.GATE[0]}, seed 0'
+    gate = f'python {JOBS_PY} gate --bench {bench} --weight {weight} --gpu 0{ci}{extra} --out "$PKG"'
+    return pair_block(run, gate, f'{what or f"L-BFGS, P = {J.GATE[0]}, seed 0"}, {bench} at the {weight} weight',
+                      pin)
+
+
+def pair_block(run, gate, what, pin=False):
+    """The solo check and the pairing gate of any A100 job (``pair_lines``): ``run`` makes the solo window
+    (``--gate G`` added for a gate window), ``gate`` compares them (exit 1 unless passed); ``what`` names the
+    configuration in the comment."""
     head = f'''gpus=$(nvidia-smi -L | grep -c '^GPU' || true)
 [[ "$gpus" == 2 ]] || {{ echo "THIS JOB NEEDS BOTH A100S OF THE NODE, SEES $gpus: STOPPING"; exit 1; }}
 '''
@@ -145,7 +179,7 @@ echo "GPU 0: $u0, CPUs $c0"; echo "GPU 1: $u1, CPUs $c1"
 python {JOBS_PY} affinity-check --cpus0 "$c0" --cpus1 "$c1" \\
     || {{ echo "THE GPUS' CPU LISTS CANNOT PIN ONE PROCESS EACH: STOPPING BEFORE THE TIMED RUNS"; exit 1; }}
 '''
-    return head + f'''# The solo check: {what}, {bench} at the {weight} weight, alone on GPU 0 for 60 s
+    return head + f'''# The solo check: {what}, alone on GPU 0 for 60 s
 ( export CUDA_VISIBLE_DEVICES={pin_cvd(0, pin)}
   until_end {pin_prefix(0, pin)}{run} )
 # The pairing gate: the same run on both GPUs at once for 60 s. The job stops here, before any timed run,
@@ -156,7 +190,7 @@ pids=()
 ( export CUDA_VISIBLE_DEVICES={pin_cvd(1, pin)}
   until_end {pin_prefix(1, pin)}{run} --gate 1 ) & pids+=($!)
 for pid in "${{pids[@]}}"; do wait "$pid" || true; done
-timeout 5m python {JOBS_PY} gate --bench {bench} --weight {weight} --gpu 0{ci}{extra} --out "$PKG" \\
+timeout 5m {gate} \\
     || {{ echo "THE PAIRING GATE DID NOT PASS (see above): STOPPING BEFORE THE TIMED RUNS"; exit 1; }}
 '''
 

@@ -17,6 +17,56 @@ v3-dev three-way comparison run.
 
 ---
 
+## 2026-12-14 -- Package 6, item 6, batch 9: the one-hidden-layer set's stage (p6h)
+
+Section 10, step 4 ends with the one-hidden-layer set (8.4). Built now, before its turn; submitted after
+the remaining seeds.
+
+**The runs** (`p6_6_jobs.rf_runs`):
+- 24 on the CPU: L-BFGS and Adam then L-BFGS;
+- 36 on the A100: also the Levenberg-Marquardt;
+- each at m = 100 to 800 and draws 0 to 2;
+- ordered method, width, draw, so that each A100 part gets three runs of each method.
+
+**Beside them:** the 12 item 4b LiL-Q runs, re-timed (`rf-lilq`).
+
+**The jobs** (`_generate_onehidden.py`):
+- the preflight: the inputs and their sha256s, OpenMP, the test suite, 8.4's start check on the CPU;
+- one timed-cpu job for the re-timing;
+- two timed-cpu jobs for the CPU runs, at 4.75 h each;
+- two A100 jobs, at 3.75 h each;
+- the report.
+
+The A100 jobs are pinned pairs (the user's decision of 14 December 2026, for this set and gravity's seed
+0). Each has 8.4's start check on the A100, the solo check and the gate (`rf-solo`, `rf-gate`), and a
+check folder of its own (`rf_check_item`). The gate's configuration is the L-BFGS run of the largest width
+in the job's first part. `pair_block` (`_generate_jobs.py`) is the gate block that `pair_lines` now uses;
+the seed-0 and remaining-seeds scripts are byte-identical. `home_guard` moved to `_generate_jobs.py`, and
+the stage's submit script uses it. 1,998 SU requested, with every run to the safeguard. The advisor's
+projection is about 600 SU; the report states the SUs used.
+
+**The delivered 4b runs on either account.** The re-timing reads 12 delivered runs (`run.json`,
+`iterations.csv`, `betas.npy`) and `terminal_4b.csv`. They ship as `lilq-p6h-inputs.tar.gz` into
+`results/package5_delivered`, and the preflight checks them against `data/package6/item6_rf_delivered.sha256`
+(the laptop's copies). The stage then reads the same files on the FY2027 account and on the second
+account. Scanned: no accounts, names or paths.
+
+**`p6_6_rf` imports torch inside its functions.** The job generator reads the set's widths and draws
+without torch. Behaviour is unchanged (its 10 tests pass).
+
+**The laptop smoke test** (every command):
+- **Start check:** 12/12 on the CPU and on the GPU.
+- **Runs, gate and pairing:** they work.
+- **Re-timing:** all 12 rules fired within K_max at the delivered step.
+  - At m = 100 to 400 the coefficients are within the 10 kappa eps rule.
+  - At m = 800 (kappa about 6e11, four steps) they differ by 0.8 to 2%, 6 to 14 times the rule. The
+    returned function is the same: the H2 errors are 1.6800e-6 against 1.6799e-6, 1.5866e-6 against
+    1.5883e-6, and 1.5685e-6 against 1.5540e-6. The L2 errors, at the 2e-8 level, differ by up to 15%.
+  - The rule stays as fixed in batch 5 (not loosened after seeing the result). The record now also holds
+    the re-timed iterate's own eL2 and eH2, off the clock, so that the report can say whether the function
+    is the same. On Grace, with the delivered runs' modules, the rule may pass.
+  - The job exits 1 if any re-timed run misses the rule. Its records are kept; the report is afterany.
+
 ## 2026-12-14 -- Package 6, item 6: the diagnostic's result, and pinning for the remaining seeds (the user's decision)
 
 **The diagnostic** (stage p6a, job 20950677, FY2027) ran the gate's configuration on viscous Buckley-Leverett
