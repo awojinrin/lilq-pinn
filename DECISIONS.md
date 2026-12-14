@@ -17,6 +17,29 @@ v3-dev three-way comparison run.
 
 ---
 
+## 2026-12-14 -- Package 6, item 6: the second account's folder, venv and guard
+
+The remaining seeds' jobs that do not fit on the FY2027 account (stage `p6r2`) run on the second
+account. Its holder runs other work of his own, so this work gets a folder, a venv and a shell of its
+own (the user's request, 14 December 2026).
+
+- **The venv, exactly.** `scripts/cluster/grace_venv_requirements.txt` is `pip freeze --local` of the
+  user's venv on Grace (14 December 2026). Installed with `--no-deps`, it gives the same packages and
+  nothing more; everything else comes from the same modules. `pip freeze --local | diff` proves it.
+- **The submit scripts check the shell first** (`_generate_rest.home_guard`; both stages). The jobs
+  inherit the submitting shell (`--export=ALL`), so before anything reaches `sbatch`:
+  - the script must sit in `$LILQ_HOME/lilq-pinn`;
+  - `$LILQ_HOME/venv` must be the active venv;
+  - no conda environment may be active.
+
+  On the second account LILQ_HOME must also be set, and `PYTHONNOUSERSITE=1` keeps the holder's own
+  `~/.local` packages out (a `--system-site-packages` venv reads them). Each script prints the account
+  and the run folder before the balance question.
+- **Why the account and folder are checked in the script, not only in the steps:** on 14 December 2026
+  a resubmission command that did not set `LILQ_ACCOUNT` put one seed-0 job (20949848) on the old
+  default account. Its three waiting dependents were moved to FY2027 with `scontrol update`, and their
+  dependencies were kept.
+
 ## 2026-12-14 -- Package 6, item 6: the seed-0 gates that failed, and the CPU-affinity diagnostic (stage p6a)
 
 **What happened.** The seed-0 stage's preflight passed, and the three LiL jobs ended in 6 to 10 minutes,

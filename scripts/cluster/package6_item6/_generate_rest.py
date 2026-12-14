@@ -194,6 +194,31 @@ def stage_jobs(stage, nets):
     return js
 
 
+def home_guard(stage):
+    """Bash run before anything is submitted: this shell's run folder and environment, which the jobs inherit
+    (sbatch.sh: --export=ALL). The script must sit in ``$LILQ_HOME/lilq-pinn`` and ``$LILQ_HOME/venv`` must be
+    the active venv, with no conda environment active. On the second account LILQ_HOME must be set (its
+    holder keeps this work in a folder of its own) and the holder's ``~/.local`` packages are kept out
+    (PYTHONNOUSERSITE=1). LILQ_HOME_CHECK=0 skips the check (tests of the job chain only)."""
+    checks = []
+    if stage == 'p6r2':
+        checks.append('[[ -n "${LILQ_HOME:-}" ]] || { echo "STOPPING: set LILQ_HOME to this work\'s own folder first '
+                      '(export LILQ_HOME=\\$SCRATCH/<folder>)" >&2; exit 1; }')
+    checks += ['home="${LILQ_HOME:-${SCRATCH:-}/lilq-run}"',
+               '[[ "$(realpath "$PWD")" == "$(realpath -m "$home/lilq-pinn")" ]] \\\n'
+               '    || { echo "STOPPING: this script is in $PWD, not in $home/lilq-pinn (LILQ_HOME=${LILQ_HOME:-unset})" >&2; exit 1; }',
+               '[[ -n "${VIRTUAL_ENV:-}" && "$(realpath "$VIRTUAL_ENV")" == "$(realpath -m "$home/venv")" ]] \\\n'
+               '    || { echo "STOPPING: the active venv is \'${VIRTUAL_ENV:-none}\', not $home/venv: run the environment step first" >&2; exit 1; }',
+               '[[ -z "${CONDA_PREFIX:-}" ]] \\\n'
+               '    || { echo "STOPPING: a conda environment is active ($CONDA_PREFIX): run \'conda deactivate\' until none is" >&2; exit 1; }']
+    body = ''.join('    ' + c.replace('\n', '\n    ') + '\n' for c in checks)
+    nouser = ('export PYTHONNOUSERSITE=1   # the account holder\'s own ~/.local packages stay out of the jobs\n'
+              if stage == 'p6r2' else '')
+    return ('# The run folder and the environment of this shell: the jobs inherit them (--export=ALL)\n'
+            'if [[ "${LILQ_HOME_CHECK:-1}" != 0 ]]; then\n' + body + 'fi\n' + nouser +
+            f'echo "Account $ACCOUNT, run folder ${{LILQ_HOME:-${{SCRATCH:-}}/lilq-run}}, stage {stage}."\n')
+
+
 def submit_script(stage, js, basis):
     req, est = su_requested(js), su_estimate(js)
     names = [n[:-6] for n in js]
@@ -211,7 +236,7 @@ def submit_script(stage, js, basis):
 LILQ_WAVE={stage}
 source "$(dirname "$0")/../submit_lib.sh"
 P=$S/package6_item6
-confirm_balance "{req:,.0f} SU requested, {est:,.0f} estimated ({len(js)} jobs)"
+{home_guard(stage)}confirm_balance "{req:,.0f} SU requested, {est:,.0f} estimated ({len(js)} jobs)"
 
 submit pre $P/{stage}_preflight.slurm
 nets=""

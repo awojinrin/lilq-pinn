@@ -49,11 +49,11 @@ def _seed0(root):
     return choices, times
 
 
-def _make(tmp_path):
+def _make(tmp_path, repo='repo'):
     """A copy of scripts/cluster with the remaining seeds' jobs generated into it (memo basis; 6,500 SU on the
-    FY2027 account). Returns (folder, written, choices, times)."""
+    FY2027 account), in ``tmp_path/<repo>/scripts/cluster``. Returns (folder, written, choices, times)."""
     choices, times = _seed0(tmp_path / 'seed0')
-    copy = tmp_path / 'repo' / 'scripts' / 'cluster'
+    copy = tmp_path / repo / 'scripts' / 'cluster'
     shutil.copytree(CLUSTER, copy, ignore=shutil.ignore_patterns('__pycache__', 'p6r[12]_*', 'submit_p6r*'))
     written = GR.generate(times, 'memo', 6500, out=copy / 'package6_item6', choices=choices)
     return copy / 'package6_item6', written, choices, times
@@ -204,8 +204,9 @@ def _fake_cluster(tmp_path, dry):
     for p in bin_.iterdir():
         p.chmod(0o755)
     env = dict(os.environ, PATH=f"{bin_}:{os.environ['PATH']}", LILQ_ACCOUNT='000000000000', YES='1',
-               LILQ_RESULTS=str(tmp_path / 'results'), **({'DRY_RUN': '1'} if dry else {}))
-    env.pop('CLUSTER', None)
+               LILQ_RESULTS=str(tmp_path / 'results'), LILQ_HOME_CHECK='0', **({'DRY_RUN': '1'} if dry else {}))
+    for k in ('CLUSTER', 'LILQ_HOME', 'VIRTUAL_ENV', 'CONDA_PREFIX', 'PYTHONNOUSERSITE'):
+        env.pop(k, None)
     return env, bin_ / 'log'
 
 
@@ -248,3 +249,64 @@ def test_each_stage_chains_its_jobs(tmp_path):
             assert f'--dependency=afterok:{pre} ' in by[job], job
         dep = re.search(r'--dependency=(\S+)', by[f'{stage}_report']).group(1)
         assert dep == 'afterany:' + ':'.join(str(ids[j]) for j in nets)
+
+
+# ---------------------------------------------------------------- the run folder and environment guard (bash)
+
+def _guarded(tmp_path, repo):
+    """The stages generated into ``tmp_path/<repo>`` (``<home>/lilq-pinn``), a venv folder beside it, and a dry-run
+    cluster whose sbatch also logs PYTHONNOUSERSITE. Returns (folder, home, env, log)."""
+    folder, *_ = _make(tmp_path, repo)
+    home = (tmp_path / repo).parent
+    (home / 'venv').mkdir()
+    env, log = _fake_cluster(tmp_path / 'cluster', True)
+    (log.parent / 'sbatch').write_text('#!/bin/bash\necho "NOUSERSITE=${PYTHONNOUSERSITE:-} $*" >> "$(dirname "$0")/log"; '
+                                       'echo "sbatch: Job 1 to start at soon" >&2\n')
+    env.pop('LILQ_HOME_CHECK')
+    env.update(VIRTUAL_ENV=str(home / 'venv'))
+    return folder, home, env, log
+
+
+def _submit(folder, stage, env):
+    return subprocess.run(['bash', str(folder / f'submit_{stage}.sh')], env=env, capture_output=True, text=True)
+
+
+@pytest.mark.skipif(os.name == 'nt', reason='runs the bash submission scripts')
+def test_the_second_account_submits_only_from_its_own_folder_and_venv(tmp_path):
+    folder, home, env, log = _guarded(tmp_path, 'work/lilq-pinn')
+    bad = {'no LILQ_HOME': ({}, 'set LILQ_HOME'),
+           'another folder': ({'LILQ_HOME': str(tmp_path / 'elsewhere')}, 'not in'),
+           'another venv': ({'LILQ_HOME': str(home), 'VIRTUAL_ENV': str(tmp_path / 'other')}, 'the active venv'),
+           'no venv': ({'LILQ_HOME': str(home), 'VIRTUAL_ENV': ''}, 'the active venv'),
+           'conda': ({'LILQ_HOME': str(home), 'CONDA_PREFIX': '/opt/conda'}, 'conda environment is active')}
+    for what, (extra, words) in bad.items():
+        out = _submit(folder, 'p6r2', dict(env, **extra))
+        assert out.returncode != 0 and 'STOPPING' in out.stderr and words in out.stderr, (what, out.stderr)
+        assert not log.exists(), what                                   # nothing reached sbatch
+    out = _submit(folder, 'p6r2', dict(env, LILQ_HOME=str(home)))
+    assert out.returncode == 0 and 'DRY RUN OK' in out.stdout, out.stdout + out.stderr
+    assert f'Account 000000000000, run folder {home}, stage p6r2.' in out.stdout
+    lines = log.read_text().splitlines()
+    assert lines and all(l.startswith('NOUSERSITE=1 ') for l in lines)
+
+
+@pytest.mark.skipif(os.name == 'nt', reason='runs the bash submission scripts')
+def test_the_first_account_uses_the_default_run_folder_and_keeps_its_python_setting(tmp_path):
+    folder, home, env, log = _guarded(tmp_path, 'scratch/lilq-run/lilq-pinn')
+    env.update(SCRATCH=str(tmp_path / 'scratch'))
+    out = _submit(folder, 'p6r1', env)
+    assert out.returncode == 0 and 'DRY RUN OK' in out.stdout, out.stdout + out.stderr
+    assert f"run folder {tmp_path / 'scratch' / 'lilq-run'}, stage p6r1." in out.stdout
+    assert all(l.startswith('NOUSERSITE= ') for l in log.read_text().splitlines())
+    log.unlink()
+    out = _submit(folder, 'p6r1', dict(env, VIRTUAL_ENV=str(tmp_path / 'other')))
+    assert out.returncode != 0 and 'the active venv' in out.stderr and not log.exists()
+
+
+def test_the_venv_pins_are_the_runs_torch_and_sympy_and_nothing_from_the_modules():
+    lines = (CLUSTER / 'grace_venv_requirements.txt').read_text().splitlines()
+    pins = dict(l.split('==') for l in lines)
+    assert all(l and '==' in l and not l.startswith('#') for l in lines)       # pip freeze's own format: diff-able
+    from lilq.provenance import REQUIRED_TORCH_VERSION
+    assert pins['torch'] == f'{REQUIRED_TORCH_VERSION}+cu126' and pins['sympy'] == '1.14.0'
+    assert not {'numpy', 'scipy', 'pytest', 'threadpoolctl'} & set(pins)       # the modules' own

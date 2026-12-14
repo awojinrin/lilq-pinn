@@ -51,6 +51,20 @@ python -c "import numpy, scipy.linalg, torch; print(numpy.__version__, numpy.__f
 # numpy, remove it with the venv first on PYTHONPATH (pip uninstall -y numpy), or pip finds the module's.
 ```
 
+**The same venv, exactly** (a second account's holder; Package 6, item 6, 14 December 2026).
+`grace_venv_requirements.txt` is `pip freeze --local` of the venv the Package 6 runs used (Grace,
+14 December 2026): everything the venv itself holds. Everything else (numpy, scipy, pytest, threadpoolctl,
+mpmath, ...) comes from the modules. To build the same venv in a folder of its own, after the modules and
+`python -m venv --system-site-packages`:
+
+```bash
+pip install --no-cache-dir --no-deps -r scripts/cluster/grace_venv_requirements.txt --extra-index-url https://download.pytorch.org/whl/cu126
+pip freeze --local | diff - scripts/cluster/grace_venv_requirements.txt && echo "THE SAME PACKAGES"
+```
+
+`--no-deps` installs the listed versions and nothing else, so pip cannot pull a newer numpy over the
+module's.
+
 The PyTorch module puts its own torch (2.9.1) on `PYTHONPATH`, ahead of the
 venv. `env.sh` puts the venv first in every job, and the preflight fails
 unless torch is 2.10.0 (Addendum v2.2 Section 2.4: 2.9.1's line search
