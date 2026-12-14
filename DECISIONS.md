@@ -115,6 +115,8 @@ without torch. Behaviour is unchanged (its 10 tests pass).
     the re-timed iterate's own eL2 and eH2, off the clock, so that the report can say whether the function
     is the same. On Grace, with the delivered runs' modules, the rule may pass.
   - The job exits 1 if any re-timed run misses the rule. Its records are kept; the report is afterany.
+  - **The user's decision (14 December 2026): keep the rule; a run that misses it on Grace is reported as
+    missed, beside its eL2 and eH2 and the delivered ones.**
 
 ## 2026-12-14 -- Package 6, item 6: the diagnostic's result, and pinning for the remaining seeds (the user's decision)
 
