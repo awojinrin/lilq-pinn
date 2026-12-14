@@ -17,6 +17,55 @@ v3-dev three-way comparison run.
 
 ---
 
+## 2026-12-14 -- Package 6, item 6, batch 10: the gravity case's LiL runs and seed 0 (stage p6g)
+
+Section 10, step 6: "the gravity case of item 6: its LiL runs and seed 0 of its network configurations at
+both weights", then send those rows and wait for the advisor's reply before the remaining gravity seeds.
+Built now; submitted after the one-hidden-layer set.
+
+**The stage** (`_generate_gravity.py`, results/package6_item6_gravity_seed0) has the seed-0 stage's layout
+for `bl_gravity30` alone:
+- **The preflight:**
+  - the inputs and their sha256s;
+  - item 2's reference copied into the stage's root, where the gravity grid and the gravity LiL system read
+    it (`p6_6_networks.GRAVITY_REFERENCE`);
+  - OpenMP and the test suite;
+  - K5's gravity check (`p6_checks.py k5g`);
+  - S3 on the gravity networks (`s3 --bench bl_gravity30`, into `checks/s3_bl_gravity30.json`).
+- **The runs:**
+  - the LiL trf and LiL-N runs at p = 8 to 48;
+  - seed 0 on the CPU at both weights (with trf);
+  - seed 0 on the A100 at both weights, in pinned pairs behind the solo check and the gate (the user's
+    decision of 14 December 2026);
+  - Adam then L-BFGS at the large sizes, on the device chosen from gravity's own seed-0 L-BFGS runs (the
+    reply's 1.3). The A100 job is pinned, with its gate on gravity at the nominal weight.
+- **No S5 repeat:** S5 was made in the seed-0 stage.
+- **The report:** the pairing of the network jobs' gates and of the Adam A100 job's gate
+  (`P6_6/adam_large`). The seed-0 stage's report checks only the first; its Adam-pair pairing is computed at
+  the assembly on the laptop with the same command.
+
+**The builders** `lil_job`, `cpu_job`, `gpu_job`, `adam_cpu_job` and `adam_gpu_job` (`_generate_jobs.py`)
+take the stage, the problems, the gate, the repeat and pinning as arguments. Their defaults are the seed-0
+stage's, whose scripts are byte-identical. `list --stage adam-large` and `s3` take `--bench`, defaulting to
+the seed-0 stage's three problems.
+
+**The inputs on either account** (`lilq-p6g-inputs.tar.gz` into `results/package6_delivered`, checked
+against `data/package6/item6_gravity_inputs.sha256`):
+- item 2's `bl_fd_ref_gravity30_nu0.1.npz`;
+- Package 1's `bl_gravity_cpu/four_method_tables.csv` (K5's gravity check).
+The tarball is scanned: no accounts, names or paths.
+
+**The laptop checks:**
+- K5's gravity check and S3 pass.
+- The gravity LiL trf and LiL-N runs at P = 64, and the networks at P = 64 (L-BFGS on the CPU and the GPU,
+  the Levenberg-Marquardt on the GPU, trf on the CPU, 15 s each), all run. They were given a viscous
+  reference folder that does not exist: the gravity runs never read it.
+
+**The SUs:** 9 jobs, 2,970 SU requested; 2,515 SU if every run reaches the 1,200 s safeguard. The
+advisor's projection for gravity's seed 0 is about 2,000 SU, and the stop rule is 25% above it (2,500 SU).
+The worst case is just over that line; the seed-0 stage's actual SUs, per job, give the expected figure
+before submission.
+
 ## 2026-12-14 -- Package 6, item 6, batch 9: the one-hidden-layer set's stage (p6h)
 
 Section 10, step 4 ends with the one-hidden-layer set (8.4). Built now, before its turn; submitted after

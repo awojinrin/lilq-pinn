@@ -89,8 +89,6 @@ def test_the_preflight_checks_the_inputs_their_checksums_and_the_start_check():
     assert body.index('sha256sum -c --quiet') < body.index('rf-start --device cpu') < body.index('PREFLIGHT OK')
     assert 'for m in p6_6_jobs p6_6_rf; do' in body
     for name in NAMES:
-        for line in re.findall(r'p6_6_jobs\.py (?:--require-openmp module )?(rf(?:-start|-lilq|-solo)?) ', _body(name)):
-            pass
         for line in re.findall(r'p6_6_jobs\.py [^\n]* (?:rf|rf-start|rf-lilq|rf-solo) --', _body(name)):
             assert '--require-openmp module' in line, (name, line)
 
@@ -107,7 +105,7 @@ def test_the_manifest_covers_the_12_delivered_runs():
 
 def test_p6h_is_a_stage_of_the_cluster_scripts():
     assert 'p6h)  export PKG="$RESULTS/package6_item6_onehidden"' in (CLUSTER / 'env.sh').read_text()
-    assert '|p6a|p6h)$' in (CLUSTER / 'sbatch.sh').read_text()
+    assert '|p6a|p6h|p6g)$' in (CLUSTER / 'sbatch.sh').read_text()
     assert 'LILQ_WAVE" == p6h' in (CLUSTER / 'submit_lib.sh').read_text()
     assert _module('sr', CLUSTER / 'package2' / 'stage_report.py').STAGES['p6h'] == 'package6_item6_onehidden'
 

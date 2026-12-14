@@ -79,7 +79,7 @@ def test_the_table_reads_every_window(tmp_path):
 
 def test_p6a_is_a_stage_of_the_cluster_scripts():
     assert 'p6a)  export PKG="$RESULTS/package6_item6_affinity"' in (CLUSTER / 'env.sh').read_text()
-    assert '|p6r1|p6r2|p6a|p6h)$' in (CLUSTER / 'sbatch.sh').read_text()
+    assert '|p6r1|p6r2|p6a|p6h|p6g)$' in (CLUSTER / 'sbatch.sh').read_text()
     assert 'LILQ_WAVE" == p6a' in (CLUSTER / 'submit_lib.sh').read_text()
     assert _module('sr', CLUSTER / 'package2' / 'stage_report.py').STAGES['p6a'] == 'package6_item6_affinity'
 

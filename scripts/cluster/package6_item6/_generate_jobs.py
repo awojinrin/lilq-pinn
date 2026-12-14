@@ -127,22 +127,22 @@ def body(lines, threads=THREADS48, record=None):
 NET = f'--out "$PKG" --reference-dir {REF2}'
 
 
-def lil_job(bench):
+def lil_job(bench, stage=STAGE):
     n = len(L.SIZES[bench]) * 2
     e = process_s(n)
     return (f'lil-{bench.replace("_", "-")}', 'timed-cpu', walltime(e), e, n, f'''# Package 6, item 6 (8.3): the LiL trf and LiL-N runs of {bench} ({n} runs), one at a time on a whole CPU
 # node (48 threads), each to its test or the 1,200 s safeguard. Upper bound {e / 3600:.2f} h.
-# Submit: through scripts/cluster/package6_item6/submit_p6s.sh
+# Submit: through scripts/cluster/package6_item6/submit_{stage}.sh
 ''', body(f'until_end python {JOBS_PY} {REQ} lil --bench {bench} {NET}\n', record=f'lil_{bench}'))
 
 
-def cpu_job(bench, weight):
+def cpu_job(bench, weight, stage=STAGE):
     n = len(J.seed0_runs(bench, weight, 'cpu'))
     e = process_s(n)
     return (f'cpu-{bench.replace("_", "-")}-{weight}', 'timed-cpu', walltime(e), e, n, f'''# Package 6, item 6 (8.4), seed 0: {bench} at the {weight} weight on the CPU ({n} runs: L-BFGS, Adam then
 # L-BFGS and NiL-Q up to 1,024 parameters, L-BFGS at P = 2,500 and on the deep network, the trf cross-check
 # at every size), one at a time on a whole CPU node (48 threads). Upper bound {e / 3600:.2f} h.
-# Submit: through scripts/cluster/package6_item6/submit_p6s.sh
+# Submit: through scripts/cluster/package6_item6/submit_{stage}.sh
 ''', body(f'until_end python {JOBS_PY} {REQ} net --bench {bench} --weight {weight} --device cpu {NET}\n',
           record=f'cpu_{bench}_{weight}'))
 
@@ -205,18 +205,21 @@ def pin_prefix(i, pin):
     return f'taskset -c "$c{i}" ' if pin else ''
 
 
-def gpu_job(bench, weight):
+def gpu_job(bench, weight, stage=STAGE, pin=False):
+    """``pin``: each process on its GPU's CPUs (the gravity stage; the user's decision of 14 December 2026)."""
     runs = J.seed0_runs(bench, weight, 'cuda')
     per = [len(J.part_of(runs, f'{i}/2')) for i in (0, 1)]
     e = SOLO_GATE_S + process_s(max(per))
-    procs = ''.join(f'( export CUDA_VISIBLE_DEVICES={i}\n  until_end python {JOBS_PY} {REQ} net --bench {bench} '
-                    f'--weight {weight} --device cuda --part {i}/2 {NET} ) & pids+=($!)\n' for i in (0, 1))
+    procs = ''.join(f'( export CUDA_VISIBLE_DEVICES={pin_cvd(i, pin)}\n  until_end {pin_prefix(i, pin)}python {JOBS_PY} '
+                    f'{REQ} net --bench {bench} --weight {weight} --device cuda --part {i}/2 {NET} ) & pids+=($!)\n'
+                    for i in (0, 1))
+    each = "24 threads\n# each on that GPU's CPUs" if pin else '24 threads\n# each'
+    tail = '\n# after the solo check' if pin else ' after the solo check'
     return (f'gpu-{bench.replace("_", "-")}-{weight}', 'gpu-pair', walltime(e), e, len(runs), f'''# Package 6, item 6 (8.4), seed 0: {bench} at the {weight} weight on the A100 ({len(runs)} runs: L-BFGS, Adam
 # then L-BFGS, NiL-Q and the Levenberg-Marquardt up to 1,024 parameters, L-BFGS and the Levenberg-Marquardt
-# at P = 2,500 and on the deep network), two at a time on a whole two-A100 node, one per GPU, 24 threads
-# each ({per[0]} and {per[1]} runs), after the solo check and the pairing gate. Upper bound {e / 3600:.2f} h.
-# Submit: through scripts/cluster/package6_item6/submit_p6s.sh
-''', body(pair_lines(bench, weight) + f'# The pair: process i on GPU i, part i/2 of the runs\npids=()\n{procs}'
+# at P = 2,500 and on the deep network), two at a time on a whole two-A100 node, one per GPU, {each} ({per[0]} and {per[1]} runs),{tail} and the pairing gate. Upper bound {e / 3600:.2f} h.
+# Submit: through scripts/cluster/package6_item6/submit_{stage}.sh
+''', body(pair_lines(bench, weight, pin=pin) + f'# The pair: process i on GPU i{" and its CPUs" if pin else ""}, part i/2 of the runs\npids=()\n{procs}'
           + WAIT_ALL.format(what=f'THE {bench.upper()} {weight.upper()} PAIR'), THREADS24, f'gpu_{bench}_{weight}'))
 
 
@@ -224,45 +227,59 @@ GROUPS = [(b, w) for b in J.STAGE_BENCHES for w in p66.WEIGHTS]
 ADAM_MAX = len(GROUPS) * len(J.LARGE)               # every large configuration on one device: the upper bound
 
 
-def adam_cpu_job():
-    e = process_s(ADAM_MAX) + len(GROUPS) * WARMUP_S
+def adam_cpu_job(groups=None, stage=STAGE):
+    """``groups``: the stage's (problem, weight) pairs (``GROUPS``; the gravity stage's own)."""
+    groups = groups or GROUPS
+    adam_max = len(groups) * len(J.LARGE)
+    e = process_s(adam_max) + len(groups) * WARMUP_S
     lines = ''.join(f'until_end python {JOBS_PY} {REQ} adam-large --bench {b} --weight {w} --device cpu {NET}\n'
-                    for b, w in GROUPS)
-    return ('adam-cpu', 'timed-cpu', walltime(e), e, ADAM_MAX, f'''# Package 6, item 6 (8.4), seed 0: Adam then L-BFGS at P = 2,500 and on the deep network, "on the device
+                    for b, w in groups)
+    return ('adam-cpu', 'timed-cpu', walltime(e), e, adam_max, f'''# Package 6, item 6 (8.4), seed 0: Adam then L-BFGS at P = 2,500 and on the deep network, "on the device
 # chosen for L-BFGS" (the reply to the first report, 1.3: the shorter time_s of the seed-0 L-BFGS runs,
 # per weight), the configurations chosen for the CPU; after every network job (afterany). One at a time on
-# a whole CPU node. Upper bound (all {ADAM_MAX} on the CPU) {e / 3600:.2f} h.
-# Submit: through scripts/cluster/package6_item6/submit_p6s.sh
+# a whole CPU node. Upper bound (all {adam_max} on the CPU) {e / 3600:.2f} h.
+# Submit: through scripts/cluster/package6_item6/submit_{stage}.sh
 ''', body(lines, record='adam_cpu'))
 
 
-def adam_gpu_job():
+def adam_gpu_job(groups=None, stage=STAGE, gate=None, repeat=True, pin=False):
     """Both processes go through every problem and weight, process i taking part i/2 of each; process 1 then
-    runs S5's Levenberg-Marquardt repeat."""
-    per = -(-ADAM_MAX // 2)
-    e = SOLO_GATE_S + process_s(per + 1) + len(GROUPS) * WARMUP_S
+    runs S5's Levenberg-Marquardt repeat (``repeat``; the seed-0 stage only). ``groups``, ``gate`` (the gate's
+    problem and weight, ``J.ADAM_GATE``) and ``pin``: the gravity stage's own."""
+    groups, gate = groups or GROUPS, gate or J.ADAM_GATE
+    adam_max = len(groups) * len(J.LARGE)
+    per = -(-adam_max // 2)
+    e = SOLO_GATE_S + process_s(per + int(repeat)) + len(groups) * WARMUP_S
     procs = ''
     for i in (0, 1):
-        loop = ''.join(f'  until_end python {JOBS_PY} {REQ} adam-large --bench {b} --weight {w} --device cuda '
-                       f'--part {i}/2 {NET}\n' for b, w in GROUPS)
-        if i == 1:
-            loop += f'  until_end python {JOBS_PY} {REQ} repeat --device cuda {NET}\n'
-        procs += f'( export CUDA_VISIBLE_DEVICES={i}\n{loop}) & pids+=($!)\n'
-    b, w = J.ADAM_GATE
-    return ('adam-gpu', 'gpu-pair', walltime(e), e, ADAM_MAX + 1, f'''# Package 6, item 6 (8.4), seed 0: Adam then L-BFGS at P = 2,500 and on the deep network, the
-# configurations chosen for the A100 (see adam-cpu), two at a time on a whole two-A100 node behind its own
-# pairing gate; then S5's repeat of the Levenberg-Marquardt. After every network job (afterany). With no
-# configuration chosen for the A100 it runs only the repeat, alone. Upper bound (all {ADAM_MAX} here) {e / 3600:.2f} h.
-# Submit: through scripts/cluster/package6_item6/submit_p6s.sh
-''', body(f'''n=$(python {JOBS_PY} list --stage adam-large --device cuda --out "$PKG")
-echo "Adam then L-BFGS runs chosen for the A100: $n"
-if [[ "$n" == 0 ]]; then
-    ( export CUDA_VISIBLE_DEVICES=0
+        loop = ''.join(f'  until_end {pin_prefix(i, pin)}python {JOBS_PY} {REQ} adam-large --bench {b} --weight {w} '
+                       f'--device cuda --part {i}/2 {NET}\n' for b, w in groups)
+        if i == 1 and repeat:
+            loop += f'  until_end {pin_prefix(i, pin)}python {JOBS_PY} {REQ} repeat --device cuda {NET}\n'
+        procs += f'( export CUDA_VISIBLE_DEVICES={pin_cvd(i, pin)}\n{loop}) & pids+=($!)\n'
+    b, w = gate
+    benches = sorted({g[0] for g in groups})
+    bench_opt = '' if groups == GROUPS else f' --bench {" ".join(benches)}'
+    if repeat:
+        alone = f'''    ( export CUDA_VISIBLE_DEVICES=0
       until_end python {JOBS_PY} {REQ} repeat --device cuda {NET} )
     echo "ADAM-GPU DONE (no run chosen for the A100; the repeat only)"
-    exit 0
+'''
+    else:
+        alone = '    echo "ADAM-GPU DONE (no run chosen for the A100)"\n'
+    then = "; then S5's repeat of the Levenberg-Marquardt" if repeat else ''
+    only = 'it runs only the repeat, alone' if repeat else 'it stops'
+    return ('adam-gpu', 'gpu-pair', walltime(e), e, adam_max + int(repeat), f'''# Package 6, item 6 (8.4), seed 0: Adam then L-BFGS at P = 2,500 and on the deep network, the
+# configurations chosen for the A100 (see adam-cpu), two at a time on a whole two-A100 node behind its own
+# pairing gate{then}. After every network job (afterany). With no
+# configuration chosen for the A100 {only}. Upper bound (all {adam_max} here) {e / 3600:.2f} h.
+# Submit: through scripts/cluster/package6_item6/submit_{stage}.sh
+''', body(f'''n=$(python {JOBS_PY} list --stage adam-large --device cuda --out "$PKG"{bench_opt})
+echo "Adam then L-BFGS runs chosen for the A100: $n"
+if [[ "$n" == 0 ]]; then
+{alone}    exit 0
 fi
-''' + pair_lines(b, w, J.ADAM_GATE_ITEM) + f'pids=()\n{procs}' + WAIT_ALL.format(what='THE ADAM-LARGE PAIR'),
+''' + pair_lines(b, w, J.ADAM_GATE_ITEM, pin=pin) + f'pids=()\n{procs}' + WAIT_ALL.format(what='THE ADAM-LARGE PAIR'),
         THREADS24, 'adam_gpu'))
 
 

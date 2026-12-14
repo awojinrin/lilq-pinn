@@ -595,6 +595,8 @@ def main(argv=None):
     pa.add_argument('--check-item', default=ITEM)
     s3 = sub.add_parser('s3', help="K5's S3 on one run per problem (seed 0, the smallest size), both weights")
     s3.add_argument('--out', required=True)
+    s3.add_argument('--bench', nargs='+', default=list(STAGE_BENCHES), choices=p66.BENCHES,
+                    help="the stage's problems (the gravity stage: bl_gravity30)")
     rfp = sub.add_parser('rf', help='the one-hidden-layer set: the runs of one part on one device')
     rfp.add_argument('--device', required=True, choices=('cpu', 'cuda'))
     rfp.add_argument('--part', default='0/1')
@@ -620,6 +622,8 @@ def main(argv=None):
     ls_.add_argument('--choices', default=str(CHOICES_FILE), help='rest: the frozen device choices')
     ls_.add_argument('--device', choices=('cpu', 'cuda'), help='adam-large: the runs chosen for this device')
     ls_.add_argument('--out', help='adam-large: the results root')
+    ls_.add_argument('--bench', nargs='+', default=list(STAGE_BENCHES), choices=p66.BENCHES,
+                     help="adam-large: the stage's problems (the gravity stage: bl_gravity30)")
     a = ap.parse_args(argv)
     if a.cmd in ('solo', 'gate') and a.rest_part:
         a.config = gate_config(part_of(rest_runs(a.bench, a.weight, 'cuda', a.choices), a.rest_part))
@@ -650,10 +654,10 @@ def main(argv=None):
         return
     if a.cmd == 'list':
         if a.stage == 'adam-large':            # prints the number of runs (the A100 job skips its gate at 0)
-            for b in STAGE_BENCHES:            # the job reads stdout: the warnings go to stderr
+            for b in a.bench:                  # the job reads stdout: the warnings go to stderr
                 for w in p66.WEIGHTS:
                     warn_unchosen(unchosen(a.out, b, w), b, w, sys.stderr)
-            print(sum(len(adam_large_runs(a.out, b, w, a.device)) for b in STAGE_BENCHES for w in p66.WEIGHTS))
+            print(sum(len(adam_large_runs(a.out, b, w, a.device)) for b in a.bench for w in p66.WEIGHTS))
             return
         if a.stage == 'rest':                  # the remaining seeds' counts: fails unless every choice is frozen
             counts = {f'{b} w{w} {d}': len(rest_runs(b, w, d, a.choices))
@@ -685,11 +689,12 @@ def main(argv=None):
     if a.cmd == 's3':
         from experiments import a3_networks as a3n
         out = [a3n.s3_check(b, SMALL[b][0], 0, setup=p66.solver_args(b, 'nil_n', w)['setup']) | {'weight': w}
-               for b in STAGE_BENCHES for w in p66.WEIGHTS]
+               for b in a.bench for w in p66.WEIGHTS]
         d = Path(a.out) / ITEM / 'checks'
         d.mkdir(parents=True, exist_ok=True)
         res = {'S3': out, 'passed': all(r['passed'] for r in out)}
-        (d / 's3.json').write_text(json.dumps(res, indent=2, default=str))
+        name = 's3.json' if list(a.bench) == list(STAGE_BENCHES) else f's3_{"_".join(a.bench)}.json'
+        (d / name).write_text(json.dumps(res, indent=2, default=str))
         print(json.dumps({'S3 passed': res['passed']}), flush=True)
         if not res['passed']:
             raise SystemExit('S3 FAILED')
