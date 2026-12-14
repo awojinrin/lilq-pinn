@@ -20,7 +20,7 @@ v3-dev three-way comparison run.
 ## 2026-12-14 -- Package 6, item 6: the second account's folder, venv and guard
 
 The remaining seeds' jobs that do not fit on the FY2027 account (stage `p6r2`) run on the second
-account. Its holder runs other work of his own, so this work gets a folder, a venv and a shell of its
+account. Its holder runs other work too, so this work gets a folder, a venv and a shell of its
 own (the user's request, 14 December 2026).
 
 - **The venv, exactly.** `scripts/cluster/grace_venv_requirements.txt` is `pip freeze --local` of the
