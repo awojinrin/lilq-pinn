@@ -37,8 +37,9 @@ seed 0):
 
 **The advisor's balance rule** (Section 10): "write to us as soon as the balance falls below 3,000 SU, or
 below the cost of the stage you are about to submit, whichever comes first". The second condition holds now
-(11,790 against about 12,000). The user decides the note to him; the overflow goes to the second account by
-his instruction to the user.
+(11,790 against about 12,000). No note is sent (the user, 14 December 2026): the rule exists so that SUs are
+moved before a stage that cannot finish is started, and his instruction to the user to run the shortfall on
+the second account covers that.
 
 ## 2026-12-14 -- Package 6, item 6: the seed-0 stage's results (bundle b511a26), checked and frozen
 
