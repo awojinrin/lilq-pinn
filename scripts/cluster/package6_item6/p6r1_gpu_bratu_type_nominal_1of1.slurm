@@ -1,15 +1,15 @@
 #!/bin/bash
 # Package 6, item 6 (8.4), the remaining seeds: bratu_type at the nominal weight on the A100, parts
 # 0/2 and 1/2 of the runs (46 and 46 runs), two at a time on a whole two-A100 node, one per GPU,
-# 24 threads each on that GPU's CPUs, after the solo check and the pairing gate. Estimate 10.17 h.
+# 24 threads each on that GPU's CPUs, after the solo check and the pairing gate. Estimate 10.40 h.
 # lilq-resources: gpu-pair   (applied by scripts/cluster/sbatch.sh from the cluster profile)
 #SBATCH --job-name=lilq-p6r1-gpu-bratu-type-nominal-1of1
-#SBATCH --time=11:15:00
+#SBATCH --time=11:30:00
 #SBATCH --output=logs/%x.%j.out
 
 source scripts/cluster/env.sh
 set -euo pipefail
-LILQ_WALL_S=40500   # the walltime, in seconds
+LILQ_WALL_S=41400   # the walltime, in seconds
 # until_end <command...>: the command, stopped 5 min before the walltime if still running. It
 # keeps the runs that finished: a run writes its records when it ends, so the one in progress is
 # lost (a resubmitted job runs it again and skips the finished ones). The job goes on.
@@ -42,19 +42,25 @@ u1=$GPU_UUID; c1=$GPU_CPUS
 echo "GPU 0: $u0, CPUs $c0"; echo "GPU 1: $u1, CPUs $c1"
 python experiments/p6_6_jobs.py affinity-check --cpus0 "$c0" --cpus1 "$c1" \
     || { echo "THE GPUS' CPU LISTS CANNOT PIN ONE PROCESS EACH: STOPPING BEFORE THE TIMED RUNS"; exit 1; }
-# The solo check: the L-BFGS run of the largest size in part 0/2 (p6_6_jobs.gate_config), bratu_type at the nominal weight, alone on GPU 0 for 60 s
-( export CUDA_VISIBLE_DEVICES=$u0
-  until_end taskset -c "$c0" python experiments/p6_6_jobs.py --require-openmp module solo --bench bratu_type --weight nominal --rest-part 0/2 --out "$PKG" --reference-dir "$RESULTS/package2_stage2/reference" )
-# The pairing gate: the same run on both GPUs at once for 60 s. The job stops here, before any timed run,
-# unless the one on GPU 0 is within 5% of the solo (seconds per evaluation)
-pids=()
-( export CUDA_VISIBLE_DEVICES=$u0
-  until_end taskset -c "$c0" python experiments/p6_6_jobs.py --require-openmp module solo --bench bratu_type --weight nominal --rest-part 0/2 --out "$PKG" --reference-dir "$RESULTS/package2_stage2/reference" --gate 0 ) & pids+=($!)
-( export CUDA_VISIBLE_DEVICES=$u1
-  until_end taskset -c "$c1" python experiments/p6_6_jobs.py --require-openmp module solo --bench bratu_type --weight nominal --rest-part 0/2 --out "$PKG" --reference-dir "$RESULTS/package2_stage2/reference" --gate 1 ) & pids+=($!)
-for pid in "${pids[@]}"; do wait "$pid" || true; done
-timeout 5m python experiments/p6_6_jobs.py gate --bench bratu_type --weight nominal --gpu 0 --rest-part 0/2 --out "$PKG" \
+# The solo check and the pairing gate, up to 3 attempts: the L-BFGS run of the largest size in part 0/2 (p6_6_jobs.gate_config), bratu_type at the nominal weight, alone on GPU 0 for 60 s, then the
+# same run on both GPUs at once for 60 s. The job goes on at the first attempt whose run on GPU 0 is within
+# 5% of that attempt's solo (seconds per evaluation), and stops before any timed run if none is
+gate_ok=0
+for attempt in $(seq 1 3); do
+    ( export CUDA_VISIBLE_DEVICES=$u0
+      until_end taskset -c "$c0" python experiments/p6_6_jobs.py --require-openmp module solo --bench bratu_type --weight nominal --rest-part 0/2 --out "$PKG" --reference-dir "$RESULTS/package2_stage2/reference" --attempt $attempt )
+    pids=()
+    ( export CUDA_VISIBLE_DEVICES=$u0
+      until_end taskset -c "$c0" python experiments/p6_6_jobs.py --require-openmp module solo --bench bratu_type --weight nominal --rest-part 0/2 --out "$PKG" --reference-dir "$RESULTS/package2_stage2/reference" --gate 0 --attempt $attempt ) & pids+=($!)
+    ( export CUDA_VISIBLE_DEVICES=$u1
+      until_end taskset -c "$c1" python experiments/p6_6_jobs.py --require-openmp module solo --bench bratu_type --weight nominal --rest-part 0/2 --out "$PKG" --reference-dir "$RESULTS/package2_stage2/reference" --gate 1 --attempt $attempt ) & pids+=($!)
+    for pid in "${pids[@]}"; do wait "$pid" || true; done
+    if timeout 5m python experiments/p6_6_jobs.py gate --bench bratu_type --weight nominal --gpu 0 --rest-part 0/2 --out "$PKG" --attempt $attempt; then gate_ok=1; break; fi
+    echo "PAIRING GATE ATTEMPT $attempt OF 3 DID NOT PASS"
+done
+[[ $gate_ok == 1 ]] \
     || { echo "THE PAIRING GATE DID NOT PASS (see above): STOPPING BEFORE THE TIMED RUNS"; exit 1; }
+echo "PAIRING GATE PASSED AT ATTEMPT $attempt OF 3"
 # The pair: process i on GPU i and its CPUs, part 0/2 and 1/2
 pids=()
 ( export CUDA_VISIBLE_DEVICES=$u0

@@ -375,25 +375,33 @@ def _read(d):
     return json.loads(rj.read_text()) if rj.exists() else None
 
 
-def gate(out_root, bench, P, method, seed, device, gpu, deep=False, item=ITEM, weight=None):
+def gate(out_root, bench, P, method, seed, device, gpu, deep=False, item=ITEM, weight=None, attempt=None):
     """The pairing gate: the gate run on GPU ``gpu`` (the other GPU running the same, as load) against the
     solo run, all three from this job. Writes ``networks_checks/gate_<configuration>.json`` (one per
-    configuration: several jobs may gate the same problem); a job goes on only if ``passed`` is True."""
+    configuration: several jobs may gate the same problem); a job goes on only if ``passed`` is True.
+    ``attempt`` (Package 6, item 6: a job tries the solo check and the gate up to three times): the three
+    records must carry this ``gate_attempt``, and the row is also kept as ``..._attempt<k>.json``."""
     solo_d = check_dir_of(out_root, bench, P, method, seed, device, deep, item=item, weight=weight)
     mine, other = (check_dir_of(out_root, bench, P, method, seed, device, deep, g, item, weight) for g in (gpu, 1 - gpu))
     recs = {d.name: _read(d) for d in (solo_d, mine, other)}
     job = os.environ.get('SLURM_JOB_ID')
     row = {'check': 'the pairing gate', 'benchmark': bench, 'size': size_label(P, deep), 'method_key': method,
            'seed': seed, 'gpu': gpu, 'slurm_job_id': job, 'commit': current_commit()}
+    if attempt is not None:
+        row['attempt'] = attempt
     missing = [k for k, v in recs.items() if v is None]
-    stale = [k for k, v in recs.items() if v is not None and v.get('slurm_job_id') != job]
+    stale = [k for k, v in recs.items() if v is not None and (v.get('slurm_job_id') != job
+                                                              or (attempt is not None and v.get('gate_attempt') != attempt))]
     if missing or stale:
-        row.update(passed=None, reason=f'not finished: {missing}; from another job: {stale}')
+        row.update(passed=None, reason=f'not finished: {missing}; from another job or attempt: {stale}')
     else:
         row.update(compare_clocks(recs[solo_d.name], recs[mine.name]))
     out = Path(out_root) / item / 'networks_checks'
     out.mkdir(parents=True, exist_ok=True)
-    (out / f'{solo_d.name.replace("solo_", "gate_", 1)}.json').write_text(json.dumps(row, indent=2))
+    name = solo_d.name.replace("solo_", "gate_", 1)
+    (out / f'{name}.json').write_text(json.dumps(row, indent=2))
+    if attempt is not None:
+        (out / f'{name}_attempt{attempt}.json').write_text(json.dumps(row, indent=2))
     return row
 
 

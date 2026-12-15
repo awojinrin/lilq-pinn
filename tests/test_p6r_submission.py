@@ -324,7 +324,7 @@ def test_every_a100_process_of_the_remaining_seeds_is_pinned_and_seed0_is_not(ma
                 continue
             text = (folder / name).read_text()
             body = text.split('set -euo pipefail\n', 1)[1]
-            starts = re.findall(r'export CUDA_VISIBLE_DEVICES=(\S+)\n  until_end (.*)', body)
+            starts = re.findall(r'export CUDA_VISIBLE_DEVICES=(\S+)\n +until_end (.*)', body)
             assert len(starts) == 5                                     # solo, two gate runs, two parts
             for cvd, cmd in starts:
                 i = cvd[-1]
@@ -396,3 +396,105 @@ def test_a_pinned_a100_job_stops_before_its_runs_when_the_cpu_lists_overlap(tmp_
     assert out.returncode != 0 and 'CANNOT PIN ONE PROCESS EACH: STOPPING' in out.stdout, out.stdout + out.stderr
     log = (tmp_path / 'log').read_text()
     assert 'taskset' not in log and ' solo ' not in log and ' net ' not in log
+
+
+# ---------------------------------------------------------------- gate retries (the user's decision, 14 December 2026)
+
+def _gate_sim(tmp_path, gate_passes_at):
+    """Runs one generated A100 job of the remaining seeds with fake tools; the gate passes at attempt
+    ``gate_passes_at`` (None: never). Returns (completed process, log lines)."""
+    folder, written, *_ = _make(tmp_path / 'made')
+    name = next(n for js in written.values() for n in _nets(js) if '_gpu_' in n)
+    body = (folder / name).read_text().split('set -euo pipefail\n', 1)[1]
+    bin_ = tmp_path / 'bin'
+    bin_.mkdir()
+    ok = f'*" gate "*"--attempt {gate_passes_at}"*) exit 0;; ' if gate_passes_at else ''
+    scripts = {
+        'nvidia-smi': 'case "$*" in *--query-gpu*) echo "0, GPU-aaa, 00000000:07:00.0"; echo "1, GPU-bbb, 00000000:B7:00.0";; '
+                      '-L) echo "GPU 0: A100"; echo "GPU 1: A100";; esac\n',
+        'taskset': 'shift 2; exec "$@"\n',
+        'python': f'echo "python $*" >> "$LOG"\ncase "$*" in {ok}*" gate "*) exit 1;; esac\nexit 0\n'}
+    for k, v in scripts.items():
+        (bin_ / k).write_text('#!/bin/bash\n' + v)
+        (bin_ / k).chmod(0o755)
+    for bus, cpus in (('0000:07:00.0', '0-46:2'), ('0000:b7:00.0', '1-47:2')):
+        d = tmp_path / 'sys' / 'bus' / 'pci' / 'devices' / bus
+        d.mkdir(parents=True)
+        (d / 'local_cpulist').write_text(cpus + '\n')
+    env = dict(os.environ, PATH=f"{bin_}:{os.environ['PATH']}", LOG=str(tmp_path / 'log'), PKG='pkg', RESULTS='res',
+               LILQ_SYSFS=str(tmp_path / 'sys'))
+    out = subprocess.run(['bash', '-c', 'set -euo pipefail\n' + body], env=env, capture_output=True, text=True, timeout=60)
+    return out, (tmp_path / 'log').read_text().splitlines()
+
+
+@pytest.mark.skipif(os.name == 'nt', reason='runs the bash job script')
+def test_a_failed_gate_is_tried_again_and_the_job_goes_on_at_the_attempt_that_passes(tmp_path):
+    out, log = _gate_sim(tmp_path, 3)
+    assert out.returncode == 0, out.stdout + out.stderr
+    assert 'PAIRING GATE ATTEMPT 1 OF 3 DID NOT PASS' in out.stdout and 'ATTEMPT 2 OF 3 DID NOT PASS' in out.stdout
+    assert 'PAIRING GATE PASSED AT ATTEMPT 3 OF 3' in out.stdout and 'STOPPING' not in out.stdout
+    gates = [l for l in log if ' gate --' in l]
+    assert [re.search(r'--attempt (\d)', l).group(1) for l in gates] == ['1', '2', '3']
+    for k in ('1', '2', '3'):                                  # each attempt: the solo and two gate windows
+        assert sum(' solo ' in l and l.endswith(f'--attempt {k}') for l in log) == 3
+    assert sum(' net ' in l for l in log) == 2                  # then the two timed parts
+
+
+@pytest.mark.skipif(os.name == 'nt', reason='runs the bash job script')
+def test_a_gate_that_fails_three_times_stops_the_job_before_its_runs(tmp_path):
+    out, log = _gate_sim(tmp_path, None)
+    assert out.returncode == 1 and 'THE PAIRING GATE DID NOT PASS (see above): STOPPING BEFORE THE TIMED RUNS' in out.stdout
+    assert sum(' gate --' in l for l in log) == 3 and not any(' net ' in l for l in log)
+
+
+def test_the_gate_reads_only_the_current_attempts_records(tmp_path, monkeypatch):
+    from experiments import a3_networks as a3n
+    monkeypatch.setenv('SLURM_JOB_ID', '77')
+    cfg = ('bl', 2500, 'nil_n', 1, 'cuda')
+    for gate, spe in ((None, 0.0140), (0, 0.0141), (1, 0.0139)):
+        d = a3n.check_dir_of(tmp_path, *cfg, gate=gate, weight='lil')
+        d.mkdir(parents=True)
+        (d / 'run.json').write_text(json.dumps({'evaluations': 1000, 'solver_s': spe * 1000, 'slurm_job_id': '77',
+                                                'gate_attempt': 2}))
+    stale = a3n.gate(tmp_path, *cfg, 0, weight='lil', attempt=3)       # records of attempt 2: not this attempt's
+    assert stale['passed'] is None and 'attempt' in stale['reason']
+    row = a3n.gate(tmp_path, *cfg, 0, weight='lil', attempt=2)
+    assert row['passed'] is True and row['attempt'] == 2
+    files = sorted(p.name for p in (tmp_path / a3n.ITEM / 'networks_checks').glob('gate_*.json'))
+    assert files == ['gate_bl_P2500_wlil_nil_n_s1_cuda.json', 'gate_bl_P2500_wlil_nil_n_s1_cuda_attempt2.json',
+                     'gate_bl_P2500_wlil_nil_n_s1_cuda_attempt3.json']
+
+
+def test_the_resubmit_helper_is_as_generated():
+    g6 = _module('p6s_gen_for_resubmit', CLUSTER / 'package6_item6' / '_generate_jobs.py')
+    path = CLUSTER / 'package6_item6' / 'resubmit_job.sh'
+    assert path.read_bytes() == g6.resubmit_script().encode() and b'\r' not in path.read_bytes()
+
+
+@pytest.mark.skipif(os.name == 'nt', reason='runs the bash resubmit script')
+def test_the_resubmit_helper_sends_one_job_and_a_new_report_after_it(tmp_path):
+    bin_ = tmp_path / 'bin'
+    bin_.mkdir()
+    for k, v in {'sbatch': 'n=$(cat "$(dirname "$0")/n" 2>/dev/null || echo 500); echo $((n+1)) > "$(dirname "$0")/n"\n'
+                           'echo "$*" >> "$(dirname "$0")/log"; echo $((n+1))\n',
+                 'python': f'exec "{sys.executable}" "$@"\n'}.items():
+        (bin_ / k).write_text('#!/bin/bash\n' + v)
+        (bin_ / k).chmod(0o755)
+    env = dict(os.environ, PATH=f"{bin_}:{os.environ['PATH']}", LILQ_ACCOUNT='000000000000', YES='1',
+               LILQ_RESULTS=str(tmp_path / 'results'))
+    for k in ('CLUSTER', 'LILQ_HOME', 'VIRTUAL_ENV', 'CONDA_PREFIX'):
+        env.pop(k, None)
+    script = str(CLUSTER / 'package6_item6' / 'resubmit_job.sh')
+    run = lambda job, **kw: subprocess.run(['bash', script, job], env=dict(env, **kw), capture_output=True, text=True,
+                                           cwd=REPO)
+    for bad in ('p6r2_report.slurm', 'p6r2_preflight.slurm', 'p6s_gpu_bl_lil.slurm', 'p6r2_gpu_nothing.slurm', ''):
+        out = run(bad, LILQ_HOME_CHECK='0')
+        assert out.returncode != 0 and 'STOPPING' in out.stderr, bad
+    job = next(p.name for p in (CLUSTER / 'package6_item6').glob('p6r2_gpu_*.slurm'))
+    out = run(job)                                       # the second account's checks: LILQ_HOME unset
+    assert out.returncode != 0 and 'set LILQ_HOME' in out.stderr and not (bin_ / 'log').exists()
+    out = run(job, LILQ_HOME_CHECK='0')
+    assert out.returncode == 0, out.stdout + out.stderr
+    lines = (bin_ / 'log').read_text().splitlines()
+    assert len(lines) == 2 and lines[0].endswith(job) and '--account=000000000000' in lines[0]
+    assert '--dependency=afterany:501' in lines[1] and lines[1].endswith('p6r2_report.slurm')

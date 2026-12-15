@@ -68,7 +68,7 @@ def test_the_a100_jobs_are_pinned_pairs_with_their_own_gate_and_start_check():
     report = _body('p6h_report')
     for j, first in ((1, '0/4'), (2, '2/4')):
         body = _body(f'p6h_gpu_{j}of2')
-        starts = re.findall(r'export CUDA_VISIBLE_DEVICES=(\S+)\n  until_end (.*)', body)
+        starts = re.findall(r'export CUDA_VISIBLE_DEVICES=(\S+)\n +until_end (.*)', body)
         assert len(starts) == 5
         for cvd, cmd in starts:
             assert cvd == f'$u{cvd[-1]}' and cmd.startswith(f'taskset -c "$c{cvd[-1]}" python '), cmd

@@ -5,7 +5,7 @@
 #   p6h_preflight (cpu: the inputs and their checksums, the OpenMP library, the test suite, the start check)
 #   -> each waiting for the preflight (afterok): p6h_lilq, p6h_cpu_1of2, p6h_cpu_2of2, p6h_gpu_1of2, p6h_gpu_2of2
 #   -> p6h_report (afterany): the pairing checks, sacct, su_per_job.csv and results/package6_item6_onehidden.tar.gz.
-# 7 jobs: 1,998 SU requested (walltime x rate; every run to the safeguard). The advisor's
+# 7 jobs: 2,094 SU requested (walltime x rate; every run to the safeguard). The advisor's
 # projection for the set: about 600 SU.
 #   DRY_RUN=1 bash scripts/cluster/package6_item6/submit_p6h.sh     (checks every job; submits nothing)
 #   bash scripts/cluster/package6_item6/submit_p6h.sh
@@ -23,7 +23,7 @@ if [[ "${LILQ_HOME_CHECK:-1}" != 0 ]]; then
         || { echo "STOPPING: a conda environment is active ($CONDA_PREFIX): run 'conda deactivate' until none is" >&2; exit 1; }
 fi
 echo "Account $ACCOUNT, run folder ${LILQ_HOME:-${SCRATCH:-}/lilq-run}, stage p6h."
-confirm_balance "1,998 SU requested (7 jobs; the advisor's projection about 600)"
+confirm_balance "2,094 SU requested (7 jobs; the advisor's projection about 600)"
 
 submit pre $P/p6h_preflight.slurm
 runs=""

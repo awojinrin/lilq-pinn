@@ -4,7 +4,7 @@
 #   p6r1_preflight (cpu: the inputs, the frozen device choices, the OpenMP library, the test suite, K1, S3)
 #   -> each waiting for the preflight (afterok): 11 network jobs
 #   -> p6r1_report (afterany): the pairing checks, sacct, su_per_job.csv and results/package6_item6_rest1.tar.gz.
-# 13 jobs: 11,478 SU requested (walltime x rate); 10,280 SU estimated (memo basis).
+# 13 jobs: 11,718 SU requested (walltime x rate); 10,504 SU estimated (memo basis).
 # Run from a login node, with LILQ_ACCOUNT set to the FY2027 account:
 #   DRY_RUN=1 bash scripts/cluster/package6_item6/submit_p6r1.sh     (checks every job; submits nothing)
 #   bash scripts/cluster/package6_item6/submit_p6r1.sh
@@ -22,7 +22,7 @@ if [[ "${LILQ_HOME_CHECK:-1}" != 0 ]]; then
         || { echo "STOPPING: a conda environment is active ($CONDA_PREFIX): run 'conda deactivate' until none is" >&2; exit 1; }
 fi
 echo "Account $ACCOUNT, run folder ${LILQ_HOME:-${SCRATCH:-}/lilq-run}, stage p6r1."
-confirm_balance "11,478 SU requested, 10,280 estimated (13 jobs)"
+confirm_balance "11,718 SU requested, 10,504 estimated (13 jobs)"
 
 submit pre $P/p6r1_preflight.slurm
 nets=""

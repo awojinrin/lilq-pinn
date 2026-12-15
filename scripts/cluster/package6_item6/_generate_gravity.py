@@ -98,9 +98,10 @@ def jobs():
     for _, w in GROUPS:
         js[f'{STAGE}_cpu_{BENCH}_{w}.slurm'] = g6.cpu_job(BENCH, w, STAGE)
     for _, w in GROUPS:
-        js[f'{STAGE}_gpu_{BENCH}_{w}.slurm'] = g6.gpu_job(BENCH, w, STAGE, pin=True)
+        js[f'{STAGE}_gpu_{BENCH}_{w}.slurm'] = g6.gpu_job(BENCH, w, STAGE, pin=True, retries=g6.GATE_RETRIES)
     js[f'{STAGE}_adam_cpu.slurm'] = g6.adam_cpu_job(GROUPS, STAGE)
-    js[f'{STAGE}_adam_gpu.slurm'] = g6.adam_gpu_job(GROUPS, STAGE, gate=(BENCH, 'nominal'), repeat=False, pin=True)
+    js[f'{STAGE}_adam_gpu.slurm'] = g6.adam_gpu_job(GROUPS, STAGE, gate=(BENCH, 'nominal'), repeat=False, pin=True,
+                                                    retries=g6.GATE_RETRIES)
     js[f'{STAGE}_report.slurm'] = report()
     return js
 

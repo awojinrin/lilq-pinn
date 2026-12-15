@@ -373,7 +373,7 @@ def _rf_check_args(part):
     return m, draw, method
 
 
-def rf_solo(part, out_root, item, gate=None, tag='', points_dir=None):
+def rf_solo(part, out_root, item, gate=None, tag='', points_dir=None, attempt=None):
     """The solo check's window (``gate`` None) or a gate window on GPU ``gate``: the job's gate configuration
     for ``a3_networks.SOLO_S``, into ``a3_networks.check_dir_of`` (``RF_BENCH``, P = 4 m, the draw as the seed),
     where ``a3_networks.gate`` reads it."""
@@ -385,14 +385,16 @@ def rf_solo(part, out_root, item, gate=None, tag='', points_dir=None):
     _, record = rf.solve(m, draw, method, 'cuda', safeguard_s=a3n.SOLO_S, points_dir=points_dir)
     d.mkdir(parents=True, exist_ok=True)
     record.update(commit=current_commit(), tag=tag, slurm_job_id=os.environ.get('SLURM_JOB_ID'))
+    if attempt is not None:
+        record['gate_attempt'] = attempt
     (d / 'run.json').write_text(json.dumps(record, indent=2, default=str))
     return record
 
 
-def rf_gate(part, gpu, out_root, item):
+def rf_gate(part, gpu, out_root, item, attempt=None):
     from experiments import a3_networks as a3n
     m, draw, method = _rf_check_args(part)
-    return a3n.gate(out_root, RF_BENCH, 4 * m, method, draw, 'cuda', gpu, item=item)
+    return a3n.gate(out_root, RF_BENCH, 4 * m, method, draw, 'cuda', gpu, item=item, attempt=attempt)
 
 
 def rf_pairing(out_root, item):
@@ -456,7 +458,7 @@ def rest_check_item(bench, weight, part):
     return f'{ITEM}/rest/gpu_{bench}_w{weight}_{part.replace("/", "of")}'
 
 
-def solo(bench, weight, out_root, gate=None, tag='', item=ITEM, config=None):
+def solo(bench, weight, out_root, gate=None, tag='', item=ITEM, config=None, attempt=None):
     """``item``: the folder of the check runs (``ITEM``; the Adam-large job's gate has its own,
     ``ADAM_GATE_ITEM``, and each A100 job of the remaining seeds its own, ``rest_check_item``, so that none
     overwrites another's). ``config``: ``(P, deep, method, seed)``, ``GATE`` at seed 0 if None."""
@@ -464,13 +466,14 @@ def solo(bench, weight, out_root, gate=None, tag='', item=ITEM, config=None):
     P, deep, method, seed = config or GATE + (0,)
     return a3n.solo(bench, P, method, seed, out_root, 'cuda', deep, gate, tag, item=item, weight=weight,
                     solve_kw=p66.solver_args(bench, method, weight),
-                    extra={'item': ITEM, 'weight': weight, 'lambda_bc': p66.weight_value(bench, weight)})
+                    extra={'item': ITEM, 'weight': weight, 'lambda_bc': p66.weight_value(bench, weight)}
+                    | ({} if attempt is None else {'gate_attempt': attempt}))
 
 
-def gate(bench, weight, gpu, out_root, item=ITEM, config=None):
+def gate(bench, weight, gpu, out_root, item=ITEM, config=None, attempt=None):
     from experiments import a3_networks as a3n
     P, deep, method, seed = config or GATE + (0,)
-    return a3n.gate(out_root, bench, P, method, seed, 'cuda', gpu, deep, item=item, weight=weight)
+    return a3n.gate(out_root, bench, P, method, seed, 'cuda', gpu, deep, item=item, weight=weight, attempt=attempt)
 
 
 def cpulist(text):
@@ -578,6 +581,7 @@ def main(argv=None):
     g.add_argument('--gpu', type=int, required=True, choices=(0, 1))
     g.add_argument('--out', required=True)
     for q in (so, g):
+        q.add_argument('--attempt', type=int, help='the solo check and gate attempt (1 to 3) of the job')
         q.add_argument('--check-item', default=ITEM, help=f'{ITEM}, {ADAM_GATE_ITEM}, or the rest-part\'s own')
         q.add_argument('--rest-part', help="the remaining seeds: the job's first part i/n (its gate configuration "
                                           "and check folder)")
@@ -610,6 +614,7 @@ def main(argv=None):
     rfg.add_argument('--gpu', type=int, required=True, choices=(0, 1))
     rfa = sub.add_parser('rf-pairing', help="after the set's A100 jobs: the solo window against the timed run")
     for q in (rfo, rfg):
+        q.add_argument('--attempt', type=int, help='the solo check and gate attempt (1 to 3) of the job')
         q.add_argument('--part', required=True, help="the job's first part i/n (its gate configuration)")
     for q in (rfo, rfg, rfa):
         q.add_argument('--check-item', required=True)
@@ -673,13 +678,13 @@ def main(argv=None):
         print(json.dumps(rf_pairing(a.out, a.check_item), indent=2), flush=True)
         return
     if a.cmd == 'rf-gate':
-        res = rf_gate(a.part, a.gpu, a.out, a.check_item)
+        res = rf_gate(a.part, a.gpu, a.out, a.check_item, a.attempt)
         print(json.dumps(res, indent=2), flush=True)
         if res['passed'] is not True:
             raise SystemExit(1)
         return
     if a.cmd == 'gate':
-        res = gate(a.bench, a.weight, a.gpu, a.out, a.check_item, a.config)
+        res = gate(a.bench, a.weight, a.gpu, a.out, a.check_item, a.config, a.attempt)
         print(json.dumps(res, indent=2), flush=True)
         if res['passed'] is not True:
             raise SystemExit(1)
@@ -715,7 +720,7 @@ def main(argv=None):
     if a.cmd == 'rf-solo':
         from experiments import p6_6_rf as rf
         rf.warm_up('cuda')
-        rec = rf_solo(a.part, a.out, a.check_item, a.gate, a.tag)
+        rec = rf_solo(a.part, a.out, a.check_item, a.gate, a.tag, attempt=a.attempt)
         print(json.dumps({k: rec.get(k) for k in ('size', 'draw', 'method_key', 'evaluations', 'solver_s')}), flush=True)
         return
     if a.cmd == 'rf':
@@ -731,7 +736,7 @@ def main(argv=None):
         return
     if a.cmd == 'solo':
         p66.warm_up(a.bench, 'cuda', a.weight)
-        rec = solo(a.bench, a.weight, a.out, a.gate, a.tag, a.check_item, a.config)
+        rec = solo(a.bench, a.weight, a.out, a.gate, a.tag, a.check_item, a.config, a.attempt)
         print(json.dumps({k: rec.get(k) for k in ('benchmark', 'size', 'weight', 'method_key', 'evaluations',
                                                   'solver_s')}), flush=True)
         return

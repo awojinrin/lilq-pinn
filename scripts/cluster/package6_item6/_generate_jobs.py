@@ -54,6 +54,8 @@ THREADS24 = 'export OMP_NUM_THREADS=24 OPENBLAS_NUM_THREADS=24 MKL_NUM_THREADS=2
 SAFEGUARD_S = p66.SAFEGUARD_S
 RUN_FIXED_S = 60                    # a run's wall-clock off its clock (module docstring)
 WARMUP_S = 120                      # a process's warm-up: every method once at the smallest size, 2 s each, with setup
+GATE_RETRIES = 2                    # a failed gate is tried again, twice, in the same job (the user, 14 December 2026)
+RETRY_S = 420                       # one more attempt: the longest seed-0 job that stopped at its gate ran 6:50
 SOLO_GATE_S = 600                   # the solo check and the pairing gate: two 60 s windows, their warm-ups and setup
 MARGIN = 1.10
 RATE = {'cpu': 24, 'timed-cpu': 48, 'gpu-pair': 192}   # SU per hour on Grace (sbatch.sh)
@@ -147,25 +149,27 @@ def cpu_job(bench, weight, stage=STAGE):
           record=f'cpu_{bench}_{weight}'))
 
 
-def pair_lines(bench, weight, item=J.ITEM, extra='', what=None, pin=False):
+def pair_lines(bench, weight, item=J.ITEM, extra='', what=None, pin=False, retries=0):
     """The solo check and the pairing gate (Package 5 item 3's): GATE's configuration alone on GPU 0, then
     on both GPUs at once; the job stops unless the run on GPU 0 is within 5 % of the solo. ``extra``: options
     added to the solo and gate commands (the remaining seeds' ``--rest-part``); ``what``: the configuration's
     words in the comment. ``pin`` (the remaining seeds; the user's decision, 14 December 2026, after the
     CPU-affinity diagnostic): each process on its GPU by UUID and on that GPU's CPUs (``gpu_bind``; ``taskset``),
     and the job stops unless the two GPUs' CPU lists can pin one process each; ``pin_prefix(i)`` then starts
-    process i."""
+    process i. ``retries``: see :func:`pair_block`."""
     ci = f' --check-item {item}' if item != J.ITEM else ''
     run = f'python {JOBS_PY} {REQ} solo --bench {bench} --weight {weight}{ci}{extra} {NET}'
     gate = f'python {JOBS_PY} gate --bench {bench} --weight {weight} --gpu 0{ci}{extra} --out "$PKG"'
     return pair_block(run, gate, f'{what or f"L-BFGS, P = {J.GATE[0]}, seed 0"}, {bench} at the {weight} weight',
-                      pin)
+                      pin, retries)
 
 
-def pair_block(run, gate, what, pin=False):
+def pair_block(run, gate, what, pin=False, retries=0):
     """The solo check and the pairing gate of any A100 job (``pair_lines``): ``run`` makes the solo window
     (``--gate G`` added for a gate window), ``gate`` compares them (exit 1 unless passed); ``what`` names the
-    configuration in the comment."""
+    configuration in the comment. ``retries`` (the stages after seed 0; the user's decision of 14 December
+    2026): a failed gate makes the job repeat the solo check and the gate, up to ``retries`` more times, before
+    it stops. Each attempt's records carry ``--attempt k``; the gate reads only the current attempt's."""
     head = f'''gpus=$(nvidia-smi -L | grep -c '^GPU' || true)
 [[ "$gpus" == 2 ]] || {{ echo "THIS JOB NEEDS BOTH A100S OF THE NODE, SEES $gpus: STOPPING"; exit 1; }}
 '''
@@ -178,6 +182,29 @@ u1=$GPU_UUID; c1=$GPU_CPUS
 echo "GPU 0: $u0, CPUs $c0"; echo "GPU 1: $u1, CPUs $c1"
 python {JOBS_PY} affinity-check --cpus0 "$c0" --cpus1 "$c1" \\
     || {{ echo "THE GPUS' CPU LISTS CANNOT PIN ONE PROCESS EACH: STOPPING BEFORE THE TIMED RUNS"; exit 1; }}
+'''
+    if retries:
+        n = retries + 1
+        att = ' --attempt $attempt'
+        return head + f'''# The solo check and the pairing gate, up to {n} attempts: {what}, alone on GPU 0 for 60 s, then the
+# same run on both GPUs at once for 60 s. The job goes on at the first attempt whose run on GPU 0 is within
+# 5% of that attempt's solo (seconds per evaluation), and stops before any timed run if none is
+gate_ok=0
+for attempt in $(seq 1 {n}); do
+    ( export CUDA_VISIBLE_DEVICES={pin_cvd(0, pin)}
+      until_end {pin_prefix(0, pin)}{run}{att} )
+    pids=()
+    ( export CUDA_VISIBLE_DEVICES={pin_cvd(0, pin)}
+      until_end {pin_prefix(0, pin)}{run} --gate 0{att} ) & pids+=($!)
+    ( export CUDA_VISIBLE_DEVICES={pin_cvd(1, pin)}
+      until_end {pin_prefix(1, pin)}{run} --gate 1{att} ) & pids+=($!)
+    for pid in "${{pids[@]}}"; do wait "$pid" || true; done
+    if timeout 5m {gate}{att}; then gate_ok=1; break; fi
+    echo "PAIRING GATE ATTEMPT $attempt OF {n} DID NOT PASS"
+done
+[[ $gate_ok == 1 ]] \\
+    || {{ echo "THE PAIRING GATE DID NOT PASS (see above): STOPPING BEFORE THE TIMED RUNS"; exit 1; }}
+echo "PAIRING GATE PASSED AT ATTEMPT $attempt OF {n}"
 '''
     return head + f'''# The solo check: {what}, alone on GPU 0 for 60 s
 ( export CUDA_VISIBLE_DEVICES={pin_cvd(0, pin)}
@@ -205,11 +232,11 @@ def pin_prefix(i, pin):
     return f'taskset -c "$c{i}" ' if pin else ''
 
 
-def gpu_job(bench, weight, stage=STAGE, pin=False):
+def gpu_job(bench, weight, stage=STAGE, pin=False, retries=0):
     """``pin``: each process on its GPU's CPUs (the gravity stage; the user's decision of 14 December 2026)."""
     runs = J.seed0_runs(bench, weight, 'cuda')
     per = [len(J.part_of(runs, f'{i}/2')) for i in (0, 1)]
-    e = SOLO_GATE_S + process_s(max(per))
+    e = SOLO_GATE_S + retries * RETRY_S + process_s(max(per))
     procs = ''.join(f'( export CUDA_VISIBLE_DEVICES={pin_cvd(i, pin)}\n  until_end {pin_prefix(i, pin)}python {JOBS_PY} '
                     f'{REQ} net --bench {bench} --weight {weight} --device cuda --part {i}/2 {NET} ) & pids+=($!)\n'
                     for i in (0, 1))
@@ -219,7 +246,7 @@ def gpu_job(bench, weight, stage=STAGE, pin=False):
 # then L-BFGS, NiL-Q and the Levenberg-Marquardt up to 1,024 parameters, L-BFGS and the Levenberg-Marquardt
 # at P = 2,500 and on the deep network), two at a time on a whole two-A100 node, one per GPU, {each} ({per[0]} and {per[1]} runs),{tail} and the pairing gate. Upper bound {e / 3600:.2f} h.
 # Submit: through scripts/cluster/package6_item6/submit_{stage}.sh
-''', body(pair_lines(bench, weight, pin=pin) + f'# The pair: process i on GPU i{" and its CPUs" if pin else ""}, part i/2 of the runs\npids=()\n{procs}'
+''', body(pair_lines(bench, weight, pin=pin, retries=retries) + f'# The pair: process i on GPU i{" and its CPUs" if pin else ""}, part i/2 of the runs\npids=()\n{procs}'
           + WAIT_ALL.format(what=f'THE {bench.upper()} {weight.upper()} PAIR'), THREADS24, f'gpu_{bench}_{weight}'))
 
 
@@ -242,14 +269,14 @@ def adam_cpu_job(groups=None, stage=STAGE):
 ''', body(lines, record='adam_cpu'))
 
 
-def adam_gpu_job(groups=None, stage=STAGE, gate=None, repeat=True, pin=False):
+def adam_gpu_job(groups=None, stage=STAGE, gate=None, repeat=True, pin=False, retries=0):
     """Both processes go through every problem and weight, process i taking part i/2 of each; process 1 then
     runs S5's Levenberg-Marquardt repeat (``repeat``; the seed-0 stage only). ``groups``, ``gate`` (the gate's
     problem and weight, ``J.ADAM_GATE``) and ``pin``: the gravity stage's own."""
     groups, gate = groups or GROUPS, gate or J.ADAM_GATE
     adam_max = len(groups) * len(J.LARGE)
     per = -(-adam_max // 2)
-    e = SOLO_GATE_S + process_s(per + int(repeat)) + len(groups) * WARMUP_S
+    e = SOLO_GATE_S + retries * RETRY_S + process_s(per + int(repeat)) + len(groups) * WARMUP_S
     procs = ''
     for i in (0, 1):
         loop = ''.join(f'  until_end {pin_prefix(i, pin)}python {JOBS_PY} {REQ} adam-large --bench {b} --weight {w} '
@@ -279,7 +306,7 @@ echo "Adam then L-BFGS runs chosen for the A100: $n"
 if [[ "$n" == 0 ]]; then
 {alone}    exit 0
 fi
-''' + pair_lines(b, w, J.ADAM_GATE_ITEM, pin=pin) + f'pids=()\n{procs}' + WAIT_ALL.format(what='THE ADAM-LARGE PAIR'),
+''' + pair_lines(b, w, J.ADAM_GATE_ITEM, pin=pin, retries=retries) + f'pids=()\n{procs}' + WAIT_ALL.format(what='THE ADAM-LARGE PAIR'),
         THREADS24, 'adam_gpu'))
 
 
@@ -400,11 +427,47 @@ submit rep  $P/p6s_report.slurm --dependency=afterany$nets:$rcpu:$acpu:$agpu
 '''
 
 
+RESUBMIT_STAGES = ('p6r1', 'p6r2', 'p6h')
+
+
+def resubmit_script():
+    """``resubmit_job.sh <job>``: one network job of the remaining seeds or the one-hidden-layer set again (one
+    that stopped, e.g. at its pairing gate after every attempt), then a new report of its stage after it
+    (afterany). The same shell checks as the stage's submit script; the second account's for p6r2. A
+    resubmitted job skips the runs that finished. The gravity stage is not covered: its Adam-large jobs
+    depend on its network jobs."""
+    stages = '|'.join(RESUBMIT_STAGES)
+    indent = lambda t: ''.join('    ' + l + '\n' if l else '\n' for l in t.splitlines())
+    return f'''#!/bin/bash
+# Package 6 on Grace, item 6: resubmit ONE network job of stage {", ".join(RESUBMIT_STAGES)} (one that stopped,
+# e.g. at its pairing gate after every attempt), then a new report of its stage after it (afterany).
+# GENERATED by _generate_jobs.py, do not edit. The job skips the runs that finished. From the stage's run
+# folder, in the shell of the stage's environment step, with LILQ_ACCOUNT set:
+#   DRY_RUN=1 bash scripts/cluster/package6_item6/resubmit_job.sh <job>.slurm   (checks; submits nothing)
+#   bash scripts/cluster/package6_item6/resubmit_job.sh <job>.slurm
+job=$(basename "${{1:-}}")
+[[ "$job" =~ ^({stages})_(cpu|gpu|lilq)(_.*)?\\.slurm$ && -f "$(dirname "$0")/$job" ]] \\
+    || {{ echo "STOPPING: give one network job of stage {", ".join(RESUBMIT_STAGES)} (e.g. p6r2_gpu_pb_lil_1of1.slurm), not '${{1:-}}'" >&2; exit 1; }}
+stage=${{BASH_REMATCH[1]}}
+LILQ_WAVE=$stage
+source "$(dirname "$0")/../submit_lib.sh"
+P=$S/package6_item6
+if [[ "$stage" == p6r2 ]]; then
+{indent(home_guard('$stage', second=True))}else
+{indent(home_guard('$stage'))}fi
+confirm_balance "the job $job again, then a new report of stage $stage"
+submit j $P/$job
+submit rep $P/${{stage}}_report.slurm --dependency=afterany:$j
+[[ "$DRY_RUN" == 1 ]] || echo "$job resubmitted, with a new report after it. When the report has run, download results/<stage folder>.tar.gz as before."
+'''
+
+
 def main():
     js = jobs()
     for name in js:
         (HERE / name).write_bytes(render(name, js).encode())
     (HERE / 'submit_p6s.sh').write_bytes(submit_script(js).encode())
+    (HERE / 'resubmit_job.sh').write_bytes(resubmit_script().encode())
 
 
 if __name__ == '__main__':

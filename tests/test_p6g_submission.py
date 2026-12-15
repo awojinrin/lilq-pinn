@@ -67,7 +67,7 @@ def test_the_stage_is_gravity_only_its_lil_runs_and_seed_0_at_both_weights():
 def test_the_a100_jobs_are_pinned_pairs():
     for name in (f'p6g_gpu_{B}_nominal', f'p6g_gpu_{B}_lil', 'p6g_adam_gpu'):
         body = _body(name)
-        starts = re.findall(r'export CUDA_VISIBLE_DEVICES=(\S+)\n  until_end (.*)', body)
+        starts = re.findall(r'export CUDA_VISIBLE_DEVICES=(\S+)\n +until_end (.*)', body)
         assert len(starts) >= 5, name
         for cvd, cmd in starts:
             assert cvd == f'$u{cvd[-1]}' and cmd.startswith(f'taskset -c "$c{cvd[-1]}" python '), (name, cmd)
@@ -144,8 +144,8 @@ def test_a_gravity_a100_job_runs_every_process_pinned(tmp_path):
     for l in runs:
         gpu1 = '--gate 1' in l or '--part 1/2' in l
         assert l.endswith('CVD=GPU-bbb' if gpu1 else 'CVD=GPU-aaa'), l
-    assert [l for l in log if l.startswith('taskset')] == ['taskset 0-46:2', 'taskset 0-46:2', 'taskset 1-47:2',
-                                                          'taskset 0-46:2', 'taskset 1-47:2']
+    pins = sorted(l for l in log if l.startswith('taskset'))     # the two GPUs' processes run at once: any order
+    assert pins == ['taskset 0-46:2'] * 3 + ['taskset 1-47:2'] * 2
 
 
 @pytest.mark.skipif(os.name == 'nt', reason='runs the bash submission script')

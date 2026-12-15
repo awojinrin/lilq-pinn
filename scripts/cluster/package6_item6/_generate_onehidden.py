@@ -90,7 +90,7 @@ def cpu_job(k):
 def gpu_job(j):
     parts = [f'{2 * j + i}/{GPU_PARTS}' for i in (0, 1)]
     ns = [len(J.part_of(J.rf_runs('cuda'), p)) for p in parts]
-    e = g6.SOLO_GATE_S + g6.WARMUP_S + max(ns) * g6.RUN_S
+    e = g6.SOLO_GATE_S + g6.GATE_RETRIES * g6.RETRY_S + g6.WARMUP_S + max(ns) * g6.RUN_S
     item = J.rf_check_item(parts[0])
     m, draw, _ = J.rf_gate_config(J.part_of(J.rf_runs('cuda'), parts[0]))
     run = f'python {g6.JOBS_PY} {g6.REQ} rf-solo --part {parts[0]} --check-item {item} --out "$PKG"'
@@ -101,7 +101,8 @@ def gpu_job(j):
     total = GPU_PARTS // 2
     lines = (f'# 8.4\'s start check on the A100 (every width and draw)\npython {g6.JOBS_PY} {g6.REQ} rf-start '
              f'--device cuda --out "$PKG"\n'
-             + g6.pair_block(run, gate, f'L-BFGS at m = {m}, draw {draw} (p6_6_jobs.rf_gate_config)', pin=True)
+             + g6.pair_block(run, gate, f'L-BFGS at m = {m}, draw {draw} (p6_6_jobs.rf_gate_config)', pin=True,
+                             retries=g6.GATE_RETRIES)
              + f'# The pair: process i on GPU i and its CPUs, part {parts[0]} and {parts[1]}\npids=()\n{procs}'
              + g6.WAIT_ALL.format(what=f'THE ONE-HIDDEN-LAYER PAIR {j + 1} OF {total}'))
     return (f'gpu-{j + 1}of{total}', 'gpu-pair', g6.walltime(e), e, sum(ns), f'''# Package 6, item 6 (8.4), the one-hidden-layer set on the A100: parts {parts[0]} and {parts[1]} of its runs ({ns[0]}

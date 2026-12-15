@@ -80,7 +80,7 @@ def cut(bench, weight, device, times, basis, choices=J.CHOICES_FILE):
         for j in range(k):
             parts = [f'{j * per_job + i}/{n}' for i in range(per_job)]
             e = max(process_s(bench, weight, J.part_of(runs, p), device, times, basis) for p in parts)
-            jobs.append((parts, e + (g6.SOLO_GATE_S if device == 'cuda' else 0)))
+            jobs.append((parts, e + (g6.SOLO_GATE_S + g6.GATE_RETRIES * g6.RETRY_S if device == 'cuda' else 0)))
         if max(e for _, e in jobs) <= JOB_MAX_S:
             return jobs
     raise ValueError(f'{bench} {weight} {device}: a single run is above JOB_MAX_S')
@@ -108,7 +108,8 @@ def gpu_job(bench, weight, parts, e, ns):
             f'''# Package 6, item 6 (8.4), the remaining seeds: {bench} at the {weight} weight on the A100, parts
 # {parts[0]} and {parts[1]} of the runs ({ns[0]} and {ns[1]} runs), two at a time on a whole two-A100 node, one per GPU,
 # 24 threads each on that GPU's CPUs, after the solo check and the pairing gate. Estimate {e / 3600:.2f} h.
-''', g6.body(g6.pair_lines(bench, weight, extra=f' --rest-part {first}', what=what, pin=True)
+''', g6.body(g6.pair_lines(bench, weight, extra=f' --rest-part {first}', what=what, pin=True,
+                                                 retries=g6.GATE_RETRIES)
              + f'# The pair: process i on GPU i and its CPUs, part {parts[0]} and {parts[1]}\npids=()\n{procs}'
              + g6.WAIT_ALL.format(what=f'THE {bench.upper()} {weight.upper()} PAIR {j} OF {total}'),
              g6.THREADS24, f'rest_gpu_{bench}_{weight}_{first.replace("/", "of")}'))

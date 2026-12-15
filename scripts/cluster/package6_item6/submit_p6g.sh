@@ -7,7 +7,7 @@
 #      -> p6g_adam_cpu, p6g_adam_gpu (afterany: every network job): Adam then L-BFGS at the large sizes on
 #         the device chosen for L-BFGS
 #   -> p6g_report (afterany): the pairing check, sacct, su_per_job.csv and results/package6_item6_gravity_seed0.tar.gz.
-# 9 jobs: 2,970 SU requested (walltime x rate); 2,515 SU if every run reaches the 1,200 s
+# 9 jobs: 3,114 SU requested (walltime x rate); 2,649 SU if every run reaches the 1,200 s
 # safeguard. The advisor's projection for this stage: about 2,000 SU.
 #   DRY_RUN=1 bash scripts/cluster/package6_item6/submit_p6g.sh     (checks every job; submits nothing)
 #   bash scripts/cluster/package6_item6/submit_p6g.sh
@@ -25,7 +25,7 @@ if [[ "${LILQ_HOME_CHECK:-1}" != 0 ]]; then
         || { echo "STOPPING: a conda environment is active ($CONDA_PREFIX): run 'conda deactivate' until none is" >&2; exit 1; }
 fi
 echo "Account $ACCOUNT, run folder ${LILQ_HOME:-${SCRATCH:-}/lilq-run}, stage p6g."
-confirm_balance "2,970 SU requested, at most 2,515 expected (9 jobs; the advisor's projection about 2,000)"
+confirm_balance "3,114 SU requested, at most 2,649 expected (9 jobs; the advisor's projection about 2,000)"
 
 submit pre $P/p6g_preflight.slurm
 nets=""
