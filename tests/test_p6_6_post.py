@@ -178,3 +178,11 @@ def test_exits_rows_hold_section_11s_columns(tmp_path, bratu):
     assert tuple(back[0]) == post.EXITS_COLUMNS and len(back) == 2
     with pytest.raises(ValueError):
         post.network_rows([tmp_path, tmp_path], measures_of, lambda b: None)
+
+
+def test_rms_does_not_overflow_on_large_finite_values():
+    r = np.array([1e250, -1e250, 0.0, 3e249])
+    assert post.rms(r) == pytest.approx(np.sqrt((1 + 1 + 0 + 0.09) / 4) * 1e250, rel=1e-14)
+    assert post.rms(np.array([3.0, 4.0])) == pytest.approx(np.sqrt(12.5), rel=1e-15)
+    assert post.rms(np.zeros(3)) == 0.0
+    assert post.rms(np.array([1.0, np.inf])) == np.inf

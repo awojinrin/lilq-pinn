@@ -1,0 +1,473 @@
+"""
+Package 6, item 6: the assembly of the second report (Section 11)
+================================================================
+
+Section 11, "Second report. As Addendum 3, Section 8": ``exits.csv`` (one row per run), the exit state of
+every run, a table per problem for each of the two weights (8.5), library versions, hardware, SUs, and the
+outcome of K5. Everything is computed on the laptop from Grace's files; nothing here runs a solver.
+
+**The stages** (Grace's results folders, copied unchanged under ``<out>/P6_6/stages/<name>``): the seed-0
+stage (``package6_item6_seed0``, with its repeats), the remaining seeds (``package6_item6_rest1`` and
+``package6_item6_rest2``, the second on the second account), the one-hidden-layer set
+(``package6_item6_onehidden``) and, later, the gravity case. Each stage keeps its own ``P6_6/`` tree, so
+Grace's checks and logs stay where Grace wrote them.
+
+**The rows** (``exits.csv``, the columns of ``p6_6_post.EXITS_COLUMNS``):
+- every network run, with the measures of 8.6 from its saved exit state (``p6_6_post.network_rows``);
+- every LiL run of 8.3 (``trf`` and LiL-N), measured from ``beta.npy`` by the same ``Measures`` (:func:`lil_rows`);
+- LiL-Q's reused rows (:func:`reused_rows`): the delivered runs 8.3 names, measured from their delivered
+  returned iterate on this item's system (checked to be the system the delivered run solved,
+  ``p6_6_lil.same_system``), with the delivered rule step and time. Their time is the delivered timing of
+  the paper's protocol (median of three to the rule), not item 6's clock.
+
+**The tables** (:func:`tables`): per problem and weight, for each method, device and size, the runs, how
+many ended by a test, the other exits, and the medians of the time (with setup, and of the solver alone),
+the L2 error and the error in the norm of X at the exit. The LiL rows have one weight (the problem's LiL
+weight) and appear in the tables of that weight.
+
+**K5** (Section 9): S1 (:func:`s1`), S2 on viscous Buckley-Leverett (:func:`s2`), S3 (Grace's
+``checks/s3.json`` of each stage), S5 (:func:`s5`, the seed-0 stage's ``repeat``), S6 (:func:`s6`, the
+reused rows). K1 for the networks is Grace's ``P6_checks/k1_networks.json``; the gravity check of K5 comes
+with the gravity case.
+
+``TABLE_RTOL`` (Addendum 3's, 5e-4: half a unit of the tables' third significant figure) is the cutoff of
+S5's loss and S6's recomputed errors, as in Addendum 3.
+
+Usage::
+
+    python experiments/p6_6_assemble.py --out <package6 results folder> --grace <stage folder> [...] \\
+        --package5 <Package 5 results> --package4 <Package 4 results> --reference-dir <Package 2 references>
+"""
+
+import argparse
+import csv
+import json
+import os
+import shutil
+import statistics
+import sys
+from pathlib import Path
+
+_proj = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+if _proj not in sys.path:
+    sys.path.insert(0, _proj)
+
+import lilq.blas_threads  # noqa: F401  (must import before numpy)
+import numpy as np
+
+from experiments import a3_checks as a3c
+from experiments import p6_6_post as post
+
+ITEM = 'P6_6'
+STAGES_DIR = 'stages'
+TABLE_RTOL = a3c.TABLE_RTOL
+LIL_WEIGHT = {'bratu_type': 1e4, 'bl': 1e4, 'bl_gravity30': 1e4, 'pb': 1e3}
+LILQ_LABEL = 'LiL-Q'
+LIL_LABELS = (LILQ_LABEL, 'LiL-Q, library solver (trf)', 'LiL-N (L-BFGS)')
+NET_LABELS = ('NiL-N (L-BFGS)', 'NiL-N (Adam, then L-BFGS)', 'NiL-Q (L-BFGS)', 'NiL-N (Levenberg-Marquardt)',
+              'NiL-N (library trust region, cross-check)')
+METHOD_ORDER = LIL_LABELS + NET_LABELS
+LM_TESTS = ('gtol', 'ftol', 'xtol', 'ftol and xtol')          # the reply of 9 December, 1.1
+S2_RTOL = a3c.S2_RTOL
+S2_SIZES = (64, 256, 576, 1024)                                # Package 5 item 3's viscous network sizes
+TITLES = {'bratu_type': 'Bratu-type', 'bl': 'Buckley-Leverett, viscous', 'bl_gravity30': 'Buckley-Leverett, gravity',
+          'pb': 'Poisson-Boltzmann with inclusions'}
+
+
+# ---------------------------------------------------------------- the stages
+
+def copy_stages(grace_roots, out):
+    """Each stage folder under ``<out>/P6_6/stages/<its name>``, copied once (an existing copy is kept).
+    Returns the copies."""
+    dest = Path(out) / ITEM / STAGES_DIR
+    roots = []
+    for g in grace_roots:
+        g = Path(g)
+        d = dest / g.name
+        if not d.exists():
+            shutil.copytree(g, d)
+        roots.append(d)
+    return roots
+
+
+class References:
+    """The measures and test grid of each problem, built once."""
+
+    def __init__(self, package6, package5, reference_dir):
+        self.args = (str(package6), str(package5), str(reference_dir))
+        self._m, self._g = {}, {}
+
+    def measures(self, bench):
+        if bench not in self._m:
+            self._m[bench] = post.Measures(bench, *self.args)
+        return self._m[bench]
+
+    def grid(self, bench):
+        if bench not in self._g:
+            from experiments import a3_grid
+            from experiments import p6_6_networks as p66
+            self._g[bench] = a3_grid.Grid(bench, p66.grid_reference_dir(bench, self.args[0], self.args[2]))
+        return self._g[bench]
+
+
+# ---------------------------------------------------------------- LiL rows
+
+def _lil_measures(d, rec, refs, recompute=False):
+    from experiments import a3_grid
+    path = d / post.POST_FILE
+    if path.exists() and not recompute:
+        return json.loads(path.read_text())
+    bench = rec['benchmark']
+    u, _ = a3_grid.load_solution(d)
+    m = {**post.l2_measures(refs.grid(bench), u), **refs.measures(bench).of_lil(rec['P'], np.load(d / 'beta.npy'))}
+    path.write_text(json.dumps(m, indent=2))
+    return m
+
+
+def _row(rec, m, root, rel, **over):
+    from experiments.a3_errors import _job
+    keys = ('method', 'solver', 'size', 'n_params', 'n_points', 'seed', 'device', 'exit', 'test', 'iterations',
+            'evaluations', 'time_s', 'solver_s', 'exit_loss', 'setup_s', 'pretrain_s', 'safeguard_s', 'commit')
+    row = {**{k: rec.get(k) for k in keys}, **m, 'problem': rec['benchmark'], 'job': _job(rec),
+           'source': f'{Path(root).name}/{rel}', 'note': ''}
+    row.update(over)
+    return row
+
+
+def lil_rows(roots, refs, recompute=False):
+    """One row per LiL run of 8.3 (``P6_6/lil/*/*/run.json`` under each root), measured from ``beta.npy``."""
+    rows = []
+    for root in roots:
+        for rj in sorted((Path(root) / ITEM / 'lil').glob('*/*/run.json')):
+            rec = json.loads(rj.read_text())
+            w = LIL_WEIGHT[rec['benchmark']]
+            rows.append(_row(rec, _lil_measures(rj.parent, rec, refs, recompute), root,
+                             rj.parent.relative_to(root).as_posix(), weight='lil', lambda_bc=w))
+    return rows
+
+
+# ---------------------------------------------------------------- LiL-Q's reused rows
+
+def _csv(path):
+    with open(path, newline='', encoding='utf-8') as fh:
+        return list(csv.DictReader(fh))
+
+
+def reused_sources(bench, package6, package5, package4):
+    """The delivered LiL-Q runs 8.3 reuses for ``bench``: one dict per size with the folder of the stored
+    iterates, the returned iterate, the rule step, the delivered time and the delivered errors."""
+    package6, package5, package4 = Path(package6), Path(package5), Path(package4)
+    out = []
+    if bench == 'bratu_type':                                  # item 1 at weight 10^4, N/P = 10
+        for t in _csv(package6 / 'P6_1_bratu_type' / 'terminal.csv'):
+            if float(t['lam']) == 1e4 and t['ratio'] == '10':
+                out.append({'P': int(t['P']), 'dir': package6 / 'P6_1_bratu_type' / 'runs' / f"p{t['p']}_NP10_lam10000",
+                            'returned': int(t['returned_iterate']), 'rule_step': t['rule_step'],
+                            'rule_fired': t['rule_fired'] == 'True', 'time_s': float(t['time_s']),
+                            'published': {'xnorm_error_relative': float(t['eH2'])},
+                            'from': 'Package 6 item 1 (P6_1_bratu_type/terminal.csv)'})
+    elif bench == 'bl':                                         # Package 5 item 3 (64 to 1,024); item 2 (40, 48)
+        for P in (64, 256, 576, 1024):
+            d = package5 / 'P5_3_cost' / 'lil' / f'bl_P{P}' / 'lilq_cpu'
+            r = json.loads((d / 'run.json').read_text())
+            out.append({'P': P, 'dir': d, 'returned': int(r['returned_iterate']), 'rule_step': r['rule_step'],
+                        'rule_fired': r['stopping_reason'] == 'rule fired', 'time_s': float(r['time_s']),
+                        'published': {'l2_error': float(r['final_error'])},
+                        'from': f'Package 5 item 3 (P5_3_cost/lil/bl_P{P}/lilq_cpu)'})
+        for t in _csv(package6 / 'P6_2_bl_gravity30' / 'terminal.csv'):
+            if t['family'] == 'bl_sine_viscous':
+                P = int(t['P'])
+                out.append({'P': P, 'dir': package6 / 'P6_2_bl_gravity30' / 'P5_1_weights' / 'bl_sine_viscous' /
+                            f'P{P}_lam10000', 'returned': int(t['returned_iterate']), 'rule_step': t['rule_step'],
+                            'rule_fired': t['rule_step'] not in ('', 'None'), 'time_s': float(t['time_s']),
+                            'published': {'xnorm_error_relative': float(t['eX'])},
+                            'from': 'Package 6 item 2 (P6_2_bl_gravity30/terminal.csv)'})
+    elif bench == 'pb':                                         # Package 4 item 2a, seed 0
+        folder = package4 / 'P4_2_pb_inclusions' / 'lilq'
+        for t in _csv(folder / 'terminal.csv'):
+            if t['seed'] == '0':
+                out.append({'P': int(t['P']), 'dir': folder / f"p{t['p']}_seed0", 'returned': int(t['returned_iterate']),
+                            'rule_step': t['rule_step'], 'rule_fired': t['rule_step'] not in ('', 'None'),
+                            'time_s': float(t['median_time_s']),
+                            'published': {'l2_error': float(t['eL2']), 'xnorm_error_relative': float(t['eH2'])},
+                            'from': 'Package 4 item 2a (P4_2_pb_inclusions/lilq/terminal.csv)'})
+    else:
+        raise ValueError(f'no reused LiL-Q rows for {bench!r}')
+    return sorted(out, key=lambda s: s['P'])
+
+
+def delivered_residual(folder, k):
+    """The delivered run's residual norm at iterate ``k`` and at iterate 0, from its log: ``iterations.csv``
+    (``norm_R_h``, Algorithm 1's runs) or ``history.csv`` (``loss`` = ||N||^2, Package 5 item 3)."""
+    folder = Path(folder)
+    if (folder / 'iterations.csv').exists():
+        rows = {int(r['k']): float(r['norm_R_h']) for r in _csv(folder / 'iterations.csv')}
+    else:
+        rows = {int(r['iteration']): float(r['loss']) ** 0.5 for r in _csv(folder / 'history.csv')}
+    return rows[k], rows[0]
+
+
+def system_check(prob, betas, k, folder):
+    """Whether ``prob`` is the delivered run's system: this item's residual norm at the delivered iterate
+    ``k`` equals the delivered log's at ``k``, within ``TABLE_RTOL`` of the delivered residual norm at the
+    start (the scale of the system's residual). Evaluating the residual is well conditioned. Beside it,
+    ``p6_6_lil.same_system``'s first step from iterate 0, as information: on Poisson-Boltzmann that step is
+    a solve with a condition number up to 1e18 (Package 4's ``kappa_raw``), so it is not reproduced
+    across machines."""
+    from experiments import p6_6_lil as lil
+    r = np.asarray(prob.residual(betas[k]), float)
+    here = float(np.linalg.norm(r))
+    there, start = delivered_residual(folder, k)
+    diff = abs(here - there) / start
+    return {'residual_here': here, 'residual_delivered': there, 'delivered_start_residual': start,
+            'diff_over_start': diff, 'tol': TABLE_RTOL, 'passed': bool(diff <= TABLE_RTOL),
+            'first_step': lil.same_system(prob, betas)}
+
+
+def reused_rows(benches, refs, package6, package5, package4, reference_dir, points_dir):
+    """One row per reused LiL-Q run: its delivered returned iterate measured on this item's system, with
+    ``same_system`` and the published errors beside the measured ones (for S6)."""
+    from experiments import p6_6_lil as lil
+    rows = []
+    for bench in benches:
+        for s in reused_sources(bench, package6, package5, package4):
+            prob = lil.problem(bench, s['P'], package6, reference_dir, points_dir)
+            betas = np.load(s['dir'] / 'betas.npy')
+            beta = betas[s['returned']]
+            r = np.asarray(prob.residual(beta), float)
+            m = {**post.l2_measures(refs.grid(bench), prob.values(beta)), **refs.measures(bench).of_lil(s['P'], beta)}
+            rows.append({'problem': bench, 'method': LILQ_LABEL, 'solver': 'Algorithm 1 (gelsy, rcond = eps)',
+                         'size': str(s['P']), 'n_params': s['P'], 'n_points': int(prob.rows.assemble(beta)[0].shape[0]),
+                         'weight': 'lil', 'lambda_bc': LIL_WEIGHT[bench], 'seed': None, 'device': 'cpu',
+                         'exit': 'test' if s['rule_fired'] else 'K_max', 'test': 'rule fired' if s['rule_fired'] else '',
+                         'iterations': s['returned'], 'evaluations': None, 'time_s': s['time_s'], 'solver_s': s['time_s'],
+                         'exit_loss': float(r @ r), **m, 'job': '', 'commit': '', 'source': s['from'],
+                         'note': 'reused (8.3): time to the rule by the paper protocol, setup not timed',
+                         '_same_system': system_check(prob, betas, s['returned'], s['dir']),
+                         '_published': s['published'],
+                         '_rule_step': s['rule_step']})
+    return rows
+
+
+# ---------------------------------------------------------------- the tables
+
+def _median(values):
+    v = [float(x) for x in values if x not in ('', None)]
+    return statistics.median(v) if v else None
+
+
+def _size_key(size):
+    return (1, 0) if str(size) == '8x20' else (0, int(size))
+
+
+def tables(rows):
+    """Per problem and weight (``nominal``, ``lil``): one row per method, device and size."""
+    groups = {}
+    for r in rows:
+        groups.setdefault((r['problem'], r['weight'], r['method'], r['device'], str(r['size'])), []).append(r)
+    out = {}
+    for (problem, weight, method, device, size), rs in sorted(
+            groups.items(), key=lambda kv: (kv[0][0], kv[0][1], METHOD_ORDER.index(kv[0][2])
+                                            if kv[0][2] in METHOD_ORDER else 99, kv[0][3], _size_key(kv[0][4]))):
+        others = {}
+        for r in rs:
+            if r['exit'] != 'test':
+                others[r['exit']] = others.get(r['exit'], 0) + 1
+        out.setdefault(problem, {}).setdefault(weight, []).append({
+            'method': method, 'device': device, 'size': size, 'runs': len(rs),
+            'by_test': sum(r['exit'] == 'test' for r in rs), 'other_exits': others,
+            'median_time_s': _median(r['time_s'] for r in rs), 'median_solver_s': _median(r['solver_s'] for r in rs),
+            'median_l2_error': _median(r['l2_error'] for r in rs),
+            'median_xnorm_error': _median(r['xnorm_error_relative'] for r in rs)})
+    return out
+
+
+def tables_markdown(tabs):
+    g = a3c._g3
+    lines = []
+    for problem in ('bratu_type', 'bl', 'bl_gravity30', 'pb'):
+        for weight in ('nominal', 'lil'):
+            if weight not in tabs.get(problem, {}):
+                continue
+            w = 'network weight 10' if weight == 'nominal' else f'the LiL-Q weight, {LIL_WEIGHT[problem]:g}'
+            xn = 'H^{2,1}' if problem in post.BL_CASE else 'H2'
+            lines += [f'### {TITLES[problem]}, {w}', '',
+                      f'| Method | Device | Size | Runs | Ended by a test | Other exits | Median time (s) | '
+                      f'Median solver time (s) | Median L2 error | Median {xn} error |',
+                      '|---|---|---|---|---|---|---|---|---|---|']
+            for t in tabs[problem][weight]:
+                other = ', '.join(f'{k} {v}' for k, v in sorted(t['other_exits'].items())) or '-'
+                lines.append(f"| {t['method']} | {t['device']} | {t['size']} | {t['runs']} | {t['by_test']} | {other} | "
+                             f"{g(t['median_time_s'])} | {g(t['median_solver_s'])} | {g(t['median_l2_error'])} | "
+                             f"{g(t['median_xnorm_error'])} |")
+            lines.append('')
+    lines.append('Times: with setup (and pretraining and the Adam steps, networks) and of the solver alone; medians over '
+                 'the seeds. Errors: relative, at the exit. LiL-Q: the delivered runs 8.3 reuses, timed to the rule by '
+                 'the paper protocol (median of three, setup not timed).')
+    return '\n'.join(lines) + '\n'
+
+
+# ---------------------------------------------------------------- K5
+
+def _named(row):
+    method, test = row['method'], row['test'] or ''
+    if method in ('NiL-N (L-BFGS)', 'NiL-N (Adam, then L-BFGS)', 'LiL-N (L-BFGS)'):
+        return test in a3c.LBFGS_TESTS
+    if method == 'NiL-Q (L-BFGS)':
+        return test in a3c.NIL_Q_TESTS
+    if method == 'NiL-N (Levenberg-Marquardt)':
+        return test in LM_TESTS
+    if method in ('NiL-N (library trust region, cross-check)', 'LiL-Q, library solver (trf)'):
+        return 'termination condition is satisfied' in test
+    return method == LILQ_LABEL and test == 'rule fired'
+
+
+def s1(rows):
+    """Every row flagged ``test`` ended before the safeguard, with its test named."""
+    bad, counts = [], {}
+    for r in rows:
+        counts[r['exit']] = counts.get(r['exit'], 0) + 1
+        if r['exit'] != 'test':
+            continue
+        sg = r.get('safeguard_s')
+        before = sg in (None, '') or float(r['time_s']) < float(sg)
+        if not (before and _named(r)):
+            bad.append({'run': r['source'], 'test': r['test'], 'time_s': r['time_s'], 'before_safeguard': before})
+    return {'exits': counts, 'failing': bad, 'passed': not bad}
+
+
+def s2(roots, package5):
+    """Viscous Buckley-Leverett (K5: "S2 on viscous Buckley-Leverett only"): at network weight 10, seeds 0 to
+    2, Package 5 item 3's sizes, the loss before the first iteration equals row 0 of item 3's ``history.csv``
+    (the same size, seed, device; Adam then L-BFGS against L-BFGS), relative difference at most 1e-12."""
+    item3 = Path(package5) / 'P5_3_cost'
+    rows = []
+    for root in roots:
+        for rj in sorted((Path(root) / ITEM / 'networks').glob('bl_P*_wnominal/*/run.json')):
+            rec = json.loads(rj.read_text())
+            if rec['deep'] or rec['seed'] not in a3c.S2_SEEDS or rec['P'] not in S2_SIZES \
+                    or rec['method_key'] not in a3c.ITEM3_METHOD:
+                continue
+            ref = a3c._item3_row0(item3, 'bl', rec['P'], rec['method_key'], rec['seed'], rec['device'])
+            start = rec.get('start_loss')
+            rel = None if ref is None or start is None else abs(start - ref) / abs(ref)
+            rows.append({'run': rj.parent.relative_to(root).as_posix(), 'start_loss': start, 'item3_row0': ref,
+                         'rel_diff': rel, 'passed': rel is not None and rel <= S2_RTOL})
+    have = [r for r in rows if r['item3_row0'] is not None]
+    return {'n': len(rows), 'compared': len(have), 'not_in_item3': len(rows) - len(have),
+            'worst_rel_diff': max((r['rel_diff'] for r in have), default=None), 'tolerance': S2_RTOL,
+            'rows': rows, 'passed': bool(have) and all(r['passed'] for r in have)}
+
+
+def s3(roots):
+    out = {}
+    for root in roots:
+        p = Path(root) / ITEM / 'checks' / 's3.json'
+        if p.exists():
+            out[Path(root).name] = json.loads(p.read_text())
+    return {'stages': out, 'passed': bool(out) and all(v.get('passed') for v in out.values())}
+
+
+def s5(roots):
+    """The seed-0 stage's repeats (``repeat/P6_6/...``) against the same runs: same exit, test and
+    iterations, loss within ``TABLE_RTOL``."""
+    pairs = {}
+    for root in roots:
+        rep = Path(root) / 'repeat'
+        for rj in sorted(rep.glob(f'{ITEM}/*/*/*/run.json')):
+            rel = rj.parent.relative_to(rep)
+            first = Path(root) / rel / 'run.json'
+            if not first.exists():
+                pairs[rel.as_posix()] = {'passed': False, 'missing': str(first)}
+                continue
+            a, b = json.loads(first.read_text()), json.loads(rj.read_text())
+            res = a3c._same(a, b)
+            res['time_s'] = [a['time_s'], b['time_s']]
+            pairs[rel.as_posix()] = res
+    return {'pairs': pairs, 'tolerance': TABLE_RTOL, 'passed': bool(pairs) and all(p['passed'] for p in pairs.values())}
+
+
+def s6(rows):
+    """Reused rows: the system is the delivered run's, and the measured errors equal the published ones
+    within ``TABLE_RTOL``."""
+    out = []
+    for r in rows:
+        if r['method'] != LILQ_LABEL:
+            continue
+        diffs = {k: abs(float(r[k]) - v) / abs(v) for k, v in r['_published'].items()}
+        out.append({'row': f"{r['problem']} P = {r['size']}", 'source': r['source'], 'same_system': r['_same_system'],
+                    'published': r['_published'], 'measured': {k: r[k] for k in r['_published']}, 'rel_diff': diffs,
+                    'passed': bool(r['_same_system']['passed'] and all(d <= TABLE_RTOL for d in diffs.values()))})
+    return {'rows': out, 'n': len(out), 'tolerance': TABLE_RTOL, 'passed': bool(out) and all(o['passed'] for o in out)}
+
+
+def k1(roots):
+    out = {}
+    for root in roots:
+        p = Path(root) / 'P6_checks' / 'k1_networks.json'
+        if p.exists():
+            out[Path(root).name] = json.loads(p.read_text()).get('passed')
+    return {'stages': out, 'passed': bool(out) and all(out.values())}
+
+
+# ---------------------------------------------------------------- 8.3: trf beside LiL-Q
+
+def trf_beside_lilq(rows):
+    """8.3: "Report for trf also the error in the norm of X beside that of LiL-Q at the same size"."""
+    by = {}
+    for r in rows:
+        if r['method'] in (LILQ_LABEL, 'LiL-Q, library solver (trf)'):
+            by.setdefault((r['problem'], int(r['size'])), {})['lilq' if r['method'] == LILQ_LABEL else 'trf'] = r
+    out = []
+    for (problem, P), d in sorted(by.items()):
+        a, b = d.get('lilq'), d.get('trf')
+        out.append({'problem': problem, 'P': P,
+                    'lilq_xnorm_error': a and a['xnorm_error_relative'], 'trf_xnorm_error': b and b['xnorm_error_relative'],
+                    'trf_over_lilq': (b['xnorm_error_relative'] / a['xnorm_error_relative']) if a and b else None,
+                    'lilq_l2_error': a and a['l2_error'], 'trf_l2_error': b and b['l2_error'],
+                    'trf_exit': b and b['exit'], 'trf_test': b and b['test'], 'trf_time_s': b and b['time_s'],
+                    'lilq_time_s': a and a['time_s']})
+    return out
+
+
+# ---------------------------------------------------------------- the assembly
+
+def assemble(out, grace_roots, package5, package4, reference_dir, points_dir=None, recompute=False):
+    out = Path(out)
+    points_dir = points_dir or Path(_proj) / 'data' / 'package4'
+    roots = copy_stages(grace_roots, out)
+    refs = References(out, package5, reference_dir)
+    net = post.network_rows(roots, refs.measures, refs.grid, recompute=recompute)
+    lil = lil_rows(roots, refs, recompute)
+    benches = sorted({r['problem'] for r in lil} - {'bl_gravity30'})
+    reused = reused_rows(benches, refs, out, package5, package4, reference_dir, points_dir)
+    rows = reused + lil + net
+    item = out / ITEM
+    post.write_exits(item / 'exits.csv', [{k: v for k, v in r.items() if not k.startswith('_')} for r in rows])
+    tabs = tables(rows)
+    (item / 'tables.md').write_text(tables_markdown(tabs), encoding='utf-8', newline='\n')
+    (item / 'tables.json').write_text(json.dumps(tabs, indent=2) + '\n', newline='\n')
+    (item / 'trf_beside_lilq.json').write_text(json.dumps(trf_beside_lilq(rows), indent=2, default=float) + '\n',
+                                                newline='\n')
+    checks = {'K1_networks': k1(roots), 'S1': s1(rows), 'S2': s2(roots, package5), 'S3': s3(roots), 'S5': s5(roots),
+              'S6': s6(rows), 'stages': [r.name for r in roots], 'runs': len(rows)}
+    (item / 'checks.json').write_text(json.dumps(checks, indent=2, default=float) + '\n', newline='\n')
+    return rows, checks
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description="Package 6, item 6's assembly (Section 11), from Grace's stage folders.")
+    ap.add_argument('--out', required=True, help="Package 6's results folder (P6_6/ is written in it)")
+    ap.add_argument('--grace', nargs='+', required=True, help="the stages' extracted results folders")
+    ap.add_argument('--package5', required=True)
+    ap.add_argument('--package4', required=True)
+    ap.add_argument('--reference-dir', required=True, help="Package 2 stage 2's reference folder")
+    ap.add_argument('--recompute', action='store_true', help='compute every post.json again')
+    a = ap.parse_args(argv)
+    rows, checks = assemble(a.out, a.grace, a.package5, a.package4, a.reference_dir, recompute=a.recompute)
+    print(json.dumps({k: (v.get('passed') if isinstance(v, dict) else v) for k, v in checks.items()}, indent=2))
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

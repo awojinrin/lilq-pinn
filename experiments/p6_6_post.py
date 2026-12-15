@@ -91,8 +91,14 @@ def network_values(model, x, y):
 
 
 def rms(r):
-    r = np.asarray(r, float)
-    return float(np.sqrt(np.mean(r * r)))
+    """sqrt(mean(r^2)), scaled by the largest |r| so that the squares cannot overflow: a network that ends
+    with large values between its points (exp(u) on the Bratu-type problem at u ~ 580) has a finite RMS
+    whose squares exceed float64. A non-finite entry gives inf or nan, as the plain formula does."""
+    r = np.asarray(r, float).ravel()
+    s = float(np.max(np.abs(r))) if r.size else 0.0
+    if s == 0.0 or not np.isfinite(s):
+        return float(np.sqrt(np.mean(r * r))) if r.size else 0.0
+    return s * float(np.sqrt(np.mean((r / s) ** 2)))
 
 
 class Measures:

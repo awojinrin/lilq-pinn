@@ -17,6 +17,60 @@ v3-dev three-way comparison run.
 
 ---
 
+## 2026-12-15 -- Package 6, item 6: the second report's assembly (`experiments/p6_6_assemble.py`)
+
+Section 11's second report, assembled on the laptop from Grace's stage folders. They are copied unchanged
+under `results/package6/P6_6/stages/<stage>`: seed 0 with its repeats, `rest1` (FY2027), `rest2` (the
+second account), and later the one-hidden-layer set and the gravity case. Each keeps its own `P6_6/` tree.
+
+**Rows** (`P6_6/exits.csv`, `p6_6_post.EXITS_COLUMNS`):
+- every network run;
+- every LiL run of 8.3 (`trf`, LiL-N);
+- LiL-Q's reused rows. These are the delivered runs 8.3 names, measured from their delivered returned
+  iterate on this item's system, with the delivered rule step and the delivered time of the paper protocol
+  (median of three to the rule, setup not timed). The sources:
+  - item 1, weight 10^4, N/P = 10;
+  - Package 5 item 3 (viscous BL, P = 64 to 1,024);
+  - item 2 (P = 1,600, 2,304);
+  - Package 4 item 2a, seed 0.
+- The measures of 8.6 (`post.json` in each run's folder) are computed here: Grace computed none. They take
+  under a second a run.
+
+**Tables** (`tables.md`, `tables.json`): per problem and weight (8.5), the medians of time, solver time, L2
+error and the error in the norm of X. LiL rows carry the LiL weight.
+
+**K5** (`checks.json`):
+- S1, on every row;
+- S2, viscous BL at weight 10;
+- S3, Grace's per stage;
+- S5, the seed-0 stage's repeats;
+- S6, the reused rows;
+- K1 for the networks, Grace's.
+
+**S6's system test.** It compares this item's residual norm at the delivered returned iterate with the
+delivered log's at that iterate (`iterations.csv`, or `history.csv` for Package 5 item 3). The cutoff is
+`TABLE_RTOL` of the delivered residual at the start. Residual evaluation is well conditioned.
+- `p6_6_lil.same_system` (one LiL-Q step from iterate 0) is kept beside it as information.
+- On Poisson-Boltzmann that step is a solve with condition number up to 1e18 (Package 4's `kappa_raw`).
+  Laptop and Grace differ there by 3e-8 at P = 196 and up to 0.5 at P >= 484. Package 4's residual at the
+  returned iterate agrees within 5e-11 of the start's.
+
+**The validation RMS overflowed** on one run: Bratu-type, P = 25, LiL weight, seed 4, A100. L-BFGS ended by
+its test at a loss of 11.6; the other nine seeds ended at 0.05 to 0.65. The network reaches u = 579 between
+its points, so exp(u) ~ 1e251 and its square overflows float64.
+- `p6_6_post.rms` now scales by the largest |r| before squaring, and the value is finite (3.5e250).
+- No other value changed: the measures were all computed again (`--recompute`).
+
+**Outcome on seed 0 and the remaining seeds** (1,128 rows: 1,068 network runs, 40 LiL runs, 20 reused):
+- K1, S1, S2, S3, S5 and S6 pass.
+- S1: 984 runs ended by a test and 144 by the safeguard; every test is named.
+- S2: 84 runs, the worst difference 9.2e-16.
+- S5: 7 pairs, the same iterations and loss.
+- S6: 20 rows, the errors within 6.4e-6.
+- `trf` beside LiL-Q (8.3, `trf_beside_lilq.json`): within 0.35% in the norm of X everywhere but
+  Poisson-Boltzmann P = 484, 676 and 900. There `trf`'s error is 0.70, 0.84 and 0.98 of LiL-Q's: it runs
+  past the step at which LiL-Q's rule returns.
+
 ## 2026-12-14 -- Package 6, item 6: bundle 03780aa verified for the remaining seeds (p6r1, p6r2)
 
 `lilq-pinn-03780aa.tar.gz` (sha256 ea83767b...).
