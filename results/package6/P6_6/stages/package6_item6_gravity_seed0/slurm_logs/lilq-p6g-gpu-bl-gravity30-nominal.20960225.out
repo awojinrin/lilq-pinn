@@ -1,0 +1,62 @@
+provenance lock OK: commit 03780aac490b, tree b0639dd79749
+job 20960225 on g039: 48 threads, 48 cores usable, OverSubscribe=OK
+NVIDIA A100-PCIE-40GB, 40960 MiB
+NVIDIA A100-PCIE-40GB, 40960 MiB
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+$SCRATCH/lilq-run/lilq-pinn/results/package6_item6_gravity_seed0/provenance/gpu_bl_gravity30_nominal
+GPU 0: GPU-70f44a07-da26-b49c-1441-4971329a8f4b, CPUs 0,2,4,6,8,10,12,14,16,18,20,22,24,26,28,30,32,34,36,38,40,42,44,46
+GPU 1: GPU-b2bcdd10-5680-fd93-4ec9-db2551fc5c1e, CPUs 1,3,5,7,9,11,13,15,17,19,21,23,25,27,29,31,33,35,37,39,41,43,45,47
+{"cpus0": "0,2,4,6,8,10,12,14,16,18,20,22,24,26,28,30,32,34,36,38,40,42,44,46", "cpus1": "1,3,5,7,9,11,13,15,17,19,21,23,25,27,29,31,33,35,37,39,41,43,45,47", "n0": 24, "n1": 24, "overlap": 0, "passed": true}
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+{"benchmark": "bl_gravity30", "size": "2500", "weight": "nominal", "method_key": "nil_n", "evaluations": 4225, "solver_s": 60.00184251181781}
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+{"benchmark": "bl_gravity30", "size": "2500", "weight": "nominal", "method_key": "nil_n", "evaluations": 4288, "solver_s": 60.001035273075104}
+{"benchmark": "bl_gravity30", "size": "2500", "weight": "nominal", "method_key": "nil_n", "evaluations": 4324, "solver_s": 60.00892571313307}
+{
+  "check": "the pairing gate",
+  "benchmark": "bl_gravity30",
+  "size": "2500",
+  "method_key": "nil_n",
+  "seed": 0,
+  "gpu": 0,
+  "slurm_job_id": "20960225",
+  "commit": "03780aac490ba2d53e973703d6458e1a2a0a33e1",
+  "attempt": 1,
+  "s_per_evaluation_solo": 0.014201619529424335,
+  "s_per_evaluation_other": 0.0138781049290317,
+  "evaluations_solo": 4225,
+  "evaluations_other": 4324,
+  "other_over_solo_minus_1": -0.022780120233635737,
+  "rtol": 0.05,
+  "passed": true
+}
+PAIRING GATE PASSED AT ATTEMPT 1 OF 3
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+{"benchmark": "bl_gravity30", "size": "64", "weight": "nominal", "method_key": "nil_n", "seed": 0, "device": "cuda", "exit": "test", "test": "change", "iterations": 1365, "time_s": 21.399548039305955, "exit_loss": 0.007993342998664294}
+{"benchmark": "bl_gravity30", "size": "64", "weight": "nominal", "method_key": "nil_q", "seed": 0, "device": "cuda", "exit": "test", "test": "stalled", "iterations": 2800, "time_s": 39.537590662017465, "exit_loss": 0.00700483900957432}
+{"benchmark": "bl_gravity30", "size": "256", "weight": "nominal", "method_key": "nil_n", "seed": 0, "device": "cuda", "exit": "test", "test": "change", "iterations": 4161, "time_s": 65.48436229396611, "exit_loss": 0.005413158852191515}
+{"benchmark": "bl_gravity30", "size": "64", "weight": "nominal", "method_key": "nil_n_adam", "seed": 0, "device": "cuda", "exit": "test", "test": "change", "iterations": 5001, "time_s": 134.24476558202878, "exit_loss": 0.00230906184770514}
+{"benchmark": "bl_gravity30", "size": "256", "weight": "nominal", "method_key": "nil_q", "seed": 0, "device": "cuda", "exit": "test", "test": "stalled", "iterations": 5800, "time_s": 81.29782626824453, "exit_loss": 0.009284533175497295}
+{"benchmark": "bl_gravity30", "size": "576", "weight": "nominal", "method_key": "nil_n", "seed": 0, "device": "cuda", "exit": "test", "test": "change", "iterations": 12265, "time_s": 205.7427621926181, "exit_loss": 0.005792779186555387}
+{"benchmark": "bl_gravity30", "size": "576", "weight": "nominal", "method_key": "nil_q", "seed": 0, "device": "cuda", "exit": "test", "test": "stalled", "iterations": 12760, "time_s": 181.5883035622537, "exit_loss": 0.0037005495943435206}
+{"benchmark": "bl_gravity30", "size": "1024", "weight": "nominal", "method_key": "nil_n", "seed": 0, "device": "cuda", "exit": "test", "test": "change", "iterations": 16839, "time_s": 268.64380389871076, "exit_loss": 0.001882746931969563}
+{"benchmark": "bl_gravity30", "size": "1024", "weight": "nominal", "method_key": "nil_q", "seed": 0, "device": "cuda", "exit": "test", "test": "stalled", "iterations": 11612, "time_s": 164.1518871304579, "exit_loss": 0.003995868077915766}
+{"benchmark": "bl_gravity30", "size": "64", "weight": "nominal", "method_key": "lm", "seed": 0, "device": "cuda", "exit": "budget", "test": null, "iterations": 61833, "time_s": 1200.001074810978, "exit_loss": 0.00019481278961312916}
+{"benchmark": "bl_gravity30", "size": "2500", "weight": "nominal", "method_key": "nil_n", "seed": 0, "device": "cuda", "exit": "test", "test": "change", "iterations": 31766, "time_s": 484.4397882097401, "exit_loss": 0.0008629158974641061}
+{"benchmark": "bl_gravity30", "size": "256", "weight": "nominal", "method_key": "nil_n_adam", "seed": 0, "device": "cuda", "exit": "test", "test": "change", "iterations": 11944, "time_s": 234.59060073411092, "exit_loss": 0.0007259453519993525}
+{"benchmark": "bl_gravity30", "size": "8x20", "weight": "nominal", "method_key": "nil_n", "seed": 0, "device": "cuda", "exit": "test", "test": "change", "iterations": 8026, "time_s": 190.436584002804, "exit_loss": 0.0007877955390120032}
+net_bl_gravity30_wnominal_cuda_0of2: 10 runs in 1723 s wall-clock
+{"benchmark": "bl_gravity30", "size": "256", "weight": "nominal", "method_key": "lm", "seed": 0, "device": "cuda", "exit": "test", "test": "gtol", "iterations": 9367, "time_s": 177.9914075685665, "exit_loss": 2.3339921166198733e-07}
+{"benchmark": "bl_gravity30", "size": "576", "weight": "nominal", "method_key": "nil_n_adam", "seed": 0, "device": "cuda", "exit": "test", "test": "change", "iterations": 26835, "time_s": 454.2706855321303, "exit_loss": 0.00021097410940799298}
+{"benchmark": "bl_gravity30", "size": "576", "weight": "nominal", "method_key": "lm", "seed": 0, "device": "cuda", "exit": "budget", "test": null, "iterations": 58030, "time_s": 1200.0061654238962, "exit_loss": 2.2131997009578145e-11}
+{"benchmark": "bl_gravity30", "size": "1024", "weight": "nominal", "method_key": "nil_n_adam", "seed": 0, "device": "cuda", "exit": "test", "test": "change", "iterations": 16098, "time_s": 338.62720645731315, "exit_loss": 0.0007683530013907697}
+{"benchmark": "bl_gravity30", "size": "1024", "weight": "nominal", "method_key": "lm", "seed": 0, "device": "cuda", "exit": "test", "test": "gtol", "iterations": 5968, "time_s": 132.26009571691975, "exit_loss": 6.647013941294064e-10}
+{"benchmark": "bl_gravity30", "size": "2500", "weight": "nominal", "method_key": "lm", "seed": 0, "device": "cuda", "exit": "test", "test": "gtol", "iterations": 22685, "time_s": 1133.0344793838449, "exit_loss": 2.943904900856826e-12}
+{"benchmark": "bl_gravity30", "size": "8x20", "weight": "nominal", "method_key": "lm", "seed": 0, "device": "cuda", "exit": "budget", "test": null, "iterations": 10946, "time_s": 1200.0331201138906, "exit_loss": 9.964372187673322e-13}
+net_bl_gravity30_wnominal_cuda_1of2: 10 runs in 6223 s wall-clock
+THE BL_GRAVITY30 NOMINAL PAIR DONE

@@ -1,0 +1,10 @@
+JobID                                 JobName  Partition                                                    AllocTRES    Elapsed      State ExitCode 
+------------ -------------------------------- ---------- ------------------------------------------------------------ ---------- ---------- -------- 
+20960218                   lilq-p6g-preflight     medium                             billing=24,cpu=24,mem=32G,node=1   00:16:29  COMPLETED      0:0 
+20960221            lilq-p6g-lil-bl-gravity30     medium                            billing=48,cpu=48,mem=360G,node=1   00:06:49  COMPLETED      0:0 
+20960223     lilq-p6g-cpu-bl-gravity30-nomin+     medium                            billing=48,cpu=48,mem=360G,node=1   03:23:29  COMPLETED      0:0 
+20960224        lilq-p6g-cpu-bl-gravity30-lil     medium                            billing=48,cpu=48,mem=360G,node=1   03:51:25  COMPLETED      0:0 
+20960225     lilq-p6g-gpu-bl-gravity30-nomin+        gpu billing=48,cpu=48,gres/gpu:a100=2,gres/gpu=2,mem=360G,node=1   01:51:05  COMPLETED      0:0 
+20960226        lilq-p6g-gpu-bl-gravity30-lil        gpu billing=48,cpu=48,gres/gpu:a100=2,gres/gpu=2,mem=360G,node=1   01:26:53  COMPLETED      0:0 
+20960227                    lilq-p6g-adam-cpu     medium                            billing=48,cpu=48,mem=360G,node=1   00:24:26  COMPLETED      0:0 
+20960228                    lilq-p6g-adam-gpu        gpu billing=48,cpu=48,gres/gpu:a100=2,gres/gpu=2,mem=360G,node=1   00:25:58  COMPLETED      0:0 

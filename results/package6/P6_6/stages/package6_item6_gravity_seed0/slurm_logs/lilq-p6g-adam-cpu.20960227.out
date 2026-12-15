@@ -1,0 +1,13 @@
+provenance lock OK: commit 03780aac490b, tree b0639dd79749
+job 20960227 on c207: 48 threads, 48 cores usable, OverSubscribe=NO
+no GPU visible
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+$SCRATCH/lilq-run/lilq-pinn/results/package6_item6_gravity_seed0/provenance/adam_cpu
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+adam-large_bl_gravity30_wnominal_cpu_0of1: no runs for this device
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+{"benchmark": "bl_gravity30", "size": "2500", "weight": "lil", "method_key": "nil_n_adam", "seed": 0, "device": "cpu", "exit": "budget", "test": null, "iterations": 4822, "time_s": 1200.099833972752, "exit_loss": 0.2508964826250897}
+adam-large_bl_gravity30_wlil_cpu_0of1: 1 runs in 1273 s wall-clock

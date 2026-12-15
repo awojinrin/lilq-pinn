@@ -1,0 +1,21 @@
+provenance lock OK: commit 03780aac490b, tree b0639dd79749
+job 20960221 on c028: 48 threads, 48 cores usable, OverSubscribe=NO
+no GPU visible
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+$SCRATCH/lilq-run/lilq-pinn/results/package6_item6_gravity_seed0/provenance/lil_bl_gravity30
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+{"benchmark": "bl_gravity30", "P": 64, "method_key": "trf", "exit": "test", "test": "`ftol` termination condition is satisfied.", "iterations": 12, "time_s": 0.8610340803861618}
+{"benchmark": "bl_gravity30", "P": 64, "method_key": "lbfgs", "exit": "test", "test": "change", "iterations": 73, "time_s": 0.19069157168269157}
+{"benchmark": "bl_gravity30", "P": 256, "method_key": "trf", "exit": "test", "test": "`ftol` termination condition is satisfied.", "iterations": 9, "time_s": 1.0900888107717037}
+{"benchmark": "bl_gravity30", "P": 256, "method_key": "lbfgs", "exit": "test", "test": "change", "iterations": 205, "time_s": 0.9147534035146236}
+{"benchmark": "bl_gravity30", "P": 576, "method_key": "trf", "exit": "test", "test": "`ftol` termination condition is satisfied.", "iterations": 7, "time_s": 2.9069354236125946}
+{"benchmark": "bl_gravity30", "P": 576, "method_key": "lbfgs", "exit": "test", "test": "change", "iterations": 373, "time_s": 3.063138823956251}
+{"benchmark": "bl_gravity30", "P": 1024, "method_key": "trf", "exit": "test", "test": "`gtol` termination condition is satisfied.", "iterations": 7, "time_s": 9.443119075149298}
+{"benchmark": "bl_gravity30", "P": 1024, "method_key": "lbfgs", "exit": "test", "test": "change", "iterations": 581, "time_s": 12.171356316655874}
+{"benchmark": "bl_gravity30", "P": 1600, "method_key": "trf", "exit": "test", "test": "`gtol` termination condition is satisfied.", "iterations": 6, "time_s": 17.03716816753149}
+{"benchmark": "bl_gravity30", "P": 1600, "method_key": "lbfgs", "exit": "test", "test": "change", "iterations": 850, "time_s": 26.064821872860193}
+{"benchmark": "bl_gravity30", "P": 2304, "method_key": "trf", "exit": "test", "test": "`gtol` termination condition is satisfied.", "iterations": 6, "time_s": 39.52420050650835}
+{"benchmark": "bl_gravity30", "P": 2304, "method_key": "lbfgs", "exit": "test", "test": "change", "iterations": 1092, "time_s": 55.77496198564768}
