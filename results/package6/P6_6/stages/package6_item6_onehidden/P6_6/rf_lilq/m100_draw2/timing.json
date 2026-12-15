@@ -1,0 +1,63 @@
+{
+  "warmup_s": 0.031221143901348114,
+  "warmup_solves": 3,
+  "timings": [
+    {
+      "time_s": 0.03104420006275177,
+      "runs_s": [
+        0.030966423451900482,
+        0.031077299267053604,
+        0.03421584144234657,
+        0.030990339815616608,
+        0.03104420006275177
+      ]
+    },
+    {
+      "time_s": 0.030940063297748566,
+      "runs_s": [
+        0.030912093818187714,
+        0.030990641564130783,
+        0.03095214068889618,
+        0.030915379524230957,
+        0.030940063297748566
+      ]
+    },
+    {
+      "time_s": 0.031098216772079468,
+      "runs_s": [
+        0.03091711923480034,
+        0.030903272330760956,
+        0.031144525855779648,
+        0.031139381229877472,
+        0.031098216772079468
+      ]
+    }
+  ],
+  "median_s": 0.03104420006275177,
+  "spread": 0.005111607976006072,
+  "solves": [
+    3
+  ],
+  "m": 100,
+  "sigma": 4.0,
+  "draw": 2,
+  "rule_fired_within_k_max": true,
+  "rule_step": 2,
+  "delivered_rule_step": 2,
+  "same_rule_step": true,
+  "returned_beta_rel_diff": 0.0,
+  "returned_beta_tol": 1.113085811802849e-08,
+  "kappa_retained_returned": 5012892.847266697,
+  "same_returned_iterate": true,
+  "eL2": 0.04663873414936698,
+  "eH2": 0.3342268817833569,
+  "delivered_eL2": 0.04663873414936674,
+  "delivered_eH2": 0.3342268817833569,
+  "delivered_rule_fires_at_step": 2,
+  "delivered": "P5_4_pb/random_features/P100_sigma4_draw2",
+  "thread_env": {
+    "OMP_NUM_THREADS": "48",
+    "OPENBLAS_NUM_THREADS": "48",
+    "MKL_NUM_THREADS": "48"
+  }
+}

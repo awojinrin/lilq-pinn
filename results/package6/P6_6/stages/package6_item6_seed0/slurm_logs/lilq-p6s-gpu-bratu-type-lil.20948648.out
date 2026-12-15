@@ -1,0 +1,61 @@
+provenance lock OK: commit b511a2652892, tree 6682b151a033
+job 20948648 on g045: 48 threads, 48 cores usable, OverSubscribe=OK
+NVIDIA A100-PCIE-40GB, 40960 MiB
+NVIDIA A100-PCIE-40GB, 40960 MiB
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+$SCRATCH/lilq-run/lilq-pinn/results/package6_item6_seed0/provenance/gpu_bratu_type_lil
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+{"benchmark": "bratu_type", "size": "2500", "weight": "lil", "method_key": "nil_n", "evaluations": 4147, "solver_s": 60.01059139985591}
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+{"benchmark": "bratu_type", "size": "2500", "weight": "lil", "method_key": "nil_n", "evaluations": 4353, "solver_s": 60.01248227688484}
+{"benchmark": "bratu_type", "size": "2500", "weight": "lil", "method_key": "nil_n", "evaluations": 4200, "solver_s": 60.01538229500875}
+{
+  "check": "the pairing gate",
+  "benchmark": "bratu_type",
+  "size": "2500",
+  "method_key": "nil_n",
+  "seed": 0,
+  "gpu": 0,
+  "slurm_job_id": "20948648",
+  "commit": "b511a2652892403b1f904757ef09707e8bdd82c4",
+  "s_per_evaluation_solo": 0.0144708443211613,
+  "s_per_evaluation_other": 0.014289376736906846,
+  "evaluations_solo": 4147,
+  "evaluations_other": 4200,
+  "other_over_solo_minus_1": -0.012540220890158271,
+  "rtol": 0.05,
+  "passed": true
+}
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+{"benchmark": "bratu_type", "size": "25", "weight": "lil", "method_key": "nil_n", "seed": 0, "device": "cuda", "exit": "test", "test": "change", "iterations": 7674, "time_s": 127.66110761999153, "exit_loss": 0.13324433159676954}
+{"benchmark": "bratu_type", "size": "25", "weight": "lil", "method_key": "nil_n_adam", "seed": 0, "device": "cuda", "exit": "test", "test": "change", "iterations": 6601, "time_s": 164.89927974389866, "exit_loss": 0.20657382902282403}
+{"benchmark": "bratu_type", "size": "25", "weight": "lil", "method_key": "nil_q", "seed": 0, "device": "cuda", "exit": "test", "test": "stalled", "iterations": 4200, "time_s": 69.41439228923991, "exit_loss": 0.28158325322594024}
+{"benchmark": "bratu_type", "size": "100", "weight": "lil", "method_key": "nil_n", "seed": 0, "device": "cuda", "exit": "test", "test": "change", "iterations": 9062, "time_s": 152.53681019227952, "exit_loss": 0.032782833225803845}
+{"benchmark": "bratu_type", "size": "100", "weight": "lil", "method_key": "nil_q", "seed": 0, "device": "cuda", "exit": "test", "test": "stalled", "iterations": 8521, "time_s": 141.43655802682042, "exit_loss": 0.0036092892937948664}
+{"benchmark": "bratu_type", "size": "225", "weight": "lil", "method_key": "nil_n", "seed": 0, "device": "cuda", "exit": "test", "test": "change", "iterations": 11045, "time_s": 180.99388620187528, "exit_loss": 0.001664993744535882}
+{"benchmark": "bratu_type", "size": "225", "weight": "lil", "method_key": "nil_q", "seed": 0, "device": "cuda", "exit": "test", "test": "stalled", "iterations": 13538, "time_s": 221.13498306111433, "exit_loss": 0.0011318033063498715}
+{"benchmark": "bratu_type", "size": "400", "weight": "lil", "method_key": "nil_n", "seed": 0, "device": "cuda", "exit": "test", "test": "change", "iterations": 6987, "time_s": 115.94990778202191, "exit_loss": 0.0016923248012129662}
+{"benchmark": "bratu_type", "size": "400", "weight": "lil", "method_key": "nil_q", "seed": 0, "device": "cuda", "exit": "test", "test": "stalled", "iterations": 12599, "time_s": 204.54932759189978, "exit_loss": 0.0006796337754838271}
+{"benchmark": "bratu_type", "size": "25", "weight": "lil", "method_key": "lm", "seed": 0, "device": "cuda", "exit": "budget", "test": null, "iterations": 73926, "time_s": 1200.0072089340538, "exit_loss": 0.24205913088163789}
+{"benchmark": "bratu_type", "size": "625", "weight": "lil", "method_key": "nil_n", "seed": 0, "device": "cuda", "exit": "test", "test": "change", "iterations": 21173, "time_s": 346.41240862896666, "exit_loss": 0.0006991848127953713}
+{"benchmark": "bratu_type", "size": "100", "weight": "lil", "method_key": "nil_n_adam", "seed": 0, "device": "cuda", "exit": "test", "test": "change", "iterations": 8659, "time_s": 202.22315205004998, "exit_loss": 0.002953616582676275}
+{"benchmark": "bratu_type", "size": "625", "weight": "lil", "method_key": "nil_q", "seed": 0, "device": "cuda", "exit": "test", "test": "stalled", "iterations": 9123, "time_s": 149.571902068099, "exit_loss": 0.0014690030462524944}
+{"benchmark": "bratu_type", "size": "2500", "weight": "lil", "method_key": "nil_n", "seed": 0, "device": "cuda", "exit": "test", "test": "change", "iterations": 13705, "time_s": 220.12326299818233, "exit_loss": 0.00035685139493772303}
+{"benchmark": "bratu_type", "size": "8x20", "weight": "lil", "method_key": "nil_n", "seed": 0, "device": "cuda", "exit": "test", "test": "change", "iterations": 10745, "time_s": 301.05985641106963, "exit_loss": 0.001211021453283197}
+net_bratu_type_wlil_cuda_0of2: 12 runs in 2244 s wall-clock
+{"benchmark": "bratu_type", "size": "100", "weight": "lil", "method_key": "lm", "seed": 0, "device": "cuda", "exit": "budget", "test": null, "iterations": 74623, "time_s": 1200.013927374268, "exit_loss": 6.509498288845092e-07}
+{"benchmark": "bratu_type", "size": "225", "weight": "lil", "method_key": "nil_n_adam", "seed": 0, "device": "cuda", "exit": "test", "test": "change", "iterations": 14650, "time_s": 288.1951379040256, "exit_loss": 0.0004873968189854882}
+{"benchmark": "bratu_type", "size": "225", "weight": "lil", "method_key": "lm", "seed": 0, "device": "cuda", "exit": "budget", "test": null, "iterations": 75431, "time_s": 1200.010898099048, "exit_loss": 1.638679330786291e-10}
+{"benchmark": "bratu_type", "size": "400", "weight": "lil", "method_key": "nil_n_adam", "seed": 0, "device": "cuda", "exit": "test", "test": "change", "iterations": 9740, "time_s": 204.39035014691763, "exit_loss": 0.0005643359917531016}
+{"benchmark": "bratu_type", "size": "400", "weight": "lil", "method_key": "lm", "seed": 0, "device": "cuda", "exit": "budget", "test": null, "iterations": 72543, "time_s": 1200.002096181037, "exit_loss": 4.032368843907895e-12}
+{"benchmark": "bratu_type", "size": "625", "weight": "lil", "method_key": "nil_n_adam", "seed": 0, "device": "cuda", "exit": "test", "test": "change", "iterations": 6625, "time_s": 158.3378655470442, "exit_loss": 0.0005399004294282185}
+{"benchmark": "bratu_type", "size": "625", "weight": "lil", "method_key": "lm", "seed": 0, "device": "cuda", "exit": "budget", "test": null, "iterations": 70202, "time_s": 1200.0139298548456, "exit_loss": 7.20673242178539e-13}
+{"benchmark": "bratu_type", "size": "2500", "weight": "lil", "method_key": "lm", "seed": 0, "device": "cuda", "exit": "budget", "test": null, "iterations": 24894, "time_s": 1200.0379077491816, "exit_loss": 5.474229678416693e-13}
+{"benchmark": "bratu_type", "size": "8x20", "weight": "lil", "method_key": "lm", "seed": 0, "device": "cuda", "exit": "budget", "test": null, "iterations": 10808, "time_s": 1200.0392506150529, "exit_loss": 1.5009818892277946e-11}
+net_bratu_type_wlil_cuda_1of2: 12 runs in 9433 s wall-clock
+THE BRATU_TYPE LIL PAIR DONE

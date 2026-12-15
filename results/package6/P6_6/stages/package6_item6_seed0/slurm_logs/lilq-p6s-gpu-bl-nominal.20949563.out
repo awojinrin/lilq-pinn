@@ -1,0 +1,57 @@
+provenance lock OK: commit b511a2652892, tree 6682b151a033
+job 20949563 on g001: 48 threads, 48 cores usable, OverSubscribe=OK
+NVIDIA A100-PCIE-40GB, 40960 MiB
+NVIDIA A100-PCIE-40GB, 40960 MiB
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+$SCRATCH/lilq-run/lilq-pinn/results/package6_item6_seed0/provenance/gpu_bl_nominal_job20949563
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+{"benchmark": "bl", "size": "2500", "weight": "nominal", "method_key": "nil_n", "evaluations": 4324, "solver_s": 60.003414928214625}
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+{"benchmark": "bl", "size": "2500", "weight": "nominal", "method_key": "nil_n", "evaluations": 4291, "solver_s": 60.00087812310085}
+{"benchmark": "bl", "size": "2500", "weight": "nominal", "method_key": "nil_n", "evaluations": 4192, "solver_s": 60.01376726804301}
+{
+  "check": "the pairing gate",
+  "benchmark": "bl",
+  "size": "2500",
+  "method_key": "nil_n",
+  "seed": 0,
+  "gpu": 0,
+  "slurm_job_id": "20949563",
+  "commit": "b511a2652892403b1f904757ef09707e8bdd82c4",
+  "s_per_evaluation_solo": 0.013876830464434465,
+  "s_per_evaluation_other": 0.01431626127577362,
+  "evaluations_solo": 4324,
+  "evaluations_other": 4192,
+  "other_over_solo_minus_1": 0.031666511489449434,
+  "rtol": 0.05,
+  "passed": true
+}
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+{"benchmark": "bl", "size": "64", "weight": "nominal", "method_key": "nil_n", "seed": 0, "device": "cuda", "exit": "test", "test": "change", "iterations": 3589, "time_s": 55.589290948119015, "exit_loss": 0.00045576081451880265}
+{"benchmark": "bl", "size": "64", "weight": "nominal", "method_key": "nil_n_adam", "seed": 0, "device": "cuda", "exit": "test", "test": "change", "iterations": 2018, "time_s": 84.45393006992526, "exit_loss": 0.0003029575089165687}
+{"benchmark": "bl", "size": "64", "weight": "nominal", "method_key": "nil_q", "seed": 0, "device": "cuda", "exit": "test", "test": "stalled", "iterations": 3600, "time_s": 51.548636828083545, "exit_loss": 0.0009851580505133644}
+{"benchmark": "bl", "size": "256", "weight": "nominal", "method_key": "nil_n", "seed": 0, "device": "cuda", "exit": "test", "test": "change", "iterations": 3599, "time_s": 55.52528824773617, "exit_loss": 0.0006851755480677459}
+{"benchmark": "bl", "size": "256", "weight": "nominal", "method_key": "nil_q", "seed": 0, "device": "cuda", "exit": "test", "test": "stalled", "iterations": 4009, "time_s": 56.00166100892238, "exit_loss": 0.00034340284387443656}
+{"benchmark": "bl", "size": "576", "weight": "nominal", "method_key": "nil_n", "seed": 0, "device": "cuda", "exit": "test", "test": "change", "iterations": 5306, "time_s": 81.87819933798164, "exit_loss": 0.0009210189019404437}
+{"benchmark": "bl", "size": "64", "weight": "nominal", "method_key": "lm", "seed": 0, "device": "cuda", "exit": "test", "test": "ftol", "iterations": 16142, "time_s": 266.7118881570641, "exit_loss": 0.00015572058557388951}
+{"benchmark": "bl", "size": "576", "weight": "nominal", "method_key": "nil_q", "seed": 0, "device": "cuda", "exit": "test", "test": "stalled", "iterations": 4935, "time_s": 69.42567060608417, "exit_loss": 0.0006759226095585549}
+{"benchmark": "bl", "size": "1024", "weight": "nominal", "method_key": "nil_n", "seed": 0, "device": "cuda", "exit": "test", "test": "change", "iterations": 5849, "time_s": 88.33561209286563, "exit_loss": 0.00013605778916590965}
+{"benchmark": "bl", "size": "256", "weight": "nominal", "method_key": "nil_n_adam", "seed": 0, "device": "cuda", "exit": "test", "test": "change", "iterations": 6301, "time_s": 149.15842590504326, "exit_loss": 9.411529569482243e-05}
+{"benchmark": "bl", "size": "1024", "weight": "nominal", "method_key": "nil_q", "seed": 0, "device": "cuda", "exit": "test", "test": "stalled", "iterations": 6735, "time_s": 94.46418348676525, "exit_loss": 0.00014342448204754152}
+{"benchmark": "bl", "size": "256", "weight": "nominal", "method_key": "lm", "seed": 0, "device": "cuda", "exit": "test", "test": "ftol", "iterations": 6681, "time_s": 120.10917494515888, "exit_loss": 1.1190778600052349e-08}
+{"benchmark": "bl", "size": "2500", "weight": "nominal", "method_key": "nil_n", "seed": 0, "device": "cuda", "exit": "test", "test": "change", "iterations": 5307, "time_s": 80.67269151797518, "exit_loss": 0.0002178819162838818}
+{"benchmark": "bl", "size": "8x20", "weight": "nominal", "method_key": "nil_n", "seed": 0, "device": "cuda", "exit": "test", "test": "change", "iterations": 3783, "time_s": 87.39581670798361, "exit_loss": 0.00024148973506280902}
+net_bl_wnominal_cuda_0of2: 10 runs in 732 s wall-clock
+{"benchmark": "bl", "size": "576", "weight": "nominal", "method_key": "nil_n_adam", "seed": 0, "device": "cuda", "exit": "test", "test": "change", "iterations": 5527, "time_s": 136.75338237918913, "exit_loss": 0.00023318996209451752}
+{"benchmark": "bl", "size": "576", "weight": "nominal", "method_key": "lm", "seed": 0, "device": "cuda", "exit": "budget", "test": null, "iterations": 63324, "time_s": 1200.0083018690348, "exit_loss": 4.5102577772092865e-11}
+{"benchmark": "bl", "size": "1024", "weight": "nominal", "method_key": "nil_n_adam", "seed": 0, "device": "cuda", "exit": "test", "test": "change", "iterations": 5023, "time_s": 147.64597659697756, "exit_loss": 0.0001933462808038756}
+{"benchmark": "bl", "size": "1024", "weight": "nominal", "method_key": "lm", "seed": 0, "device": "cuda", "exit": "budget", "test": null, "iterations": 56954, "time_s": 1200.0181491060648, "exit_loss": 8.608821267150808e-13}
+{"benchmark": "bl", "size": "2500", "weight": "nominal", "method_key": "lm", "seed": 0, "device": "cuda", "exit": "test", "test": "gtol", "iterations": 12217, "time_s": 614.9037523490842, "exit_loss": 1.2106162580069704e-11}
+{"benchmark": "bl", "size": "8x20", "weight": "nominal", "method_key": "lm", "seed": 0, "device": "cuda", "exit": "budget", "test": null, "iterations": 10961, "time_s": 1200.037642330164, "exit_loss": 5.363593977545663e-11}
+net_bl_wnominal_cuda_1of2: 10 runs in 5132 s wall-clock
+THE BL NOMINAL PAIR DONE

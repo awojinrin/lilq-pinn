@@ -1,0 +1,20 @@
+{
+  "benchmark": "bl",
+  "size": "8x20",
+  "weight": "lil",
+  "rule": "the reply to the first report, 1.3: the shorter time at the exit of the seed-0 L-BFGS run, setup and pretraining included (time_s), per weight",
+  "cpu": {
+    "time_s": 1200.0901177376509,
+    "solver_s": 1198.6301792748272,
+    "exit": "budget",
+    "test": null
+  },
+  "cuda": {
+    "time_s": 352.06624278472736,
+    "solver_s": 351.6658077877946,
+    "exit": "test",
+    "test": "change"
+  },
+  "device": "cuda",
+  "both_budget": false
+}

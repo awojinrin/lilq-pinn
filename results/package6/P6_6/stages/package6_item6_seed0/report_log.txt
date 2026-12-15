@@ -1,0 +1,28 @@
+p6s report, 2026-12-14T21:56:51.878535+00:00
+
+jobs: 20949849 20949850 20948644 20948643 20948642 20948641 20948646 20948645 20948650 20949564 20949848 20948649 20949563 20948648 20948647 20948673 20949565 20948672 20948639 20948638 20948640 20948636 20948674
+
+SUs by job (Grace's rates; su_per_job.csv): 3,518 in all
+  20948636 lilq-p6s-preflight: 6.4 (0.27 h at 24/h), COMPLETED
+  20948638 lilq-p6s-lil-bratu-type: 7.8 (0.16 h at 48/h), COMPLETED
+  20948639 lilq-p6s-lil-bl: 5.2 (0.11 h at 48/h), COMPLETED
+  20948640 lilq-p6s-lil-pb: 7.5 (0.16 h at 48/h), COMPLETED
+  20948641 lilq-p6s-cpu-bratu-type-nominal: 134.1 (2.79 h at 48/h), COMPLETED
+  20948642 lilq-p6s-cpu-bratu-type-lil: 158.8 (3.31 h at 48/h), COMPLETED
+  20948643 lilq-p6s-cpu-bl-nominal: 104.7 (2.18 h at 48/h), COMPLETED
+  20948644 lilq-p6s-cpu-bl-lil: 155.3 (3.24 h at 48/h), COMPLETED
+  20948645 lilq-p6s-cpu-pb-nominal: 131.7 (2.74 h at 48/h), COMPLETED
+  20948646 lilq-p6s-cpu-pb-lil: 152.7 (3.18 h at 48/h), COMPLETED
+  20948647 lilq-p6s-gpu-bratu-type-nominal: 423.3 (2.20 h at 192/h), COMPLETED
+  20948648 lilq-p6s-gpu-bratu-type-lil: 522.8 (2.72 h at 192/h), COMPLETED
+  20948649 lilq-p6s-gpu-bl-nominal: 16.9 (0.09 h at 192/h), FAILED
+  20948650 lilq-p6s-gpu-bl-lil: 15.8 (0.08 h at 192/h), FAILED
+  20948672 lilq-p6s-gpu-pb-nominal: 376.3 (1.96 h at 192/h), COMPLETED
+  20948673 lilq-p6s-gpu-pb-lil: 10.5 (0.05 h at 192/h), FAILED
+  20948674 lilq-p6s-repeat-cpu: 7.2 (0.15 h at 48/h), COMPLETED
+  20949563 lilq-p6s-gpu-bl-nominal: 298.6 (1.55 h at 192/h), COMPLETED
+  20949564 lilq-p6s-gpu-bl-lil: 21.9 (0.11 h at 192/h), FAILED
+  20949565 lilq-p6s-gpu-pb-lil: 408.3 (2.13 h at 192/h), COMPLETED
+  20949848 lilq-p6s-gpu-bl-lil: 427.6 (2.23 h at 192/h), COMPLETED
+  20949849 lilq-p6s-adam-cpu: 2.5 (0.05 h at 48/h), COMPLETED
+  20949850 lilq-p6s-adam-gpu: 122.3 (0.64 h at 192/h), COMPLETED

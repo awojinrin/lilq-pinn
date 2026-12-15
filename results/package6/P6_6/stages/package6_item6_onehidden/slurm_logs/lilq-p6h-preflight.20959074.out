@@ -1,0 +1,49 @@
+provenance lock OK: commit 03780aac490b, tree b0639dd79749
+job 20959074 on c083: 24 threads, 24 cores usable, OverSubscribe=OK
+no GPU visible
+numpy 1.26.4 scipy 1.13.1 torch 2.10.0+cu126
+inputs OK (3 files)
+the delivered 4b runs: checksums OK
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+$SCRATCH/lilq-run/lilq-pinn/results/package6_item6_onehidden/provenance/preflight
+...........ss...s....................................................... [  5%]
+......................................................s................. [ 10%]
+......................................................s................. [ 15%]
+............ss............................................s............. [ 20%]
+...............s.....s.................................................. [ 25%]
+..............................sssss.ssss................................ [ 31%]
+...............................................................s........ [ 36%]
+........................................................................ [ 41%]
+....s.s...s.....s..sss.s.........ssss................................... [ 46%]
+......................................................ssss.............. [ 51%]
+........................................................................ [ 56%]
+..............................ssssssssssss.............................. [ 62%]
+........................................................................ [ 67%]
+.............................s..s.s.ss.s................................ [ 72%]
+ss...............ssssss........................s........................ [ 77%]
+........................................s............................... [ 82%]
+................s..s.................................................... [ 87%]
+s....................................................................... [ 93%]
+........................................................................ [ 98%]
+........................                                                 [100%]
+=============================== warnings summary ===============================
+tests/test_p2s2_lm_networks.py::test_run_records_c3_and_the_log[bratu]
+tests/test_p2s2_lm_networks.py::test_run_records_c3_and_the_log[burgers]
+  $SCRATCH/lilq-run/lilq-pinn/experiments/p2_8_lm_networks.py:656: UserWarning: No artists with labels found to put in legend.  Note that artists whose label start with an underscore are ignored when legend() is called with no argument.
+    axes[0, 0].legend(fontsize=7)
+
+tests/test_p5_3_openmp_kovasznay.py::test_a_process_records_its_library_runs_both_families_and_writes_its_timing
+  $SCRATCH/lilq-run/lilq-pinn/baselines/f1_pinn.py:330: UserWarning: Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.
+  Consider using tensor.detach() first. (Triggered internally at /pytorch/torch/csrc/autograd/generated/python_variable_methods.cpp:836.)
+    value = float(loss)
+
+tests/test_p5_3_openmp_kovasznay.py: 18 warnings
+  $SCRATCH/lilq-run/venv/lib/python3.12/site-packages/torch/jit/_script.py:1480: DeprecationWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+1325 passed, 67 skipped, 21 warnings in 628.26s (0:10:28)
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+{"start check": "12 of 12 passed", "device": "cpu", "failed": []}
+PREFLIGHT OK

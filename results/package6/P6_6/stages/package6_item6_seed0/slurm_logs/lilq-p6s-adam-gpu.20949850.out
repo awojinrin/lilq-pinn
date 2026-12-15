@@ -1,0 +1,72 @@
+provenance lock OK: commit b511a2652892, tree 6682b151a033
+job 20949850 on g096: 48 threads, 48 cores usable, OverSubscribe=OK
+NVIDIA A100-PCIE-40GB, 40960 MiB
+NVIDIA A100-PCIE-40GB, 40960 MiB
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+$SCRATCH/lilq-run/lilq-pinn/results/package6_item6_seed0/provenance/adam_gpu
+Adam then L-BFGS runs chosen for the A100: 12
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+{"benchmark": "bl", "size": "2500", "weight": "nominal", "method_key": "nil_n", "evaluations": 4259, "solver_s": 60.01044104620814}
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+
+{"benchmark": "bl", "size": "2500", "weight": "nominal", "method_key": "nil_n", "evaluations": 4312, "solver_s": 60.00892645586282}
+{"benchmark": "bl", "size": "2500", "weight": "nominal", "method_key": "nil_n", "evaluations": 3081, "solver_s": 60.009753182996064}
+{
+  "check": "the pairing gate",
+  "benchmark": "bl",
+  "size": "2500",
+  "method_key": "nil_n",
+  "seed": 0,
+  "gpu": 0,
+  "slurm_job_id": "20949850",
+  "commit": "b511a2652892403b1f904757ef09707e8bdd82c4",
+  "s_per_evaluation_solo": 0.014090265566144199,
+  "s_per_evaluation_other": 0.013916726914624958,
+  "evaluations_solo": 4259,
+  "evaluations_other": 4312,
+  "other_over_solo_minus_1": -0.012316208711936283,
+  "rtol": 0.05,
+  "passed": true
+}
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+{"benchmark": "bratu_type", "size": "2500", "weight": "nominal", "method_key": "nil_n_adam", "seed": 0, "device": "cuda", "exit": "test", "test": "change", "iterations": 2417, "time_s": 94.14802498696372, "exit_loss": 1.9159816159055477e-05}
+adam-large_bratu_type_wnominal_cuda_0of2: 1 runs in 113 s wall-clock
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+{"benchmark": "bratu_type", "size": "8x20", "weight": "nominal", "method_key": "nil_n_adam", "seed": 0, "device": "cuda", "exit": "test", "test": "change", "iterations": 1075, "time_s": 174.111170578748, "exit_loss": 3.385127761119883e-05}
+adam-large_bratu_type_wnominal_cuda_1of2: 1 runs in 192 s wall-clock
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+{"benchmark": "bratu_type", "size": "2500", "weight": "lil", "method_key": "nil_n_adam", "seed": 0, "device": "cuda", "exit": "test", "test": "change", "iterations": 8434, "time_s": 184.2144665159285, "exit_loss": 0.000562733134621368}
+adam-large_bratu_type_wlil_cuda_0of2: 1 runs in 198 s wall-clock
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+{"benchmark": "bl", "size": "2500", "weight": "nominal", "method_key": "nil_n_adam", "seed": 0, "device": "cuda", "exit": "test", "test": "change", "iterations": 4610, "time_s": 122.66870145639405, "exit_loss": 0.00029279133809352863}
+adam-large_bl_wnominal_cuda_0of2: 1 runs in 137 s wall-clock
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+{"benchmark": "bratu_type", "size": "8x20", "weight": "lil", "method_key": "nil_n_adam", "seed": 0, "device": "cuda", "exit": "test", "test": "change", "iterations": 6989, "time_s": 378.6154643353075, "exit_loss": 0.0008274558473397752}
+adam-large_bratu_type_wlil_cuda_1of2: 1 runs in 392 s wall-clock
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+{"benchmark": "bl", "size": "8x20", "weight": "nominal", "method_key": "nil_n_adam", "seed": 0, "device": "cuda", "exit": "test", "test": "change", "iterations": 1282, "time_s": 159.8137408583425, "exit_loss": 0.00024787127444970215}
+adam-large_bl_wnominal_cuda_1of2: 1 runs in 173 s wall-clock
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+{"benchmark": "bl", "size": "2500", "weight": "lil", "method_key": "nil_n_adam", "seed": 0, "device": "cuda", "exit": "test", "test": "change", "iterations": 26935, "time_s": 483.6237650369294, "exit_loss": 0.001523989171133305}
+adam-large_bl_wlil_cuda_0of2: 1 runs in 498 s wall-clock
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+{"benchmark": "pb", "size": "2500", "weight": "nominal", "method_key": "nil_n_adam", "seed": 0, "device": "cuda", "exit": "test", "test": "change", "iterations": 3279, "time_s": 89.02956333430484, "exit_loss": 2.4322311449009102e-05}
+adam-large_pb_wnominal_cuda_0of2: 1 runs in 108 s wall-clock
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+{"benchmark": "bl", "size": "8x20", "weight": "lil", "method_key": "nil_n_adam", "seed": 0, "device": "cuda", "exit": "test", "test": "change", "iterations": 7002, "time_s": 309.3090600068681, "exit_loss": 0.006549320309627695}
+adam-large_bl_wlil_cuda_1of2: 1 runs in 321 s wall-clock
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+{"benchmark": "pb", "size": "2500", "weight": "lil", "method_key": "nil_n_adam", "seed": 0, "device": "cuda", "exit": "test", "test": "change", "iterations": 8675, "time_s": 166.9089273768477, "exit_loss": 6.524887675334264e-05}
+adam-large_pb_wlil_cuda_0of2: 1 runs in 178 s wall-clock
+{"benchmark": "pb", "size": "8x20", "weight": "nominal", "method_key": "nil_n_adam", "seed": 0, "device": "cuda", "exit": "test", "test": "change", "iterations": 3355, "time_s": 197.77435553679243, "exit_loss": 4.296639038043843e-05}
+adam-large_pb_wnominal_cuda_1of2: 1 runs in 209 s wall-clock
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+{"benchmark": "pb", "size": "8x20", "weight": "lil", "method_key": "nil_n_adam", "seed": 0, "device": "cuda", "exit": "test", "test": "change", "iterations": 4640, "time_s": 212.2392289689742, "exit_loss": 6.40864705694071e-05}
+adam-large_pb_wlil_cuda_1of2: 1 runs in 227 s wall-clock
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+{"benchmark": "bl", "size": "64", "weight": "nominal", "method_key": "lm", "seed": 0, "device": "cuda", "exit": "test", "test": "ftol", "iterations": 16142, "time_s": 267.6672972640954, "exit_loss": 0.00015572058557388951}
+THE ADAM-LARGE PAIR DONE

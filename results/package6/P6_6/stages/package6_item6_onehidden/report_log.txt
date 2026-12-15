@@ -1,0 +1,11 @@
+p6h report, 2026-12-15T18:12:46.637722+00:00
+
+jobs: 20959076 20959078 20959079 20959080 20959075 20959074
+
+SUs by job (Grace's rates; su_per_job.csv): 433 in all
+  20959074 lilq-p6h-preflight: 5.5 (0.23 h at 24/h), COMPLETED
+  20959075 lilq-p6h-lilq: 4.7 (0.10 h at 48/h), COMPLETED
+  20959076 lilq-p6h-cpu-1of2: 37.5 (0.78 h at 48/h), COMPLETED
+  20959078 lilq-p6h-cpu-2of2: 48.3 (1.01 h at 48/h), COMPLETED
+  20959079 lilq-p6h-gpu-1of2: 141.4 (0.74 h at 192/h), COMPLETED
+  20959080 lilq-p6h-gpu-2of2: 195.9 (1.02 h at 192/h), COMPLETED

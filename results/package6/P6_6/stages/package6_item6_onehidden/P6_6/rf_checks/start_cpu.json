@@ -1,0 +1,122 @@
+[
+  {
+    "m": 100,
+    "draw": 0,
+    "device": "cpu",
+    "network_start_loss": 579.2778889369696,
+    "lil_residual_norm_sq": 579.2778889369696,
+    "rel_diff": 0.0,
+    "tol": 1e-12,
+    "passed": true
+  },
+  {
+    "m": 100,
+    "draw": 1,
+    "device": "cpu",
+    "network_start_loss": 579.2778889369696,
+    "lil_residual_norm_sq": 579.2778889369696,
+    "rel_diff": 0.0,
+    "tol": 1e-12,
+    "passed": true
+  },
+  {
+    "m": 100,
+    "draw": 2,
+    "device": "cpu",
+    "network_start_loss": 579.2778889369696,
+    "lil_residual_norm_sq": 579.2778889369696,
+    "rel_diff": 0.0,
+    "tol": 1e-12,
+    "passed": true
+  },
+  {
+    "m": 200,
+    "draw": 0,
+    "device": "cpu",
+    "network_start_loss": 577.164367088629,
+    "lil_residual_norm_sq": 577.164367088629,
+    "rel_diff": 0.0,
+    "tol": 1e-12,
+    "passed": true
+  },
+  {
+    "m": 200,
+    "draw": 1,
+    "device": "cpu",
+    "network_start_loss": 577.164367088629,
+    "lil_residual_norm_sq": 577.164367088629,
+    "rel_diff": 0.0,
+    "tol": 1e-12,
+    "passed": true
+  },
+  {
+    "m": 200,
+    "draw": 2,
+    "device": "cpu",
+    "network_start_loss": 577.164367088629,
+    "lil_residual_norm_sq": 577.164367088629,
+    "rel_diff": 0.0,
+    "tol": 1e-12,
+    "passed": true
+  },
+  {
+    "m": 400,
+    "draw": 0,
+    "device": "cpu",
+    "network_start_loss": 577.9335334942573,
+    "lil_residual_norm_sq": 577.9335334942573,
+    "rel_diff": 0.0,
+    "tol": 1e-12,
+    "passed": true
+  },
+  {
+    "m": 400,
+    "draw": 1,
+    "device": "cpu",
+    "network_start_loss": 577.9335334942573,
+    "lil_residual_norm_sq": 577.9335334942573,
+    "rel_diff": 0.0,
+    "tol": 1e-12,
+    "passed": true
+  },
+  {
+    "m": 400,
+    "draw": 2,
+    "device": "cpu",
+    "network_start_loss": 577.9335334942573,
+    "lil_residual_norm_sq": 577.9335334942573,
+    "rel_diff": 0.0,
+    "tol": 1e-12,
+    "passed": true
+  },
+  {
+    "m": 800,
+    "draw": 0,
+    "device": "cpu",
+    "network_start_loss": 577.001080596523,
+    "lil_residual_norm_sq": 577.001080596523,
+    "rel_diff": 0.0,
+    "tol": 1e-12,
+    "passed": true
+  },
+  {
+    "m": 800,
+    "draw": 1,
+    "device": "cpu",
+    "network_start_loss": 577.001080596523,
+    "lil_residual_norm_sq": 577.001080596523,
+    "rel_diff": 0.0,
+    "tol": 1e-12,
+    "passed": true
+  },
+  {
+    "m": 800,
+    "draw": 2,
+    "device": "cpu",
+    "network_start_loss": 577.001080596523,
+    "lil_residual_norm_sq": 577.001080596523,
+    "rel_diff": 0.0,
+    "tol": 1e-12,
+    "passed": true
+  }
+]

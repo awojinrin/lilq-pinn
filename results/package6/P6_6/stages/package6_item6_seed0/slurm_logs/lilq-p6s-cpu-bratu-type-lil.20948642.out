@@ -1,0 +1,34 @@
+provenance lock OK: commit b511a2652892, tree 6682b151a033
+job 20948642 on c001: 48 threads, 48 cores usable, OverSubscribe=NO
+no GPU visible
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+$SCRATCH/lilq-run/lilq-pinn/results/package6_item6_seed0/provenance/cpu_bratu_type_lil
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+{"benchmark": "bratu_type", "size": "25", "weight": "lil", "method_key": "nil_n", "seed": 0, "device": "cpu", "exit": "test", "test": "change", "iterations": 7752, "time_s": 55.260461556725204, "exit_loss": 0.11007476684098431}
+{"benchmark": "bratu_type", "size": "25", "weight": "lil", "method_key": "nil_n_adam", "seed": 0, "device": "cpu", "exit": "test", "test": "change", "iterations": 8453, "time_s": 99.60759028606117, "exit_loss": 0.12462091401633998}
+{"benchmark": "bratu_type", "size": "25", "weight": "lil", "method_key": "nil_q", "seed": 0, "device": "cpu", "exit": "test", "test": "stalled", "iterations": 2400, "time_s": 16.433953009545803, "exit_loss": 17.170080212787056}
+{"benchmark": "bratu_type", "size": "25", "weight": "lil", "method_key": "trf", "seed": 0, "device": "cpu", "exit": "test", "test": "`ftol` termination condition is satisfied.", "iterations": 6460, "time_s": 91.32367126177996, "exit_loss": 0.2923215705466428}
+{"benchmark": "bratu_type", "size": "100", "weight": "lil", "method_key": "nil_n", "seed": 0, "device": "cpu", "exit": "test", "test": "change", "iterations": 10127, "time_s": 81.66709023527801, "exit_loss": 0.00977079897323196}
+{"benchmark": "bratu_type", "size": "100", "weight": "lil", "method_key": "nil_n_adam", "seed": 0, "device": "cpu", "exit": "test", "test": "change", "iterations": 10361, "time_s": 133.56069350522012, "exit_loss": 0.0013733969010160546}
+{"benchmark": "bratu_type", "size": "100", "weight": "lil", "method_key": "nil_q", "seed": 0, "device": "cpu", "exit": "test", "test": "stalled", "iterations": 13317, "time_s": 103.55561009701341, "exit_loss": 0.0035747315734394438}
+{"benchmark": "bratu_type", "size": "100", "weight": "lil", "method_key": "trf", "seed": 0, "device": "cpu", "exit": "budget", "test": null, "iterations": 27690, "time_s": 1200.0007552783936, "exit_loss": 1.347684998422104e-07}
+{"benchmark": "bratu_type", "size": "225", "weight": "lil", "method_key": "nil_n", "seed": 0, "device": "cpu", "exit": "test", "test": "change", "iterations": 12296, "time_s": 124.76849735155702, "exit_loss": 0.0013617133246961025}
+{"benchmark": "bratu_type", "size": "225", "weight": "lil", "method_key": "nil_n_adam", "seed": 0, "device": "cpu", "exit": "test", "test": "change", "iterations": 6096, "time_s": 133.2817198773846, "exit_loss": 0.0020548151789564605}
+{"benchmark": "bratu_type", "size": "225", "weight": "lil", "method_key": "nil_q", "seed": 0, "device": "cpu", "exit": "test", "test": "stalled", "iterations": 15472, "time_s": 159.92021048720926, "exit_loss": 0.0005404270727975431}
+{"benchmark": "bratu_type", "size": "225", "weight": "lil", "method_key": "trf", "seed": 0, "device": "cpu", "exit": "budget", "test": null, "iterations": 11543, "time_s": 1200.107616616413, "exit_loss": 3.512264250623661e-09}
+{"benchmark": "bratu_type", "size": "400", "weight": "lil", "method_key": "nil_n", "seed": 0, "device": "cpu", "exit": "test", "test": "change", "iterations": 7481, "time_s": 131.73066574987024, "exit_loss": 0.0016095102888451145}
+{"benchmark": "bratu_type", "size": "400", "weight": "lil", "method_key": "nil_n_adam", "seed": 0, "device": "cpu", "exit": "test", "test": "change", "iterations": 12472, "time_s": 353.7234507808462, "exit_loss": 0.0007072350578748254}
+{"benchmark": "bratu_type", "size": "400", "weight": "lil", "method_key": "nil_q", "seed": 0, "device": "cpu", "exit": "test", "test": "stalled", "iterations": 8534, "time_s": 144.22484535817057, "exit_loss": 0.0013800376991276943}
+{"benchmark": "bratu_type", "size": "400", "weight": "lil", "method_key": "trf", "seed": 0, "device": "cpu", "exit": "budget", "test": null, "iterations": 4578, "time_s": 1200.04211817123, "exit_loss": 1.3237610493984185e-09}
+{"benchmark": "bratu_type", "size": "625", "weight": "lil", "method_key": "nil_n", "seed": 0, "device": "cpu", "exit": "test", "test": "change", "iterations": 18826, "time_s": 400.8882594369352, "exit_loss": 0.0009014030321781354}
+{"benchmark": "bratu_type", "size": "625", "weight": "lil", "method_key": "nil_n_adam", "seed": 0, "device": "cpu", "exit": "test", "test": "change", "iterations": 8102, "time_s": 328.7145407060161, "exit_loss": 0.0007479174098293312}
+{"benchmark": "bratu_type", "size": "625", "weight": "lil", "method_key": "nil_q", "seed": 0, "device": "cpu", "exit": "test", "test": "stalled", "iterations": 13872, "time_s": 285.93376879766583, "exit_loss": 0.0009110965349333258}
+{"benchmark": "bratu_type", "size": "625", "weight": "lil", "method_key": "trf", "seed": 0, "device": "cpu", "exit": "budget", "test": null, "iterations": 2246, "time_s": 1200.0601891195402, "exit_loss": 5.056317047223583e-10}
+{"benchmark": "bratu_type", "size": "2500", "weight": "lil", "method_key": "nil_n", "seed": 0, "device": "cpu", "exit": "test", "test": "change", "iterations": 9471, "time_s": 784.977121932432, "exit_loss": 0.0007397129214284681}
+{"benchmark": "bratu_type", "size": "2500", "weight": "lil", "method_key": "trf", "seed": 0, "device": "cpu", "exit": "budget", "test": null, "iterations": 175, "time_s": 1206.4614718323573, "exit_loss": 3.8097275725164015e-06}
+{"benchmark": "bratu_type", "size": "8x20", "weight": "lil", "method_key": "nil_n", "seed": 0, "device": "cpu", "exit": "budget", "test": null, "iterations": 5433, "time_s": 1200.3214950561523, "exit_loss": 0.0015537208205418974}
+{"benchmark": "bratu_type", "size": "8x20", "weight": "lil", "method_key": "trf", "seed": 0, "device": "cpu", "exit": "budget", "test": null, "iterations": 116, "time_s": 1207.277738533914, "exit_loss": 0.0003170211392290349}
+net_bratu_type_wlil_cpu_0of1: 24 runs in 11874 s wall-clock

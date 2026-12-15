@@ -1,0 +1,58 @@
+provenance lock OK: commit 03780aac490b, tree b0639dd79749
+job 20959080 on g094: 48 threads, 48 cores usable, OverSubscribe=OK
+NVIDIA A100-PCIE-40GB, 40960 MiB
+NVIDIA A100-PCIE-40GB, 40960 MiB
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+$SCRATCH/lilq-run/lilq-pinn/results/package6_item6_onehidden/provenance/rf_gpu_2of2
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+{"start check": "12 of 12 passed", "device": "cuda", "failed": []}
+GPU 0: GPU-882ee5d1-f378-09cf-7882-d49555c95bca, CPUs 0,2,4,6,8,10,12,14,16,18,20,22,24,26,28,30,32,34,36,38,40,42,44,46
+GPU 1: GPU-83990cf7-19b8-3d45-4531-844b889898f8, CPUs 1,3,5,7,9,11,13,15,17,19,21,23,25,27,29,31,33,35,37,39,41,43,45,47
+{"cpus0": "0,2,4,6,8,10,12,14,16,18,20,22,24,26,28,30,32,34,36,38,40,42,44,46", "cpus1": "1,3,5,7,9,11,13,15,17,19,21,23,25,27,29,31,33,35,37,39,41,43,45,47", "n0": 24, "n1": 24, "overlap": 0, "passed": true}
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+{"size": "m800", "draw": 1, "method_key": "nil_n", "evaluations": 5200, "solver_s": 59.819263588869944}
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+{"size": "m800", "draw": 1, "method_key": "nil_n", "evaluations": 5302, "solver_s": 59.81465307390317}
+{"size": "m800", "draw": 1, "method_key": "nil_n", "evaluations": 4040, "solver_s": 59.80677791405469}
+{
+  "check": "the pairing gate",
+  "benchmark": "pb_rf",
+  "size": "3200",
+  "method_key": "nil_n",
+  "seed": 1,
+  "gpu": 0,
+  "slurm_job_id": "20959080",
+  "commit": "03780aac490ba2d53e973703d6458e1a2a0a33e1",
+  "attempt": 1,
+  "s_per_evaluation_solo": 0.011503704536321144,
+  "s_per_evaluation_other": 0.011281526419068875,
+  "evaluations_solo": 5200,
+  "evaluations_other": 5302,
+  "other_over_solo_minus_1": -0.01931361471870008,
+  "rtol": 0.05,
+  "passed": true
+}
+PAIRING GATE PASSED AT ATTEMPT 1 OF 3
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+{"size": "m200", "draw": 0, "method_key": "nil_n", "device": "cuda", "exit": "test", "test": "change", "iterations": 11540, "time_s": 130.4111673058942, "exit_loss": 6.424567949001515e-05}
+{"size": "m100", "draw": 2, "method_key": "nil_n", "device": "cuda", "exit": "test", "test": "change", "iterations": 13205, "time_s": 148.27815430774353, "exit_loss": 9.22151766099406e-05}
+{"size": "m400", "draw": 0, "method_key": "nil_n", "device": "cuda", "exit": "test", "test": "change", "iterations": 7796, "time_s": 86.71978788007982, "exit_loss": 5.807647293810642e-05}
+{"size": "m400", "draw": 1, "method_key": "nil_n", "device": "cuda", "exit": "test", "test": "change", "iterations": 9396, "time_s": 105.38319213408977, "exit_loss": 4.453465361916644e-05}
+{"size": "m800", "draw": 2, "method_key": "nil_n", "device": "cuda", "exit": "test", "test": "change", "iterations": 7608, "time_s": 113.73756284289993, "exit_loss": 5.702378999548919e-05}
+{"size": "m800", "draw": 1, "method_key": "nil_n", "device": "cuda", "exit": "test", "test": "change", "iterations": 9478, "time_s": 122.7172269502189, "exit_loss": 3.9107822208613677e-05}
+{"size": "m200", "draw": 0, "method_key": "nil_n_adam", "device": "cuda", "exit": "test", "test": "change", "iterations": 9253, "time_s": 143.58672971907072, "exit_loss": 7.352156940869504e-05}
+{"size": "m100", "draw": 2, "method_key": "nil_n_adam", "device": "cuda", "exit": "test", "test": "change", "iterations": 15056, "time_s": 193.01517850114033, "exit_loss": 6.196870406107654e-05}
+{"size": "m400", "draw": 1, "method_key": "nil_n_adam", "device": "cuda", "exit": "test", "test": "change", "iterations": 6235, "time_s": 93.74368348694406, "exit_loss": 8.061198710971403e-05}
+{"size": "m400", "draw": 0, "method_key": "nil_n_adam", "device": "cuda", "exit": "test", "test": "change", "iterations": 8545, "time_s": 119.90899026184343, "exit_loss": 4.191883145578977e-05}
+{"size": "m800", "draw": 2, "method_key": "nil_n_adam", "device": "cuda", "exit": "test", "test": "change", "iterations": 5688, "time_s": 105.43284064810723, "exit_loss": 4.2100021845010576e-05}
+{"size": "m200", "draw": 0, "method_key": "lm", "device": "cuda", "exit": "test", "test": "gtol", "iterations": 6726, "time_s": 44.54903090232983, "exit_loss": 1.0481803085553395e-10}
+{"size": "m400", "draw": 1, "method_key": "lm", "device": "cuda", "exit": "test", "test": "gtol", "iterations": 839, "time_s": 6.819866823963821, "exit_loss": 2.933647687798176e-09}
+{"size": "m800", "draw": 2, "method_key": "lm", "device": "cuda", "exit": "test", "test": "gtol", "iterations": 892, "time_s": 19.998475957894698, "exit_loss": 2.907026242329291e-10}
+{"size": "m800", "draw": 1, "method_key": "nil_n_adam", "device": "cuda", "exit": "test", "test": "change", "iterations": 6610, "time_s": 116.03093415382318, "exit_loss": 3.3238786129569735e-05}
+{"size": "m100", "draw": 2, "method_key": "lm", "device": "cuda", "exit": "budget", "test": null, "iterations": 199623, "time_s": 1200.0033704009838, "exit_loss": 1.3266415210445461e-10}
+{"size": "m400", "draw": 0, "method_key": "lm", "device": "cuda", "exit": "budget", "test": null, "iterations": 144896, "time_s": 1200.0018146848306, "exit_loss": 1.5035219630395687e-08}
+{"size": "m800", "draw": 1, "method_key": "lm", "device": "cuda", "exit": "test", "test": "gtol", "iterations": 2879, "time_s": 66.83834949717857, "exit_loss": 8.255166083645488e-12}
+THE ONE-HIDDEN-LAYER PAIR 2 OF 2 DONE

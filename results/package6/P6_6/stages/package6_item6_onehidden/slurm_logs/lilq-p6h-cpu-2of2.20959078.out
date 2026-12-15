@@ -1,0 +1,19 @@
+provenance lock OK: commit 03780aac490b, tree b0639dd79749
+job 20959078 on c301: 48 threads, 48 cores usable, OverSubscribe=NO
+no GPU visible
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+$SCRATCH/lilq-run/lilq-pinn/results/package6_item6_onehidden/provenance/rf_cpu_1of2
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+{"size": "m100", "draw": 1, "method_key": "nil_n", "device": "cpu", "exit": "test", "test": "change", "iterations": 14833, "time_s": 94.31586301699281, "exit_loss": 0.00013385835320140995}
+{"size": "m200", "draw": 0, "method_key": "nil_n", "device": "cpu", "exit": "test", "test": "change", "iterations": 10608, "time_s": 98.39494460448623, "exit_loss": 7.263547366744401e-05}
+{"size": "m200", "draw": 2, "method_key": "nil_n", "device": "cpu", "exit": "test", "test": "change", "iterations": 8576, "time_s": 74.0584001019597, "exit_loss": 8.578859869090658e-05}
+{"size": "m400", "draw": 1, "method_key": "nil_n", "device": "cpu", "exit": "test", "test": "change", "iterations": 8845, "time_s": 126.41124450787902, "exit_loss": 5.0510284877155234e-05}
+{"size": "m800", "draw": 0, "method_key": "nil_n", "device": "cpu", "exit": "test", "test": "change", "iterations": 7997, "time_s": 466.07275722920895, "exit_loss": 3.349269974561602e-05}
+{"size": "m800", "draw": 2, "method_key": "nil_n", "device": "cpu", "exit": "test", "test": "change", "iterations": 8560, "time_s": 520.5032368078828, "exit_loss": 4.5655805453013133e-05}
+{"size": "m100", "draw": 1, "method_key": "nil_n_adam", "device": "cpu", "exit": "test", "test": "change", "iterations": 14448, "time_s": 126.60206880047917, "exit_loss": 8.440276353031117e-05}
+{"size": "m200", "draw": 0, "method_key": "nil_n_adam", "device": "cpu", "exit": "test", "test": "change", "iterations": 8116, "time_s": 115.64784444496036, "exit_loss": 8.592740543470772e-05}
+{"size": "m200", "draw": 2, "method_key": "nil_n_adam", "device": "cpu", "exit": "test", "test": "change", "iterations": 7407, "time_s": 113.81335083395243, "exit_loss": 6.767860323384487e-05}
+{"size": "m400", "draw": 1, "method_key": "nil_n_adam", "device": "cpu", "exit": "test", "test": "change", "iterations": 8146, "time_s": 233.34262834116817, "exit_loss": 5.2521362029509304e-05}
+{"size": "m800", "draw": 0, "method_key": "nil_n_adam", "device": "cpu", "exit": "test", "test": "change", "iterations": 5722, "time_s": 745.2884569242597, "exit_loss": 3.5214661349756336e-05}
+{"size": "m800", "draw": 2, "method_key": "nil_n_adam", "device": "cpu", "exit": "test", "test": "change", "iterations": 5746, "time_s": 835.9663231298327, "exit_loss": 3.991243958521337e-05}

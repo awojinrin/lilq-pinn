@@ -1,0 +1,16 @@
+{
+  "check": "a paired A100 run against the same run alone",
+  "rows": [
+    {
+      "solo": "solo_bratu_type_P8x20_wnominal_nil_n_s1_cuda",
+      "s_per_evaluation_solo": 0.023284288195258553,
+      "s_per_evaluation_other": 0.02359496606169478,
+      "evaluations_solo": 2577,
+      "evaluations_other": 5287,
+      "other_over_solo_minus_1": 0.013342811419912337,
+      "rtol": 0.05,
+      "passed": true
+    }
+  ],
+  "passed": true
+}

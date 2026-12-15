@@ -1,0 +1,87 @@
+{
+  "check": "K1 (networks)",
+  "tol_interior": 1e-10,
+  "tol_boundary": 1e-14,
+  "problem": {
+    "u_star": "A sin(pi x) sin(pi y) (1 + tanh(k (x + y - c)))",
+    "A": 0.5,
+    "k": 4.0,
+    "c": 1.0,
+    "lambda": 6.2,
+    "equation": "u_xx + u_yy + lambda exp(u) = s, u = 0 on the boundary of the unit square",
+    "derivatives_and_source": "sympy: diff of u*, lambdified"
+  },
+  "rows": [
+    {
+      "P": 25,
+      "size": "25",
+      "n_interior": 225,
+      "n_boundary": 40,
+      "autograd_interior_relative": 3.7025481461213787e-16,
+      "taylor_interior_relative": 1.8512740730606894e-16,
+      "boundary_relative": 1.5948415665133545e-16,
+      "passed": true
+    },
+    {
+      "P": 100,
+      "size": "100",
+      "n_interior": 900,
+      "n_boundary": 152,
+      "autograd_interior_relative": 3.697496597619585e-16,
+      "taylor_interior_relative": 3.697496597619585e-16,
+      "boundary_relative": 1.5938034769044483e-16,
+      "passed": true
+    },
+    {
+      "P": 225,
+      "size": "225",
+      "n_interior": 1936,
+      "n_boundary": 340,
+      "autograd_interior_relative": 6.437601576573403e-16,
+      "taylor_interior_relative": 3.6786294723276586e-16,
+      "boundary_relative": 1.5953453395996598e-16,
+      "passed": true
+    },
+    {
+      "P": 400,
+      "size": "400",
+      "n_interior": 3481,
+      "n_boundary": 600,
+      "autograd_interior_relative": 6.437601576573403e-16,
+      "taylor_interior_relative": 1.8393147361638293e-16,
+      "boundary_relative": 1.5953453395996598e-16,
+      "passed": true
+    },
+    {
+      "P": 625,
+      "size": "625",
+      "n_interior": 5329,
+      "n_boundary": 940,
+      "autograd_interior_relative": 5.5229725704299e-16,
+      "taylor_interior_relative": 1.8409908568099667e-16,
+      "boundary_relative": 1.5953486135940124e-16,
+      "passed": true
+    },
+    {
+      "P": 2500,
+      "size": "2500",
+      "n_interior": 21316,
+      "n_boundary": 3752,
+      "autograd_interior_relative": 5.513175144033472e-16,
+      "taylor_interior_relative": 3.6754500960223147e-16,
+      "boundary_relative": 1.5936708929020743e-16,
+      "passed": true
+    },
+    {
+      "P": 3025,
+      "size": "8x20",
+      "n_interior": 25921,
+      "n_boundary": 4540,
+      "autograd_interior_relative": 7.338232535162984e-16,
+      "taylor_interior_relative": 3.669116267581492e-16,
+      "boundary_relative": 1.5937658919321446e-16,
+      "passed": true
+    }
+  ],
+  "passed": true
+}

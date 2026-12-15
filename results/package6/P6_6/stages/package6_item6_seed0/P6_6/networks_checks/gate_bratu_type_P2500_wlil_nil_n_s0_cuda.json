@@ -1,0 +1,17 @@
+{
+  "check": "the pairing gate",
+  "benchmark": "bratu_type",
+  "size": "2500",
+  "method_key": "nil_n",
+  "seed": 0,
+  "gpu": 0,
+  "slurm_job_id": "20948648",
+  "commit": "b511a2652892403b1f904757ef09707e8bdd82c4",
+  "s_per_evaluation_solo": 0.0144708443211613,
+  "s_per_evaluation_other": 0.014289376736906846,
+  "evaluations_solo": 4147,
+  "evaluations_other": 4200,
+  "other_over_solo_minus_1": -0.012540220890158271,
+  "rtol": 0.05,
+  "passed": true
+}

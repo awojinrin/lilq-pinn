@@ -1,0 +1,13 @@
+job_id,job_name,alloc_tres,elapsed_h,state,su_per_hour,su,note
+20956011,lilq-p6r1-preflight,"billing=24,cpu=24,mem=32G,node=1",0.2547,COMPLETED,24,6.1,
+20956012,lilq-p6r1-cpu-bratu-type-nominal-1of1,"billing=48,cpu=48,mem=360G,node=1",1.2808,COMPLETED,48,61.5,
+20956013,lilq-p6r1-gpu-bratu-type-nominal-1of1,"billing=48,cpu=48,gres/gpu:a100=2,gres/gpu=2,mem=360G,node=1",4.5308,COMPLETED,192,869.9,
+20956014,lilq-p6r1-cpu-bratu-type-lil-1of1,"billing=48,cpu=48,mem=360G,node=1",2.9778,COMPLETED,48,142.9,
+20956015,lilq-p6r1-gpu-bratu-type-lil-1of1,"billing=48,cpu=48,gres/gpu:a100=2,gres/gpu=2,mem=360G,node=1",7.5203,COMPLETED,192,1443.9,
+20956016,lilq-p6r1-cpu-bl-nominal-1of1,"billing=48,cpu=48,mem=360G,node=1",1.7981,COMPLETED,48,86.3,
+20956017,lilq-p6r1-gpu-bl-nominal-1of1,"billing=48,cpu=48,gres/gpu:a100=2,gres/gpu=2,mem=360G,node=1",5.1194,COMPLETED,192,982.9,
+20956018,lilq-p6r1-cpu-bl-lil-1of1,"billing=48,cpu=48,mem=360G,node=1",4.2408,COMPLETED,48,203.6,
+20956019,lilq-p6r1-gpu-bl-lil-1of1,"billing=48,cpu=48,gres/gpu:a100=2,gres/gpu=2,mem=360G,node=1",7.4733,COMPLETED,192,1434.9,
+20956020,lilq-p6r1-cpu-pb-nominal-1of1,"billing=48,cpu=48,mem=360G,node=1",2.1306,COMPLETED,48,102.3,
+20956021,lilq-p6r1-gpu-pb-nominal-1of1,"billing=48,cpu=48,gres/gpu:a100=2,gres/gpu=2,mem=360G,node=1",5.1194,COMPLETED,192,982.9,
+20956022,lilq-p6r1-cpu-pb-lil-1of1,"billing=48,cpu=48,mem=360G,node=1",3.0283,COMPLETED,48,145.4,

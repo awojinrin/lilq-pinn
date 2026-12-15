@@ -1,0 +1,17 @@
+p6r1 report, 2026-12-15T11:54:00.087495+00:00
+
+jobs: 20956018 20956016 20956014 20956012 20956022 20956020 20956019 20956017 20956015 20956013 20956021 20956011
+
+SUs by job (Grace's rates; su_per_job.csv): 6,463 in all
+  20956011 lilq-p6r1-preflight: 6.1 (0.25 h at 24/h), COMPLETED
+  20956012 lilq-p6r1-cpu-bratu-type-nominal-1of1: 61.5 (1.28 h at 48/h), COMPLETED
+  20956013 lilq-p6r1-gpu-bratu-type-nominal-1of1: 869.9 (4.53 h at 192/h), COMPLETED
+  20956014 lilq-p6r1-cpu-bratu-type-lil-1of1: 142.9 (2.98 h at 48/h), COMPLETED
+  20956015 lilq-p6r1-gpu-bratu-type-lil-1of1: 1443.9 (7.52 h at 192/h), COMPLETED
+  20956016 lilq-p6r1-cpu-bl-nominal-1of1: 86.3 (1.80 h at 48/h), COMPLETED
+  20956017 lilq-p6r1-gpu-bl-nominal-1of1: 982.9 (5.12 h at 192/h), COMPLETED
+  20956018 lilq-p6r1-cpu-bl-lil-1of1: 203.6 (4.24 h at 48/h), COMPLETED
+  20956019 lilq-p6r1-gpu-bl-lil-1of1: 1434.9 (7.47 h at 192/h), COMPLETED
+  20956020 lilq-p6r1-cpu-pb-nominal-1of1: 102.3 (2.13 h at 48/h), COMPLETED
+  20956021 lilq-p6r1-gpu-pb-nominal-1of1: 982.9 (5.12 h at 192/h), COMPLETED
+  20956022 lilq-p6r1-cpu-pb-lil-1of1: 145.4 (3.03 h at 48/h), COMPLETED

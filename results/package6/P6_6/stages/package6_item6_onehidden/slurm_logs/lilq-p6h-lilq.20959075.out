@@ -1,0 +1,21 @@
+provenance lock OK: commit 03780aac490b, tree b0639dd79749
+job 20959075 on c216: 48 threads, 48 cores usable, OverSubscribe=NO
+no GPU visible
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+$SCRATCH/lilq-run/lilq-pinn/results/package6_item6_onehidden/provenance/rf_lilq
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+{"m": 100, "draw": 0, "rule_fired_within_k_max": true, "rule_step": 3, "same_returned_iterate": true, "median_s": 0.038971785455942154, "eH2": 0.12870865461671294, "delivered_eH2": 0.12870865461671294}
+{"m": 100, "draw": 1, "rule_fired_within_k_max": true, "rule_step": 3, "same_returned_iterate": true, "median_s": 0.036633607000112534, "eH2": 0.15875687561041116, "delivered_eH2": 0.15875687561041116}
+{"m": 100, "draw": 2, "rule_fired_within_k_max": true, "rule_step": 2, "same_returned_iterate": true, "median_s": 0.03104420006275177, "eH2": 0.3342268817833569, "delivered_eH2": 0.3342268817833569}
+{"m": 200, "draw": 0, "rule_fired_within_k_max": true, "rule_step": 3, "same_returned_iterate": true, "median_s": 0.1609111949801445, "eH2": 0.01771378249552237, "delivered_eH2": 0.01771378249293019}
+{"m": 200, "draw": 1, "rule_fired_within_k_max": true, "rule_step": 3, "same_returned_iterate": true, "median_s": 0.15979770570993423, "eH2": 0.026224736888494693, "delivered_eH2": 0.02622473688865332}
+{"m": 200, "draw": 2, "rule_fired_within_k_max": true, "rule_step": 3, "same_returned_iterate": true, "median_s": 0.15852070972323418, "eH2": 0.015174175156498545, "delivered_eH2": 0.015174175156498545}
+{"m": 400, "draw": 0, "rule_fired_within_k_max": true, "rule_step": 3, "same_returned_iterate": true, "median_s": 0.5254529155790806, "eH2": 0.00046398968747286926, "delivered_eH2": 0.0004639922717691181}
+{"m": 400, "draw": 1, "rule_fired_within_k_max": true, "rule_step": 3, "same_returned_iterate": true, "median_s": 0.4847329445183277, "eH2": 0.0004032499099244694, "delivered_eH2": 0.0004032497971519548}
+{"m": 400, "draw": 2, "rule_fired_within_k_max": true, "rule_step": 3, "same_returned_iterate": true, "median_s": 0.5378565713763237, "eH2": 0.00028065110905471527, "delivered_eH2": 0.00028065098960790004}
+{"m": 800, "draw": 0, "rule_fired_within_k_max": true, "rule_step": 4, "same_returned_iterate": false, "median_s": 2.7748978920280933, "eH2": 1.6794963275954043e-06, "delivered_eH2": 1.6799387737917631e-06}
+{"m": 800, "draw": 1, "rule_fired_within_k_max": true, "rule_step": 4, "same_returned_iterate": false, "median_s": 2.8972989208996296, "eH2": 1.5868406443789747e-06, "delivered_eH2": 1.588321513664202e-06}
+{"m": 800, "draw": 2, "rule_fired_within_k_max": true, "rule_step": 4, "same_returned_iterate": false, "median_s": 2.858199179172516, "eH2": 1.5553891188841108e-06, "delivered_eH2": 1.5540145985635802e-06}
+3 RE-TIMED LIL-Q RUNS FAILED OR DID NOT RETURN THE DELIVERED ITERATE
+STOPPED OR FAILED (exit 1): python experiments/p6_6_jobs.py --require-openmp module rf-lilq --out $SCRATCH/lilq-run/lilq-pinn/results/package6_item6_onehidden --delivered-root $SCRATCH/lilq-run/lilq-pinn/results/package5_delivered

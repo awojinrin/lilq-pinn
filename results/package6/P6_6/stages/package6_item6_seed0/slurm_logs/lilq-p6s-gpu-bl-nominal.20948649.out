@@ -1,0 +1,33 @@
+provenance lock OK: commit b511a2652892, tree 6682b151a033
+job 20948649 on g046: 48 threads, 48 cores usable, OverSubscribe=OK
+NVIDIA A100-PCIE-40GB, 40960 MiB
+NVIDIA A100-PCIE-40GB, 40960 MiB
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+$SCRATCH/lilq-run/lilq-pinn/results/package6_item6_seed0/provenance/gpu_bl_nominal
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+{"benchmark": "bl", "size": "2500", "weight": "nominal", "method_key": "nil_n", "evaluations": 3369, "solver_s": 60.00737083912827}
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+{"benchmark": "bl", "size": "2500", "weight": "nominal", "method_key": "nil_n", "evaluations": 4364, "solver_s": 60.00467625912279}
+{"benchmark": "bl", "size": "2500", "weight": "nominal", "method_key": "nil_n", "evaluations": 3047, "solver_s": 60.00362511887215}
+{
+  "check": "the pairing gate",
+  "benchmark": "bl",
+  "size": "2500",
+  "method_key": "nil_n",
+  "seed": 0,
+  "gpu": 0,
+  "slurm_job_id": "20948649",
+  "commit": "b511a2652892403b1f904757ef09707e8bdd82c4",
+  "s_per_evaluation_solo": 0.017811626844502305,
+  "s_per_evaluation_other": 0.01969268956969877,
+  "evaluations_solo": 3369,
+  "evaluations_other": 3047,
+  "other_over_solo_minus_1": 0.10560869827435604,
+  "rtol": 0.05,
+  "passed": false
+}
+THE PAIRING GATE DID NOT PASS (see above): STOPPING BEFORE THE TIMED RUNS

@@ -1,0 +1,58 @@
+provenance lock OK: commit 03780aac490b, tree b0639dd79749
+job 20956016 on c016: 48 threads, 48 cores usable, OverSubscribe=NO
+no GPU visible
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+$SCRATCH/lilq-run/lilq-pinn/results/package6_item6_rest1/provenance/rest_cpu_bl_nominal_0of1
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+{"benchmark": "bl", "size": "64", "weight": "nominal", "method_key": "nil_n", "seed": 1, "device": "cpu", "exit": "test", "test": "change", "iterations": 5601, "time_s": 41.041339971125126, "exit_loss": 0.006283351582761252}
+{"benchmark": "bl", "size": "64", "weight": "nominal", "method_key": "nil_n_adam", "seed": 1, "device": "cpu", "exit": "test", "test": "change", "iterations": 1523, "time_s": 54.77856307849288, "exit_loss": 0.0013890192029884672}
+{"benchmark": "bl", "size": "64", "weight": "nominal", "method_key": "nil_q", "seed": 1, "device": "cpu", "exit": "test", "test": "stalled", "iterations": 1200, "time_s": 7.816942542791367, "exit_loss": 0.00892956276149383}
+{"benchmark": "bl", "size": "64", "weight": "nominal", "method_key": "nil_n", "seed": 2, "device": "cpu", "exit": "test", "test": "change", "iterations": 1842, "time_s": 13.242170542478561, "exit_loss": 0.0009968630994066194}
+{"benchmark": "bl", "size": "64", "weight": "nominal", "method_key": "nil_n_adam", "seed": 2, "device": "cpu", "exit": "test", "test": "change", "iterations": 2879, "time_s": 62.27747352421284, "exit_loss": 0.0002314596707707496}
+{"benchmark": "bl", "size": "64", "weight": "nominal", "method_key": "nil_q", "seed": 2, "device": "cpu", "exit": "test", "test": "stalled", "iterations": 2800, "time_s": 18.698536530137062, "exit_loss": 0.0010519084549288388}
+{"benchmark": "bl", "size": "64", "weight": "nominal", "method_key": "nil_n", "seed": 3, "device": "cpu", "exit": "test", "test": "change", "iterations": 3902, "time_s": 28.37276390194893, "exit_loss": 0.0004391631250594284}
+{"benchmark": "bl", "size": "64", "weight": "nominal", "method_key": "nil_n_adam", "seed": 3, "device": "cpu", "exit": "test", "test": "change", "iterations": 1773, "time_s": 54.58849002793431, "exit_loss": 0.00033536627612735777}
+{"benchmark": "bl", "size": "64", "weight": "nominal", "method_key": "nil_q", "seed": 3, "device": "cpu", "exit": "test", "test": "stalled", "iterations": 3700, "time_s": 25.37841832637787, "exit_loss": 0.0057986204662342665}
+{"benchmark": "bl", "size": "64", "weight": "nominal", "method_key": "nil_n", "seed": 4, "device": "cpu", "exit": "test", "test": "change", "iterations": 1614, "time_s": 12.132872235029936, "exit_loss": 0.002125959732328618}
+{"benchmark": "bl", "size": "64", "weight": "nominal", "method_key": "nil_n_adam", "seed": 4, "device": "cpu", "exit": "test", "test": "change", "iterations": 2548, "time_s": 61.224945828318596, "exit_loss": 0.00015525350885961316}
+{"benchmark": "bl", "size": "64", "weight": "nominal", "method_key": "nil_q", "seed": 4, "device": "cpu", "exit": "test", "test": "stalled", "iterations": 2400, "time_s": 16.159690257161856, "exit_loss": 0.003707971165180128}
+{"benchmark": "bl", "size": "256", "weight": "nominal", "method_key": "nil_n", "seed": 1, "device": "cpu", "exit": "test", "test": "change", "iterations": 4703, "time_s": 50.372000087052584, "exit_loss": 0.0008991895989956152}
+{"benchmark": "bl", "size": "256", "weight": "nominal", "method_key": "nil_n_adam", "seed": 1, "device": "cpu", "exit": "test", "test": "change", "iterations": 2352, "time_s": 100.41861251741648, "exit_loss": 0.0003329345906679256}
+{"benchmark": "bl", "size": "256", "weight": "nominal", "method_key": "nil_q", "seed": 1, "device": "cpu", "exit": "test", "test": "stalled", "iterations": 6800, "time_s": 60.850436232984066, "exit_loss": 0.0004105870121032743}
+{"benchmark": "bl", "size": "256", "weight": "nominal", "method_key": "nil_n", "seed": 2, "device": "cpu", "exit": "test", "test": "change", "iterations": 4332, "time_s": 45.41460281610489, "exit_loss": 0.001482194000945504}
+{"benchmark": "bl", "size": "256", "weight": "nominal", "method_key": "nil_n_adam", "seed": 2, "device": "cpu", "exit": "test", "test": "change", "iterations": 2872, "time_s": 113.65990899503231, "exit_loss": 0.00040410111914325486}
+{"benchmark": "bl", "size": "256", "weight": "nominal", "method_key": "nil_q", "seed": 2, "device": "cpu", "exit": "test", "test": "stalled", "iterations": 3482, "time_s": 33.79276717826724, "exit_loss": 0.002535184589817729}
+{"benchmark": "bl", "size": "256", "weight": "nominal", "method_key": "nil_n", "seed": 3, "device": "cpu", "exit": "test", "test": "change", "iterations": 4692, "time_s": 48.843969598412514, "exit_loss": 0.0008822965892173897}
+{"benchmark": "bl", "size": "256", "weight": "nominal", "method_key": "nil_n_adam", "seed": 3, "device": "cpu", "exit": "test", "test": "change", "iterations": 5323, "time_s": 130.84704652428627, "exit_loss": 0.00023573672131172764}
+{"benchmark": "bl", "size": "256", "weight": "nominal", "method_key": "nil_q", "seed": 3, "device": "cpu", "exit": "test", "test": "stalled", "iterations": 5586, "time_s": 51.21258292347193, "exit_loss": 0.0007296618372265615}
+{"benchmark": "bl", "size": "256", "weight": "nominal", "method_key": "nil_n", "seed": 4, "device": "cpu", "exit": "test", "test": "change", "iterations": 3256, "time_s": 33.007433354854584, "exit_loss": 0.00034666089418262247}
+{"benchmark": "bl", "size": "256", "weight": "nominal", "method_key": "nil_n_adam", "seed": 4, "device": "cpu", "exit": "test", "test": "change", "iterations": 3527, "time_s": 112.91347996890545, "exit_loss": 0.00027285802113409996}
+{"benchmark": "bl", "size": "256", "weight": "nominal", "method_key": "nil_q", "seed": 4, "device": "cpu", "exit": "test", "test": "stalled", "iterations": 8049, "time_s": 72.88590867072344, "exit_loss": 0.0006142459918196727}
+{"benchmark": "bl", "size": "576", "weight": "nominal", "method_key": "nil_n", "seed": 1, "device": "cpu", "exit": "test", "test": "change", "iterations": 5948, "time_s": 107.8053821735084, "exit_loss": 0.0002687758556746494}
+{"benchmark": "bl", "size": "576", "weight": "nominal", "method_key": "nil_n_adam", "seed": 1, "device": "cpu", "exit": "test", "test": "change", "iterations": 3398, "time_s": 186.00975151360035, "exit_loss": 0.00034379188511577535}
+{"benchmark": "bl", "size": "576", "weight": "nominal", "method_key": "nil_q", "seed": 1, "device": "cpu", "exit": "test", "test": "stalled", "iterations": 6300, "time_s": 98.54624638333917, "exit_loss": 0.001578490983026933}
+{"benchmark": "bl", "size": "576", "weight": "nominal", "method_key": "nil_n", "seed": 2, "device": "cpu", "exit": "test", "test": "change", "iterations": 4034, "time_s": 72.56315376237035, "exit_loss": 0.00048434231871017426}
+{"benchmark": "bl", "size": "576", "weight": "nominal", "method_key": "nil_n_adam", "seed": 2, "device": "cpu", "exit": "test", "test": "change", "iterations": 6915, "time_s": 241.9259907566011, "exit_loss": 7.583831788961714e-05}
+{"benchmark": "bl", "size": "576", "weight": "nominal", "method_key": "nil_q", "seed": 2, "device": "cpu", "exit": "test", "test": "stalled", "iterations": 10045, "time_s": 153.97603908926249, "exit_loss": 0.0001668829256659364}
+{"benchmark": "bl", "size": "576", "weight": "nominal", "method_key": "nil_n", "seed": 3, "device": "cpu", "exit": "test", "test": "change", "iterations": 7776, "time_s": 134.58294831216335, "exit_loss": 0.00032026837451574997}
+{"benchmark": "bl", "size": "576", "weight": "nominal", "method_key": "nil_n_adam", "seed": 3, "device": "cpu", "exit": "test", "test": "change", "iterations": 8938, "time_s": 299.9179809652269, "exit_loss": 0.00010608935440000424}
+{"benchmark": "bl", "size": "576", "weight": "nominal", "method_key": "nil_q", "seed": 3, "device": "cpu", "exit": "test", "test": "stalled", "iterations": 4867, "time_s": 76.99972716346383, "exit_loss": 0.00045080771031209415}
+{"benchmark": "bl", "size": "576", "weight": "nominal", "method_key": "nil_n", "seed": 4, "device": "cpu", "exit": "test", "test": "change", "iterations": 3414, "time_s": 65.7473664470017, "exit_loss": 0.00039094604529772524}
+{"benchmark": "bl", "size": "576", "weight": "nominal", "method_key": "nil_n_adam", "seed": 4, "device": "cpu", "exit": "test", "test": "change", "iterations": 9850, "time_s": 320.1975103095174, "exit_loss": 4.828565122221734e-05}
+{"benchmark": "bl", "size": "576", "weight": "nominal", "method_key": "nil_q", "seed": 4, "device": "cpu", "exit": "test", "test": "stalled", "iterations": 7467, "time_s": 125.83170136064291, "exit_loss": 0.0003406434176921619}
+{"benchmark": "bl", "size": "1024", "weight": "nominal", "method_key": "nil_n", "seed": 1, "device": "cpu", "exit": "test", "test": "change", "iterations": 4279, "time_s": 146.7006406970322, "exit_loss": 0.00015988019807426236}
+{"benchmark": "bl", "size": "1024", "weight": "nominal", "method_key": "nil_n_adam", "seed": 1, "device": "cpu", "exit": "test", "test": "change", "iterations": 4050, "time_s": 464.5714965611696, "exit_loss": 0.00014719024988397092}
+{"benchmark": "bl", "size": "1024", "weight": "nominal", "method_key": "nil_q", "seed": 1, "device": "cpu", "exit": "test", "test": "stalled", "iterations": 6498, "time_s": 190.84808925166726, "exit_loss": 0.0005170440265398937}
+{"benchmark": "bl", "size": "1024", "weight": "nominal", "method_key": "nil_n", "seed": 2, "device": "cpu", "exit": "test", "test": "change", "iterations": 2573, "time_s": 87.73366963118315, "exit_loss": 0.00044039145080760174}
+{"benchmark": "bl", "size": "1024", "weight": "nominal", "method_key": "nil_n_adam", "seed": 2, "device": "cpu", "exit": "test", "test": "change", "iterations": 5654, "time_s": 486.5143762305379, "exit_loss": 0.00024555079788305534}
+{"benchmark": "bl", "size": "1024", "weight": "nominal", "method_key": "nil_q", "seed": 2, "device": "cpu", "exit": "test", "test": "stalled", "iterations": 8440, "time_s": 244.58314607664943, "exit_loss": 0.000356877624279662}
+{"benchmark": "bl", "size": "1024", "weight": "nominal", "method_key": "nil_n", "seed": 3, "device": "cpu", "exit": "test", "test": "change", "iterations": 4332, "time_s": 161.3496541082859, "exit_loss": 0.00028434680133156555}
+{"benchmark": "bl", "size": "1024", "weight": "nominal", "method_key": "nil_n_adam", "seed": 3, "device": "cpu", "exit": "test", "test": "change", "iterations": 4002, "time_s": 411.14679991453886, "exit_loss": 0.00021857367894172663}
+{"benchmark": "bl", "size": "1024", "weight": "nominal", "method_key": "nil_q", "seed": 3, "device": "cpu", "exit": "test", "test": "stalled", "iterations": 10974, "time_s": 297.3025320060551, "exit_loss": 9.454794089624177e-05}
+{"benchmark": "bl", "size": "1024", "weight": "nominal", "method_key": "nil_n", "seed": 4, "device": "cpu", "exit": "test", "test": "change", "iterations": 4572, "time_s": 155.36819074302912, "exit_loss": 0.00035866728183273983}
+{"benchmark": "bl", "size": "1024", "weight": "nominal", "method_key": "nil_n_adam", "seed": 4, "device": "cpu", "exit": "test", "test": "change", "iterations": 2799, "time_s": 418.9480256065726, "exit_loss": 0.0002444761281794351}
+{"benchmark": "bl", "size": "1024", "weight": "nominal", "method_key": "nil_q", "seed": 4, "device": "cpu", "exit": "test", "test": "optimizer_stall", "iterations": 1603, "time_s": 53.724241234362125, "exit_loss": 0.044767630825018015}
+net_rest_bl_wnominal_cpu_0of1: 48 runs in 6289 s wall-clock

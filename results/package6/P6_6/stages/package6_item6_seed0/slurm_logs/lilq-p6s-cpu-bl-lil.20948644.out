@@ -1,0 +1,30 @@
+provenance lock OK: commit b511a2652892, tree 6682b151a033
+job 20948644 on c264: 48 threads, 48 cores usable, OverSubscribe=NO
+no GPU visible
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+$SCRATCH/lilq-run/lilq-pinn/results/package6_item6_seed0/provenance/cpu_bl_lil
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+{"benchmark": "bl", "size": "64", "weight": "lil", "method_key": "nil_n", "seed": 0, "device": "cpu", "exit": "test", "test": "change", "iterations": 9790, "time_s": 76.68640169501305, "exit_loss": 0.04143686819600052}
+{"benchmark": "bl", "size": "64", "weight": "lil", "method_key": "nil_n_adam", "seed": 0, "device": "cpu", "exit": "test", "test": "change", "iterations": 6384, "time_s": 92.75075537338853, "exit_loss": 0.0093578905784923}
+{"benchmark": "bl", "size": "64", "weight": "lil", "method_key": "nil_q", "seed": 0, "device": "cpu", "exit": "test", "test": "stalled", "iterations": 3000, "time_s": 20.120818734169006, "exit_loss": 0.03094870777629082}
+{"benchmark": "bl", "size": "64", "weight": "lil", "method_key": "trf", "seed": 0, "device": "cpu", "exit": "test", "test": "`ftol` termination condition is satisfied.", "iterations": 31398, "time_s": 922.1617614403367, "exit_loss": 0.0005277775645607916}
+{"benchmark": "bl", "size": "256", "weight": "lil", "method_key": "nil_n", "seed": 0, "device": "cpu", "exit": "test", "test": "change", "iterations": 11513, "time_s": 119.59274047613144, "exit_loss": 0.0023308294310791645}
+{"benchmark": "bl", "size": "256", "weight": "lil", "method_key": "nil_n_adam", "seed": 0, "device": "cpu", "exit": "test", "test": "change", "iterations": 10902, "time_s": 189.90963576361537, "exit_loss": 0.006263330268560784}
+{"benchmark": "bl", "size": "256", "weight": "lil", "method_key": "nil_q", "seed": 0, "device": "cpu", "exit": "test", "test": "stalled", "iterations": 9200, "time_s": 84.97094525769353, "exit_loss": 0.007682426692464248}
+{"benchmark": "bl", "size": "256", "weight": "lil", "method_key": "trf", "seed": 0, "device": "cpu", "exit": "budget", "test": null, "iterations": 9293, "time_s": 1200.0808447897434, "exit_loss": 3.068308593669141e-08}
+{"benchmark": "bl", "size": "576", "weight": "lil", "method_key": "nil_n", "seed": 0, "device": "cpu", "exit": "test", "test": "change", "iterations": 10566, "time_s": 225.97648547962308, "exit_loss": 0.0034126936854108336}
+{"benchmark": "bl", "size": "576", "weight": "lil", "method_key": "nil_n_adam", "seed": 0, "device": "cpu", "exit": "test", "test": "change", "iterations": 17338, "time_s": 512.7119615897536, "exit_loss": 0.0013781080170262138}
+{"benchmark": "bl", "size": "576", "weight": "lil", "method_key": "nil_q", "seed": 0, "device": "cpu", "exit": "test", "test": "stalled", "iterations": 10800, "time_s": 173.21209764108062, "exit_loss": 0.005552714745914475}
+{"benchmark": "bl", "size": "576", "weight": "lil", "method_key": "trf", "seed": 0, "device": "cpu", "exit": "budget", "test": null, "iterations": 2712, "time_s": 1200.0013816989958, "exit_loss": 1.015182481592905e-07}
+{"benchmark": "bl", "size": "1024", "weight": "lil", "method_key": "nil_n", "seed": 0, "device": "cpu", "exit": "test", "test": "change", "iterations": 28430, "time_s": 952.0162024125457, "exit_loss": 0.0022270568408727246}
+{"benchmark": "bl", "size": "1024", "weight": "lil", "method_key": "nil_n_adam", "seed": 0, "device": "cpu", "exit": "test", "test": "change", "iterations": 19996, "time_s": 898.9655659161508, "exit_loss": 0.0010256704260024627}
+{"benchmark": "bl", "size": "1024", "weight": "lil", "method_key": "nil_q", "seed": 0, "device": "cpu", "exit": "test", "test": "stalled", "iterations": 11830, "time_s": 337.91517074778676, "exit_loss": 0.0013621827220609392}
+{"benchmark": "bl", "size": "1024", "weight": "lil", "method_key": "trf", "seed": 0, "device": "cpu", "exit": "test", "test": "`xtol` termination condition is satisfied.", "iterations": 3, "time_s": 3.675234504044056, "exit_loss": 16.270484409919376}
+{"benchmark": "bl", "size": "2500", "weight": "lil", "method_key": "nil_n", "seed": 0, "device": "cpu", "exit": "test", "test": "change", "iterations": 11961, "time_s": 970.7118498310447, "exit_loss": 0.0017309521539156415}
+{"benchmark": "bl", "size": "2500", "weight": "lil", "method_key": "trf", "seed": 0, "device": "cpu", "exit": "budget", "test": null, "iterations": 179, "time_s": 1205.3656587302685, "exit_loss": 0.005999223341376173}
+{"benchmark": "bl", "size": "8x20", "weight": "lil", "method_key": "nil_n", "seed": 0, "device": "cpu", "exit": "budget", "test": null, "iterations": 6586, "time_s": 1200.0901177376509, "exit_loss": 0.022843198242441857}
+{"benchmark": "bl", "size": "8x20", "weight": "lil", "method_key": "trf", "seed": 0, "device": "cpu", "exit": "budget", "test": null, "iterations": 113, "time_s": 1201.684319242835, "exit_loss": 0.0026793376645338493}
+net_bl_wlil_cpu_0of1: 20 runs in 11612 s wall-clock

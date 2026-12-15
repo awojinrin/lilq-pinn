@@ -1,0 +1,14 @@
+JobID                                 JobName  Partition                                                    AllocTRES    Elapsed      State ExitCode 
+------------ -------------------------------- ---------- ------------------------------------------------------------ ---------- ---------- -------- 
+20956011                  lilq-p6r1-preflight     medium                             billing=24,cpu=24,mem=32G,node=1   00:15:17  COMPLETED      0:0 
+20956012     lilq-p6r1-cpu-bratu-type-nomina+     medium                            billing=48,cpu=48,mem=360G,node=1   01:16:51  COMPLETED      0:0 
+20956013     lilq-p6r1-gpu-bratu-type-nomina+        gpu billing=48,cpu=48,gres/gpu:a100=2,gres/gpu=2,mem=360G,node=1   04:31:51  COMPLETED      0:0 
+20956014     lilq-p6r1-cpu-bratu-type-lil-1o+     medium                            billing=48,cpu=48,mem=360G,node=1   02:58:40  COMPLETED      0:0 
+20956015     lilq-p6r1-gpu-bratu-type-lil-1o+        gpu billing=48,cpu=48,gres/gpu:a100=2,gres/gpu=2,mem=360G,node=1   07:31:13  COMPLETED      0:0 
+20956016        lilq-p6r1-cpu-bl-nominal-1of1     medium                            billing=48,cpu=48,mem=360G,node=1   01:47:53  COMPLETED      0:0 
+20956017        lilq-p6r1-gpu-bl-nominal-1of1        gpu billing=48,cpu=48,gres/gpu:a100=2,gres/gpu=2,mem=360G,node=1   05:07:10  COMPLETED      0:0 
+20956018            lilq-p6r1-cpu-bl-lil-1of1     medium                            billing=48,cpu=48,mem=360G,node=1   04:14:27  COMPLETED      0:0 
+20956019            lilq-p6r1-gpu-bl-lil-1of1        gpu billing=48,cpu=48,gres/gpu:a100=2,gres/gpu=2,mem=360G,node=1   07:28:24  COMPLETED      0:0 
+20956020        lilq-p6r1-cpu-pb-nominal-1of1     medium                            billing=48,cpu=48,mem=360G,node=1   02:07:50  COMPLETED      0:0 
+20956021        lilq-p6r1-gpu-pb-nominal-1of1        gpu billing=48,cpu=48,gres/gpu:a100=2,gres/gpu=2,mem=360G,node=1   05:07:10  COMPLETED      0:0 
+20956022            lilq-p6r1-cpu-pb-lil-1of1     medium                            billing=48,cpu=48,mem=360G,node=1   03:01:42  COMPLETED      0:0 

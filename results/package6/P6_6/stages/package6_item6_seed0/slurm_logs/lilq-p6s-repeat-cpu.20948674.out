@@ -1,0 +1,15 @@
+provenance lock OK: commit b511a2652892, tree 6682b151a033
+job 20948674 on c060: 48 threads, 48 cores usable, OverSubscribe=NO
+no GPU visible
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+$SCRATCH/lilq-run/lilq-pinn/results/package6_item6_seed0/provenance/repeat_cpu
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+{"benchmark": "bl", "size": "64", "weight": "nominal", "method_key": "nil_n", "seed": 0, "device": "cpu", "exit": "test", "test": "change", "iterations": 3039, "time_s": 22.657714933156967, "exit_loss": 0.00038989317284041536}
+{"benchmark": "bl", "size": "64", "weight": "nominal", "method_key": "nil_n_adam", "seed": 0, "device": "cpu", "exit": "test", "test": "change", "iterations": 1908, "time_s": 57.80805914103985, "exit_loss": 0.0003160783931984251}
+{"benchmark": "bl", "size": "64", "weight": "nominal", "method_key": "nil_q", "seed": 0, "device": "cpu", "exit": "test", "test": "stalled", "iterations": 1500, "time_s": 9.547157377004623, "exit_loss": 0.005827013088797415}
+{"benchmark": "bl", "size": "64", "weight": "nominal", "method_key": "trf", "seed": 0, "device": "cpu", "exit": "test", "test": "`ftol` termination condition is satisfied.", "iterations": 5583, "time_s": 160.4235018454492, "exit_loss": 4.58995826222798e-05}
+{"benchmark": "bl", "P": 64, "method_key": "trf", "exit": "test", "test": "`ftol` termination condition is satisfied.", "iterations": 18, "time_s": 0.20997737348079681}
+{"benchmark": "bl", "P": 64, "method_key": "lbfgs", "exit": "test", "test": "change", "iterations": 83, "time_s": 0.19710712507367134}

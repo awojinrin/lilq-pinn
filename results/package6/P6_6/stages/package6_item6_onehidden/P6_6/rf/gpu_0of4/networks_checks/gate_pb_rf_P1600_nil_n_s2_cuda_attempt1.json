@@ -1,0 +1,18 @@
+{
+  "check": "the pairing gate",
+  "benchmark": "pb_rf",
+  "size": "1600",
+  "method_key": "nil_n",
+  "seed": 2,
+  "gpu": 0,
+  "slurm_job_id": "20959079",
+  "commit": "03780aac490ba2d53e973703d6458e1a2a0a33e1",
+  "attempt": 1,
+  "s_per_evaluation_solo": 0.010404172063660391,
+  "s_per_evaluation_other": 0.010185429858843829,
+  "evaluations_solo": 5764,
+  "evaluations_other": 5888,
+  "other_over_solo_minus_1": -0.02102447013353259,
+  "rtol": 0.05,
+  "passed": true
+}

@@ -1,0 +1,7 @@
+p6r2 report, 2026-12-15T09:53:55.577957+00:00
+
+jobs: 20956044 20956043
+
+SUs by job (Grace's rates; su_per_job.csv): 1,028 in all
+  20956043 lilq-p6r2-preflight: 5.2 (0.22 h at 24/h), COMPLETED
+  20956044 lilq-p6r2-gpu-pb-lil-1of1: 1023.0 (5.33 h at 192/h), COMPLETED

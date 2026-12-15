@@ -1,0 +1,25 @@
+provenance lock OK: commit b511a2652892, tree 6682b151a033
+job 20948638 on c079: 48 threads, 48 cores usable, OverSubscribe=NO
+no GPU visible
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+$SCRATCH/lilq-run/lilq-pinn/results/package6_item6_seed0/provenance/lil_bratu_type
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+{"benchmark": "bratu_type", "P": 25, "method_key": "trf", "exit": "test", "test": "`ftol` termination condition is satisfied.", "iterations": 6, "time_s": 0.008268892765045166}
+{"benchmark": "bratu_type", "P": 25, "method_key": "lbfgs", "exit": "test", "test": "change", "iterations": 21, "time_s": 1.0737446956336498}
+{"benchmark": "bratu_type", "P": 81, "method_key": "trf", "exit": "test", "test": "`ftol` termination condition is satisfied.", "iterations": 5, "time_s": 0.09680134803056717}
+{"benchmark": "bratu_type", "P": 81, "method_key": "lbfgs", "exit": "test", "test": "change", "iterations": 113, "time_s": 0.3291361555457115}
+{"benchmark": "bratu_type", "P": 169, "method_key": "trf", "exit": "test", "test": "`ftol` termination condition is satisfied.", "iterations": 5, "time_s": 0.27039166539907455}
+{"benchmark": "bratu_type", "P": 169, "method_key": "lbfgs", "exit": "test", "test": "change", "iterations": 505, "time_s": 1.8497583717107773}
+{"benchmark": "bratu_type", "P": 289, "method_key": "trf", "exit": "test", "test": "`gtol` termination condition is satisfied.", "iterations": 6, "time_s": 0.6893365532159805}
+{"benchmark": "bratu_type", "P": 289, "method_key": "lbfgs", "exit": "test", "test": "change", "iterations": 1357, "time_s": 5.097607482224703}
+{"benchmark": "bratu_type", "P": 441, "method_key": "trf", "exit": "test", "test": "`gtol` termination condition is satisfied.", "iterations": 5, "time_s": 1.2910755574703217}
+{"benchmark": "bratu_type", "P": 441, "method_key": "lbfgs", "exit": "test", "test": "change", "iterations": 2966, "time_s": 12.342444751411676}
+{"benchmark": "bratu_type", "P": 625, "method_key": "trf", "exit": "test", "test": "`gtol` termination condition is satisfied.", "iterations": 5, "time_s": 2.6926102712750435}
+{"benchmark": "bratu_type", "P": 625, "method_key": "lbfgs", "exit": "test", "test": "change", "iterations": 8552, "time_s": 46.76876491308212}
+{"benchmark": "bratu_type", "P": 841, "method_key": "trf", "exit": "test", "test": "`gtol` termination condition is satisfied.", "iterations": 5, "time_s": 4.122619904577732}
+{"benchmark": "bratu_type", "P": 841, "method_key": "lbfgs", "exit": "test", "test": "change", "iterations": 15698, "time_s": 125.83747045695782}
+{"benchmark": "bratu_type", "P": 1089, "method_key": "trf", "exit": "test", "test": "`gtol` termination condition is satisfied.", "iterations": 5, "time_s": 6.616031050682068}
+{"benchmark": "bratu_type", "P": 1089, "method_key": "lbfgs", "exit": "test", "test": "change", "iterations": 19497, "time_s": 247.6450548619032}

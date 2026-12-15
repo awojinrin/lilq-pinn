@@ -1,0 +1,16 @@
+{
+  "check": "a paired A100 run against the same run alone",
+  "rows": [
+    {
+      "solo": "solo_pb_P8x20_wlil_nil_n_s1_cuda",
+      "s_per_evaluation_solo": 0.020853094858618335,
+      "s_per_evaluation_other": 0.019719643234315833,
+      "evaluations_solo": 2878,
+      "evaluations_other": 12287,
+      "other_over_solo_minus_1": -0.05435412019113606,
+      "rtol": 0.05,
+      "passed": false
+    }
+  ],
+  "passed": false
+}

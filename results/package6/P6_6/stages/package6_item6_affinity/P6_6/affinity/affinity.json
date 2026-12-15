@@ -1,0 +1,178 @@
+[
+  {
+    "label": "r1_free_pair_gpu0",
+    "evaluations": 4606,
+    "solver_s": 60.00829938100651,
+    "cpu_affinity_n": 48,
+    "cpu_affinity_min": 0,
+    "cpu_affinity_max": 47,
+    "cuda_visible_devices": "0",
+    "slurm_job_id": "20950677",
+    "s_per_evaluation": 0.013028289053627119
+  },
+  {
+    "label": "r1_free_pair_gpu1",
+    "evaluations": 3756,
+    "solver_s": 60.00426615704782,
+    "cpu_affinity_n": 48,
+    "cpu_affinity_min": 0,
+    "cpu_affinity_max": 47,
+    "cuda_visible_devices": "1",
+    "slurm_job_id": "20950677",
+    "s_per_evaluation": 0.015975576719128814
+  },
+  {
+    "label": "r1_free_solo_gpu0",
+    "evaluations": 4126,
+    "solver_s": 60.008574173087254,
+    "cpu_affinity_n": 48,
+    "cpu_affinity_min": 0,
+    "cpu_affinity_max": 47,
+    "cuda_visible_devices": "0",
+    "slurm_job_id": "20950677",
+    "s_per_evaluation": 0.014544007312914992
+  },
+  {
+    "label": "r1_free_solo_gpu1",
+    "evaluations": 4612,
+    "solver_s": 60.01011013798416,
+    "cpu_affinity_n": 48,
+    "cpu_affinity_min": 0,
+    "cpu_affinity_max": 47,
+    "cuda_visible_devices": "1",
+    "slurm_job_id": "20950677",
+    "s_per_evaluation": 0.013011732467039062
+  },
+  {
+    "label": "r1_pinned_pair_gpu0",
+    "evaluations": 4660,
+    "solver_s": 60.00404703710228,
+    "cpu_affinity_n": 24,
+    "cpu_affinity_min": 0,
+    "cpu_affinity_max": 46,
+    "cuda_visible_devices": "GPU-d430d6eb-318b-3a3c-dd1f-3d85db0c2402",
+    "slurm_job_id": "20950677",
+    "s_per_evaluation": 0.01287640494358418
+  },
+  {
+    "label": "r1_pinned_pair_gpu1",
+    "evaluations": 4538,
+    "solver_s": 60.0041079770308,
+    "cpu_affinity_n": 24,
+    "cpu_affinity_min": 1,
+    "cpu_affinity_max": 47,
+    "cuda_visible_devices": "GPU-3754a113-785c-3b17-bf2c-0593686d4ba4",
+    "slurm_job_id": "20950677",
+    "s_per_evaluation": 0.013222588800579726
+  },
+  {
+    "label": "r1_pinned_solo_gpu0",
+    "evaluations": 4531,
+    "solver_s": 60.01062966301106,
+    "cpu_affinity_n": 24,
+    "cpu_affinity_min": 0,
+    "cpu_affinity_max": 46,
+    "cuda_visible_devices": "GPU-d430d6eb-318b-3a3c-dd1f-3d85db0c2402",
+    "slurm_job_id": "20950677",
+    "s_per_evaluation": 0.013244455895610475
+  },
+  {
+    "label": "r1_pinned_solo_gpu1",
+    "evaluations": 4669,
+    "solver_s": 60.01393606583588,
+    "cpu_affinity_n": 24,
+    "cpu_affinity_min": 1,
+    "cpu_affinity_max": 47,
+    "cuda_visible_devices": "GPU-3754a113-785c-3b17-bf2c-0593686d4ba4",
+    "slurm_job_id": "20950677",
+    "s_per_evaluation": 0.012853702305811924
+  },
+  {
+    "label": "r2_free_pair_gpu0",
+    "evaluations": 3372,
+    "solver_s": 60.00224062404595,
+    "cpu_affinity_n": 48,
+    "cpu_affinity_min": 0,
+    "cpu_affinity_max": 47,
+    "cuda_visible_devices": "0",
+    "slurm_job_id": "20950677",
+    "s_per_evaluation": 0.017794258785304256
+  },
+  {
+    "label": "r2_free_pair_gpu1",
+    "evaluations": 4438,
+    "solver_s": 60.00412738509476,
+    "cpu_affinity_n": 48,
+    "cpu_affinity_min": 0,
+    "cpu_affinity_max": 47,
+    "cuda_visible_devices": "1",
+    "slurm_job_id": "20950677",
+    "s_per_evaluation": 0.013520533435127257
+  },
+  {
+    "label": "r2_free_solo_gpu0",
+    "evaluations": 4458,
+    "solver_s": 60.00455610593781,
+    "cpu_affinity_n": 48,
+    "cpu_affinity_min": 0,
+    "cpu_affinity_max": 47,
+    "cuda_visible_devices": "0",
+    "slurm_job_id": "20950677",
+    "s_per_evaluation": 0.013459972208599777
+  },
+  {
+    "label": "r2_free_solo_gpu1",
+    "evaluations": 4667,
+    "solver_s": 60.010710432892665,
+    "cpu_affinity_n": 48,
+    "cpu_affinity_min": 0,
+    "cpu_affinity_max": 47,
+    "cuda_visible_devices": "1",
+    "slurm_job_id": "20950677",
+    "s_per_evaluation": 0.012858519484228127
+  },
+  {
+    "label": "r2_pinned_pair_gpu0",
+    "evaluations": 4590,
+    "solver_s": 60.00405918294564,
+    "cpu_affinity_n": 24,
+    "cpu_affinity_min": 0,
+    "cpu_affinity_max": 46,
+    "cuda_visible_devices": "GPU-d430d6eb-318b-3a3c-dd1f-3d85db0c2402",
+    "slurm_job_id": "20950677",
+    "s_per_evaluation": 0.01307277977841953
+  },
+  {
+    "label": "r2_pinned_pair_gpu1",
+    "evaluations": 4279,
+    "solver_s": 60.012007859069854,
+    "cpu_affinity_n": 24,
+    "cpu_affinity_min": 1,
+    "cpu_affinity_max": 47,
+    "cuda_visible_devices": "GPU-3754a113-785c-3b17-bf2c-0593686d4ba4",
+    "slurm_job_id": "20950677",
+    "s_per_evaluation": 0.014024773979684471
+  },
+  {
+    "label": "r2_pinned_solo_gpu0",
+    "evaluations": 4633,
+    "solver_s": 60.007697084220126,
+    "cpu_affinity_n": 24,
+    "cpu_affinity_min": 0,
+    "cpu_affinity_max": 46,
+    "cuda_visible_devices": "GPU-d430d6eb-318b-3a3c-dd1f-3d85db0c2402",
+    "slurm_job_id": "20950677",
+    "s_per_evaluation": 0.012952233344316885
+  },
+  {
+    "label": "r2_pinned_solo_gpu1",
+    "evaluations": 4522,
+    "solver_s": 60.011778586078435,
+    "cpu_affinity_n": 24,
+    "cpu_affinity_min": 1,
+    "cpu_affinity_max": 47,
+    "cuda_visible_devices": "GPU-3754a113-785c-3b17-bf2c-0593686d4ba4",
+    "slurm_job_id": "20950677",
+    "s_per_evaluation": 0.013271070010189834
+  }
+]
