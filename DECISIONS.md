@@ -17,6 +17,29 @@ v3-dev three-way comparison run.
 
 ---
 
+## 2026-12-14 -- Package 6, item 6: the remaining seeds' stages, memo basis (the user's decisions)
+
+**The user's decisions (14 December 2026):**
+- **"Go with memo basis":** the remaining seeds are sized by the rules his projection used. Runs below
+  1,024 parameters (not the LM) take their seed-0 `time_s` on the same device; the LM and every large run
+  take the 1,200 s safeguard. A job that runs past its walltime is stopped by its guard, and a resubmission
+  makes the rest.
+- **"Keep the gate as designed":** the gate compares GPU 0's paired run with the solo. GPU 1's gate reading
+  is reported next to it at the assembly, for every pair (laptop, no SUs).
+
+**The stages** (`_generate_rest.py --basis memo --first-account-su 11789.68`, the FY2027 balance after
+seed 0):
+- **p6r1, FY2027:** 13 jobs, 11,478 SU requested, 10,280 estimated. They are the preflight, six CPU jobs
+  (2.75 to 5.5 h), five A100 pairs (9.75 to 12 h) and the report.
+- **p6r2, the second account:** 3 jobs, 2,010 SU requested, 1,798 estimated. They are the preflight,
+  Poisson-Boltzmann's A100 pair at the LiL weight (10.25 h) and the report.
+- 800 runs, 12,078 SU estimated in all.
+
+**The advisor's balance rule** (Section 10): "write to us as soon as the balance falls below 3,000 SU, or
+below the cost of the stage you are about to submit, whichever comes first". The second condition holds now
+(11,790 against about 12,000). The user decides the note to him; the overflow goes to the second account by
+his instruction to the user.
+
 ## 2026-12-14 -- Package 6, item 6: the seed-0 stage's results (bundle b511a26), checked and frozen
 
 **The tarball.** `package6_item6_seed0.tar.gz` (sha256 cac656c0..., matching Grace's) and the affinity
