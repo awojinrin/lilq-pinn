@@ -68,8 +68,9 @@ its points, so exp(u) ~ 1e251 and its square overflows float64.
 - S5: 7 pairs, the same iterations and loss.
 - S6: 20 rows, the errors within 6.4e-6.
 - `trf` beside LiL-Q (8.3, `trf_beside_lilq.json`): within 0.35% in the norm of X everywhere but
-  Poisson-Boltzmann P = 484, 676 and 900. There `trf`'s error is 0.70, 0.84 and 0.98 of LiL-Q's: it runs
-  past the step at which LiL-Q's rule returns.
+  Poisson-Boltzmann P = 484, 676 and 900. There `trf`'s error is 0.70, 0.84 and 0.98 of LiL-Q's. It ended
+  by `gtol` after 4 or 5 iterations, at a loss 1% to 7% above LiL-Q's returned iterate; the L2 errors are
+  within 5% of each other. These systems' condition numbers at the rule are 3e15 to 1e18 (Package 4).
 
 ## 2026-12-14 -- Package 6, item 6: bundle 03780aa verified for the remaining seeds (p6r1, p6r2)
 
