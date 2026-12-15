@@ -9628,3 +9628,23 @@ thing the empirical run-and-compare pass this entry belongs to exists to
 catch -- two independently-named constants that both nominally describe
 "Bratu's N=10 iteration cap" but govern different methods, easy to fix one
 and miss the other from source-reading alone.
+
+## 2026-12-15 -- the LiL-Q rows' setup time (reply to the second report, Section 2)
+
+- **His request.** Fill `setup_s` of each LiL-Q row with the time to build the system, from the `trf` run of
+  the same size if the build is the same, and say in the note which it is.
+- **The build is the same.** The `trf` runs' `setup_s` times `p5_3_lil.Problem` (plus, on viscous
+  Buckley-Leverett, loading the start), the system S6 shows to be the delivered run's.
+- **What the delivered times include, by source:**
+  - Item 1 (Bratu-type), Package 5 item 3 and item 2 (viscous Buckley-Leverett): the time to the rule
+    without the build. These runs also recorded their own build. It matches `trf`'s within a few ms,
+    except Bratu-type P = 25: 1.53 s against 0.004 s, the process's first run.
+  - Package 4 item 2a (Poisson-Boltzmann): `run_timing` builds the system inside the timed region, so
+    the delivered time already includes the build. His premise does not hold for these 6 rows.
+- **Done.**
+  - 14 rows: `setup_s` = the `trf` run's build, with the delivered run's own build in the note.
+  - The 6 Poisson-Boltzmann rows: `setup_s` empty, with a note that the build is in `time_s` and `trf`'s
+    build beside it, so that adding `setup_s` does not count the build twice.
+  - The 12 frozen-space LiL-Q rows (8.4) also build inside the timed region; their note already says so.
+- **To report (third report).** The second report's sentence "the setup not timed" for the reused rows is
+  wrong for Poisson-Boltzmann. Correct it, and state the Poisson-Boltzmann choice above.

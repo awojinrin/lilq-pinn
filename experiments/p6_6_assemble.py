@@ -168,7 +168,9 @@ def reused_sources(bench, package6, package5, package4):
     if bench == 'bratu_type':                                  # item 1 at weight 10^4, N/P = 10
         for t in _csv(package6 / 'P6_1_bratu_type' / 'terminal.csv'):
             if float(t['lam']) == 1e4 and t['ratio'] == '10':
+                timing = json.loads((package6 / 'P6_1_bratu_type' / 'timing' / f"p{t['p']}" / 'run.json').read_text())
                 out.append({'P': int(t['P']), 'dir': package6 / 'P6_1_bratu_type' / 'runs' / f"p{t['p']}_NP10_lam10000",
+                            'delivered_setup_s': timing.get('setup_s'), 'build_in_time': False,
                             'returned': int(t['returned_iterate']), 'rule_step': t['rule_step'],
                             'rule_fired': t['rule_fired'] == 'True', 'time_s': float(t['time_s']),
                             'published': {'xnorm_error_relative': float(t['eH2'])},
@@ -178,13 +180,16 @@ def reused_sources(bench, package6, package5, package4):
             d = package5 / 'P5_3_cost' / 'lil' / f'bl_P{P}' / 'lilq_cpu'
             r = json.loads((d / 'run.json').read_text())
             out.append({'P': P, 'dir': d, 'returned': int(r['returned_iterate']), 'rule_step': r['rule_step'],
+                        'delivered_setup_s': r.get('setup_s'), 'build_in_time': False,
                         'rule_fired': r['stopping_reason'] == 'rule fired', 'time_s': float(r['time_s']),
                         'published': {'l2_error': float(r['final_error'])},
                         'from': f'Package 5 item 3 (P5_3_cost/lil/bl_P{P}/lilq_cpu)'})
         for t in _csv(package6 / 'P6_2_bl_gravity30' / 'terminal.csv'):
             if t['family'] == 'bl_sine_viscous':
                 P = int(t['P'])
-                out.append({'P': P, 'dir': package6 / 'P6_2_bl_gravity30' / 'P5_1_weights' / 'bl_sine_viscous' /
+                timing = json.loads((package6 / 'P6_2_bl_gravity30' / 'timing' / f'bl_sine_viscous_P{P}' / 'run.json').read_text())
+                out.append({'delivered_setup_s': timing.get('setup_s'), 'build_in_time': False,
+                            'P': P, 'dir': package6 / 'P6_2_bl_gravity30' / 'P5_1_weights' / 'bl_sine_viscous' /
                             f'P{P}_lam10000', 'returned': int(t['returned_iterate']), 'rule_step': t['rule_step'],
                             'rule_fired': t['rule_step'] not in ('', 'None'), 'time_s': float(t['time_s']),
                             'published': {'xnorm_error_relative': float(t['eX'])},
@@ -194,6 +199,7 @@ def reused_sources(bench, package6, package5, package4):
         for t in _csv(folder / 'terminal.csv'):
             if t['seed'] == '0':
                 out.append({'P': int(t['P']), 'dir': folder / f"p{t['p']}_seed0", 'returned': int(t['returned_iterate']),
+                            'delivered_setup_s': None, 'build_in_time': True,          # run_timing builds inside once()
                             'rule_step': t['rule_step'], 'rule_fired': t['rule_step'] not in ('', 'None'),
                             'time_s': float(t['median_time_s']),
                             'published': {'l2_error': float(t['eL2']), 'xnorm_error_relative': float(t['eH2'])},
@@ -249,10 +255,38 @@ def reused_rows(benches, refs, package6, package5, package4, reference_dir, poin
                          'exit': 'test' if s['rule_fired'] else 'K_max', 'test': 'rule fired' if s['rule_fired'] else '',
                          'iterations': s['returned'], 'evaluations': None, 'time_s': s['time_s'], 'solver_s': s['time_s'],
                          'exit_loss': float(r @ r), **m, 'job': '', 'commit': '', 'source': s['from'],
-                         'note': 'reused (8.3): time to the rule by the paper protocol, setup not timed',
+                         'note': 'reused (8.3): time to the rule by the paper protocol (median of three)',
                          '_same_system': system_check(prob, betas, s['returned'], s['dir']),
                          '_published': s['published'],
-                         '_rule_step': s['rule_step']})
+                         '_rule_step': s['rule_step'], '_build_in_time': s['build_in_time'],
+                         '_delivered_setup_s': s['delivered_setup_s']})
+    return rows
+
+
+def fill_lilq_setup(rows):
+    """The reply to the second report, Section 2: ``setup_s`` of each reused LiL-Q row, the time to build its
+    system, taken from the ``trf`` run of the same size (8.3), which builds the same system (S6 checks it is
+    the delivered run's). Where the delivered time already includes the build (Package 4's ``run_timing``
+    builds the system inside the timed region), ``setup_s`` stays empty, so that the build is not counted
+    twice. The note says which, with the delivered run's own build where it recorded one."""
+    trf = {(r['problem'], str(r['size'])): r for r in rows if r['method'] == 'LiL-Q, library solver (trf)'}
+    for r in rows:
+        if r['method'] != LILQ_LABEL or r.get('_set') == 'rf':
+            continue
+        t = trf.get((r['problem'], str(r['size'])))
+        trf_s = None if t is None or t.get('setup_s') in (None, '') else float(t['setup_s'])
+        own = r.get('_delivered_setup_s')
+        if r.get('_build_in_time'):
+            r['setup_s'] = None
+            r['note'] += ('; setup_s empty: the delivered time already includes the system build (Package 4 timed it '
+                          f'inside the protocol); the trf run builds the same system in {trf_s:.3g} s')
+        elif trf_s is not None:
+            r['setup_s'] = trf_s
+            r['note'] += ('; setup_s: the trf run of the same size builds the same system (S6)'
+                          + (f'; the delivered run recorded its own build: {float(own):.3g} s' if own is not None else ''))
+        else:
+            r['setup_s'] = None
+            r['note'] += '; setup_s empty: no trf run at this size'
     return rows
 
 
@@ -601,7 +635,7 @@ def assemble(out, grace_roots, package5, package4, reference_dir, points_dir=Non
     benches = sorted({r['problem'] for r in lil} - {'bl_gravity30'})
     reused = reused_rows(benches, refs, out, package5, package4, reference_dir, points_dir)
     rf = rf_lilq_rows(roots, refs, package5) + rf_rows(roots, refs, recompute)
-    rows = reused + lil + net + rf
+    rows = fill_lilq_setup(reused + lil + net + rf)
     item = out / ITEM
     post.write_exits(item / 'exits.csv', [{k: v for k, v in r.items() if not k.startswith('_')} for r in rows])
     tabs = tables(rows)

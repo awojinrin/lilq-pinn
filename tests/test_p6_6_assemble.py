@@ -141,3 +141,22 @@ def test_rf_checks_report_the_start_check_and_the_rule_within_k_max(tmp_path):
     assert out['start']['passed'] and out['start']['n'] == 1 and out['start']['devices'] == ['cpu']
     assert out['rule_fired_within_k_max'] == '1 of 2' and out['same_returned_iterate'] == '1 of 2'
     assert out['lilq'][0]['error_rel_diff_to_delivered']['eL2'] == pytest.approx(0.1)
+
+
+# ---------------------------------------------------------------- the LiL-Q rows' setup (reply to report 2, Section 2)
+
+def test_fill_lilq_setup_takes_trf_build_unless_the_delivered_time_includes_it():
+    rows = [_row(method=A.LILQ_LABEL, problem='bl', size='1024', setup_s=None, note='reused',
+                 _build_in_time=False, _delivered_setup_s=0.390),
+            _row(method=A.LILQ_LABEL, problem='pb', size='900', setup_s=None, note='reused',
+                 _build_in_time=True, _delivered_setup_s=None),
+            _row(method=A.LILQ_LABEL, problem='bratu_type', size='1089', setup_s=None, note='reused',
+                 _build_in_time=False, _delivered_setup_s=None),           # no trf run at this size
+            _row(method='LiL-Q, library solver (trf)', problem='bl', size='1024', setup_s=0.394),
+            _row(method='LiL-Q, library solver (trf)', problem='pb', size='900', setup_s=0.5),
+            _rf(A.RF_LILQ_LABEL, setup_s=None, note='rf')]
+    out = A.fill_lilq_setup(rows)
+    assert out[0]['setup_s'] == 0.394 and 'trf run of the same size' in out[0]['note'] and '0.39 s' in out[0]['note']
+    assert out[1]['setup_s'] is None and 'already includes the system build' in out[1]['note'] and '0.5 s' in out[1]['note']
+    assert out[2]['setup_s'] is None and 'no trf run' in out[2]['note']
+    assert out[5]['note'] == 'rf' and out[3]['setup_s'] == 0.394            # others untouched
