@@ -160,3 +160,38 @@ def test_fill_lilq_setup_takes_trf_build_unless_the_delivered_time_includes_it()
     assert out[1]['setup_s'] is None and 'already includes the system build' in out[1]['note'] and '0.5 s' in out[1]['note']
     assert out[2]['setup_s'] is None and 'no trf run' in out[2]['note']
     assert out[5]['note'] == 'rf' and out[3]['setup_s'] == 0.394            # others untouched
+
+
+def test_s3_reads_the_seed0_file_and_the_gravity_stages_file(tmp_path):
+    a, g = tmp_path / 'seed0', tmp_path / 'gravity'
+    for root, name in ((a, 's3.json'), (g, 's3_bl_gravity30.json')):
+        (root / 'P6_6' / 'checks').mkdir(parents=True)
+        (root / 'P6_6' / 'checks' / name).write_text(json.dumps({'passed': True}))
+    out = A.s3([a, g])
+    assert set(out['stages']) == {'seed0', 'gravity/bl_gravity30'} and out['passed']
+    (g / 'P6_6' / 'checks' / 's3_bl_gravity30.json').write_text(json.dumps({'passed': False}))
+    assert not A.s3([a, g])['passed']
+
+
+def test_k5_gravity_is_absent_without_the_gravity_stage_and_read_with_it(tmp_path):
+    assert A.k5_gravity([tmp_path]) is None
+    (tmp_path / 'P6_checks').mkdir()
+    (tmp_path / 'P6_checks' / 'k5_gravity.json').write_text(json.dumps({'relative_difference': 0.0, 'passed': True}))
+    assert A.k5_gravity([tmp_path])['passed']
+
+
+def test_reused_sources_of_the_gravity_case_take_item_2s_sine_runs_at_weight_1e4(tmp_path):
+    item2 = tmp_path / 'P6_2_bl_gravity30'
+    item2.mkdir()
+    head = 'family,P,lam,rule_step,returned_iterate,eX,time_s\n'
+    rows = ['bl_sine_gravity30,64,10000.0,4,5,0.57,0.03', 'bl_sine_gravity30,64,10.0,6,7,0.9,0.03',
+            'bl_cheb_gravity30,64,10000.0,5,6,0.96,0.04', 'bl_sine_viscous,1600,10000.0,5,6,0.1,9.0']
+    (item2 / 'terminal.csv').write_text(head + '\n'.join(rows) + '\n')
+    t = item2 / 'timing' / 'bl_sine_gravity30_P64'
+    t.mkdir(parents=True)
+    (t / 'run.json').write_text(json.dumps({'setup_s': 0.008}))
+    s, = A.reused_sources('bl_gravity30', tmp_path, tmp_path, tmp_path)
+    assert (s['P'], s['returned'], s['rule_fired'], s['time_s'], s['delivered_setup_s'], s['build_in_time']) == \
+        (64, 5, True, 0.03, 0.008, False)
+    assert s['dir'] == item2 / 'P5_1_weights' / 'bl_sine_gravity30' / 'P64_lam10000'
+    assert s['published'] == {'xnorm_error_relative': 0.57}

@@ -31,9 +31,10 @@ them, LiL-Q in the frozen random-feature space of the same draw (the item 4b run
 the start check and whether each LiL-Q run's rule fired within K_max (:func:`rf_checks`, in ``checks.json``).
 
 **K5** (Section 9): S1 (:func:`s1`), S2 on viscous Buckley-Leverett (:func:`s2`), S3 (Grace's
-``checks/s3.json`` of each stage), S5 (:func:`s5`, the seed-0 stage's ``repeat``), S6 (:func:`s6`, the
-reused rows). K1 for the networks is Grace's ``P6_checks/k1_networks.json``; the gravity check of K5 comes
-with the gravity case.
+``checks/s3.json`` of each stage, ``checks/s3_bl_gravity30.json`` of the gravity stage), S5 (:func:`s5`,
+the seed-0 stage's ``repeat``), S6 (:func:`s6`, the reused rows). K1 for the networks is Grace's
+``P6_checks/k1_networks.json``; K5's gravity check is Grace's ``P6_checks/k5_gravity.json``
+(:func:`k5_gravity`).
 
 ``TABLE_RTOL`` (Addendum 3's, 5e-4: half a unit of the tables' third significant figure) is the cutoff of
 S5's loss and S6's recomputed errors, as in Addendum 3.
@@ -190,6 +191,17 @@ def reused_sources(bench, package6, package5, package4):
                 timing = json.loads((package6 / 'P6_2_bl_gravity30' / 'timing' / f'bl_sine_viscous_P{P}' / 'run.json').read_text())
                 out.append({'delivered_setup_s': timing.get('setup_s'), 'build_in_time': False,
                             'P': P, 'dir': package6 / 'P6_2_bl_gravity30' / 'P5_1_weights' / 'bl_sine_viscous' /
+                            f'P{P}_lam10000', 'returned': int(t['returned_iterate']), 'rule_step': t['rule_step'],
+                            'rule_fired': t['rule_step'] not in ('', 'None'), 'time_s': float(t['time_s']),
+                            'published': {'xnorm_error_relative': float(t['eX'])},
+                            'from': 'Package 6 item 2 (P6_2_bl_gravity30/terminal.csv)'})
+    elif bench == 'bl_gravity30':                               # item 2, lifted sine, weight 10^4, p = 8 to 48
+        for t in _csv(package6 / 'P6_2_bl_gravity30' / 'terminal.csv'):
+            if t['family'] == 'bl_sine_gravity30' and float(t['lam']) == 1e4:
+                P = int(t['P'])
+                timing = json.loads((package6 / 'P6_2_bl_gravity30' / 'timing' / f'bl_sine_gravity30_P{P}' / 'run.json').read_text())
+                out.append({'delivered_setup_s': timing.get('setup_s'), 'build_in_time': False,
+                            'P': P, 'dir': package6 / 'P6_2_bl_gravity30' / 'P5_1_weights' / 'bl_sine_gravity30' /
                             f'P{P}_lam10000', 'returned': int(t['returned_iterate']), 'rule_step': t['rule_step'],
                             'rule_fired': t['rule_step'] not in ('', 'None'), 'time_s': float(t['time_s']),
                             'published': {'xnorm_error_relative': float(t['eX'])},
@@ -553,12 +565,25 @@ def s2(roots, package5):
 
 
 def s3(roots):
+    """Grace's S3 records: ``checks/s3.json`` (the seed-0 stage) and ``checks/s3_<bench>.json`` (the gravity
+    stage), keyed by stage, or by stage/bench for the latter."""
     out = {}
     for root in roots:
-        p = Path(root) / ITEM / 'checks' / 's3.json'
+        for p in sorted((Path(root) / ITEM / 'checks').glob('s3*.json')):
+            key = Path(root).name if p.stem == 's3' else f'{Path(root).name}/{p.stem[3:]}'
+            out[key] = json.loads(p.read_text())
+    return {'stages': out, 'passed': bool(out) and all(v.get('passed') for v in out.values())}
+
+
+def k5_gravity(roots):
+    """K5's gravity check (Section 9), run on Grace: with ``ic_steepness`` = 100 the loss before the first
+    iteration equals the Package 1 gravity run's at the same size and seed (``P6_checks/k5_gravity.json``)."""
+    out = {}
+    for root in roots:
+        p = Path(root) / 'P6_checks' / 'k5_gravity.json'
         if p.exists():
             out[Path(root).name] = json.loads(p.read_text())
-    return {'stages': out, 'passed': bool(out) and all(v.get('passed') for v in out.values())}
+    return {'stages': out, 'passed': bool(out) and all(v.get('passed') for v in out.values())} if out else None
 
 
 def s5(roots):
@@ -632,7 +657,7 @@ def assemble(out, grace_roots, package5, package4, reference_dir, points_dir=Non
     refs = References(out, package5, reference_dir)
     net = post.network_rows(roots, refs.measures, refs.grid, recompute=recompute)
     lil = lil_rows(roots, refs, recompute)
-    benches = sorted({r['problem'] for r in lil} - {'bl_gravity30'})
+    benches = sorted({r['problem'] for r in lil})
     reused = reused_rows(benches, refs, out, package5, package4, reference_dir, points_dir)
     rf = rf_lilq_rows(roots, refs, package5) + rf_rows(roots, refs, recompute)
     rows = fill_lilq_setup(reused + lil + net + rf)
@@ -653,6 +678,9 @@ def assemble(out, grace_roots, package5, package4, reference_dir, points_dir=Non
               'S6': s6(rows), 'stages': [r.name for r in roots], 'runs': len(rows)}
     if rf_tab:
         checks['one_hidden_layer'] = rf_checks(roots)
+    gravity = k5_gravity(roots)
+    if gravity:
+        checks['K5_gravity'] = gravity
     (item / 'checks.json').write_text(json.dumps(checks, indent=2, default=float) + '\n', newline='\n')
     return rows, checks
 
