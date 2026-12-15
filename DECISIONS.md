@@ -17,6 +17,55 @@ v3-dev three-way comparison run.
 
 ---
 
+## 2026-12-14 -- Package 6, item 6: the seed-0 stage's results (bundle b511a26), checked and frozen
+
+**The tarball.** `package6_item6_seed0.tar.gz` (sha256 cac656c0..., matching Grace's) and the affinity
+diagnostic's (51707e6f...) are in `results/package6_results/grace_item6_seed0`.
+
+**Jobs.** Every job COMPLETED except the four that stopped at the pairing gate before any run (20948649,
+20948650, 20948673, 20949564). Each was resubmitted and completed. The failure grep printed only those four
+gate lines.
+
+**SUs:** 3,518 (Grace's `su_per_job.csv`), against his projection of at most about 6,000.
+- The gate stops cost 65 SU.
+- 20949848 (BL at the LiL weight, the third try) ran on the old account: 427.6 SU.
+- The affinity diagnostic is separate.
+- Balances after the stage: FY2027 11,789.68; old account 280.42.
+
+**Runs:** all as planned, none with an error.
+- 268 network runs, the planned 256 plus the 12 Adam then L-BFGS runs at the large sizes; 40 LiL runs;
+  7 repeats.
+- 251 of the 315 ended at their test and 64 at the 1,200 s safeguard (36 CPU, 28 A100).
+- The median run took 167 s, the mean 381 s. The submission's 8,049 SU assumed every run at 1,200 s.
+
+**Checks:**
+- K1 (networks) and S3 pass.
+- S5: all 7 repeats have the same iterations and exit loss (difference 0), times within 0.6%.
+- The Adam A100 job's pairing passes (-2.4%; computed on the laptop, see batch 10).
+- The network pairing check fails on one row of six: Poisson-Boltzmann at the LiL weight, the timed paired
+  run 6.4% FASTER per evaluation than its 60 s solo (13.37 against 14.28 ms). The cause is the solo: the
+  same configuration paired on the same GPU ran at 13.68 ms in the gate (-4.2%) and 13.37 ms in the run.
+  Pairing did not slow the run. It is the unpinned solo variance the affinity diagnostic measured (13%
+  spread).
+- **Found:** the gate compares GPU 0 with the solo; GPU 1 is not checked. During two gates GPU 1 ran slower:
+  +11.8% (Poisson-Boltzmann, LiL weight) and +38.2% (the Adam A100 job). In the timed runs:
+  - The L-BFGS, NiL-Q and Levenberg-Marquardt runs agree with the same run at the other weight within
+    about 5% on both GPUs. Buckley-Leverett LM at P = 64 is the one exception (+11%).
+  - Adam then L-BFGS cannot be compared across weights: the share of Adam steps changes with the weight.
+  - The Adam A100 job's GPU 1 runs have no twin.
+  - For the second report: stated as found. The later stages are pinned (the user's decision of
+    14 December 2026).
+
+**Device choices** (`freeze-choices`, `data/package6/item6_device_choice.json`): all 12 large
+configurations chose the A100. Example: BL P = 2,500 at the LiL weight, 468 s against 971 s on the CPU.
+**Seed-0 times** (`freeze-times`): 268 runs, in `data/package6/item6_seed0_times.json`.
+
+**The remaining seeds, costed** (`_generate_rest.py`, laptop, nothing written to the repo): 800 runs.
+- **Memo basis** (his projection's rules): 12,047 SU estimated, 13,446 requested. Filling FY2027's
+  11,789.68 puts 13 jobs there (11,478 requested, 10,280 estimated) and 3 on the second account
+  (2,010 requested, 1,798 estimated).
+- **Upper basis** (every run to the safeguard): 22,148 SU estimated, 24,954 requested.
+
 ## 2026-12-14 -- Package 6, item 6, batch 10: the gravity case's LiL runs and seed 0 (stage p6g)
 
 Section 10, step 6: "the gravity case of item 6: its LiL runs and seed 0 of its network configurations at
