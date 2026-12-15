@@ -498,3 +498,19 @@ def test_the_resubmit_helper_sends_one_job_and_a_new_report_after_it(tmp_path):
     lines = (bin_ / 'log').read_text().splitlines()
     assert len(lines) == 2 and lines[0].endswith(job) and '--account=000000000000' in lines[0]
     assert '--dependency=afterany:501' in lines[1] and lines[1].endswith('p6r2_report.slurm')
+
+
+def test_freeze_times_adds_a_stages_rows_keeps_the_others_and_refuses_a_change(tmp_path):
+    path = tmp_path / 'times.json'
+    path.write_text(json.dumps({'bl|wnominal|P64|nil_n|cpu': 25.0}))
+    d = p66.run_dir_of(tmp_path, 'bl_gravity30', 64, 'nil_n', 0, 'cpu', 'nominal', False)
+    d.mkdir(parents=True)
+    rec = {'benchmark': 'bl_gravity30', 'weight': 'nominal', 'P': 64, 'deep': False, 'method_key': 'nil_n',
+           'device': 'cpu', 'time_s': 30.0}
+    (d / 'run.json').write_text(json.dumps(rec))
+    rows = J.freeze_times(tmp_path, path)
+    assert rows == {'bl|wnominal|P64|nil_n|cpu': 25.0, 'bl_gravity30|wnominal|P64|nil_n|cpu': 30.0}
+    assert J.freeze_times(tmp_path, path) == rows                           # the same stage again: no change
+    (d / 'run.json').write_text(json.dumps({**rec, 'time_s': 31.0}))
+    with pytest.raises(ValueError):
+        J.freeze_times(tmp_path, path)

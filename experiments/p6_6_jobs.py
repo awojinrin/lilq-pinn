@@ -145,15 +145,23 @@ def time_key(bench, weight, P, deep, method, device):
 
 def freeze_times(out_root, path=TIMES_FILE):
     """``TIMES_FILE`` from a seed-0 stage's results: ``time_s`` of every seed-0 network run (its ``run.json``),
-    keyed by ``time_key``. The job generator of the remaining seeds plans with it. Returns the rows."""
-    rows = {}
+    keyed by ``time_key``. The job generator of the remaining seeds plans with it. Rows already in the file
+    are kept (the gravity case's are added after its own seed-0 stage); a row that would change raises.
+    Returns the file's rows."""
+    path = Path(path)
+    rows = json.loads(path.read_text()) if path.exists() else {}
+    new = {}
     for rj in sorted((Path(out_root) / ITEM / 'networks').glob('*/*_s0_*/run.json')):
         rec = json.loads(rj.read_text())
         key = time_key(rec['benchmark'], rec['weight'], rec['P'], rec['deep'], rec['method_key'], rec['device'])
-        rows[key] = rec['time_s']
-    if not rows:
+        new[key] = rec['time_s']
+    if not new:
         raise ValueError(f'no seed-0 network run under {out_root}')
-    Path(path).write_text(json.dumps(dict(sorted(rows.items())), indent=2) + '\n', encoding='utf-8', newline='\n')
+    for key, t in new.items():
+        if key in rows and rows[key] != t:
+            raise ValueError(f'{key}: {rows[key]} in {path.name}, {t} now')
+    rows.update(new)
+    path.write_text(json.dumps(dict(sorted(rows.items())), indent=2) + '\n', encoding='utf-8', newline='\n')
     return rows
 
 
@@ -628,7 +636,7 @@ def main(argv=None):
     ls_.add_argument('--device', choices=('cpu', 'cuda'), help='adam-large: the runs chosen for this device')
     ls_.add_argument('--out', help='adam-large: the results root')
     ls_.add_argument('--bench', nargs='+', default=list(STAGE_BENCHES), choices=p66.BENCHES,
-                     help="adam-large: the stage's problems (the gravity stage: bl_gravity30)")
+                     help="adam-large and rest: the stage's problems (the gravity stages: bl_gravity30)")
     a = ap.parse_args(argv)
     if a.cmd in ('solo', 'gate') and a.rest_part:
         a.config = gate_config(part_of(rest_runs(a.bench, a.weight, 'cuda', a.choices), a.rest_part))
@@ -655,7 +663,7 @@ def main(argv=None):
                   f"{r['cpu_affinity_max']})  gpu {r['cuda_visible_devices']}", flush=True)
         return
     if a.cmd == 'freeze-times':
-        print(f'{len(freeze_times(a.out))} seed-0 times written to {TIMES_FILE}', flush=True)
+        print(f'{len(freeze_times(a.out))} seed-0 times in {TIMES_FILE}', flush=True)
         return
     if a.cmd == 'list':
         if a.stage == 'adam-large':            # prints the number of runs (the A100 job skips its gate at 0)
@@ -666,7 +674,7 @@ def main(argv=None):
             return
         if a.stage == 'rest':                  # the remaining seeds' counts: fails unless every choice is frozen
             counts = {f'{b} w{w} {d}': len(rest_runs(b, w, d, a.choices))
-                      for b in STAGE_BENCHES for w in p66.WEIGHTS for d in ('cpu', 'cuda')}
+                      for b in a.bench for w in p66.WEIGHTS for d in ('cpu', 'cuda')}
             print(json.dumps(counts | {'total': sum(counts.values())}, indent=2))
             return
         print(json.dumps({str(k): v for k, v in stage_counts().items()}, indent=2))
