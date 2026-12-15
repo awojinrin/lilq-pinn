@@ -17,6 +17,35 @@ v3-dev three-way comparison run.
 
 ---
 
+## 2026-12-14 -- Package 6, item 6: bundle 03780aa verified for the remaining seeds (p6r1, p6r2)
+
+`lilq-pinn-03780aa.tar.gz` (sha256 ea83767b...).
+
+**Suites:**
+- repository: 1,365 passed, 71 skipped;
+- the bundle without git: 1,315 passed, 121 skipped;
+- WSL bash tests: 59/59 in each of the three modes, three times.
+
+**The steps files** (`Grace_steps_package6_item6_rest1.md`, Hongchao's Part B) were run block by block in WSL
+on a fake Grace, with stub `module`, `myproject` and `sbatch`:
+- the dry runs and submissions put every job on the account set in the environment line, chained as
+  generated;
+- `resubmit_job.sh` sends the one job and a new report after it;
+- Hongchao's B5 line gives the right message for no log, a gate stop, and a later successful run.
+
+**The rehearsal** (laptop, 3 s safeguard, the unpacked bundle):
+- p6r2 whole; p6r1's preflight, its CPU and A100 Bratu-type nominal jobs, and its report;
+- 228 network runs (152 + 76, as planned), no `error.json`.
+- Two nonzero exits per A100 job, both from the rehearsal script:
+  - `affinity-check` got the unexpanded `$c0`/`$c1`;
+  - the gate command was cut with the `;` of its `if` (`--attempt 1;`).
+- Run by hand:
+  - the gate with `--attempt 1` passes (+0.26%);
+  - with `--attempt 2` it refuses attempt 1's records;
+  - every attempt's row is kept;
+  - `affinity-check` passes on the CPU lists Grace printed in the affinity job (comma lists, 24 + 24, no
+    overlap) and fails on an overlap.
+
 ## 2026-12-14 -- Package 6, item 6: the pairing gate is tried up to three times (the user's decision)
 
 The user (14 December 2026): "add the automatic gate retry. Make it two retries", and Hongchao's part must
