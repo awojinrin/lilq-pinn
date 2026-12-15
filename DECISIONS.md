@@ -9648,3 +9648,20 @@ and miss the other from source-reading alone.
   - The 12 frozen-space LiL-Q rows (8.4) also build inside the timed region; their note already says so.
 - **To report (third report).** The second report's sentence "the setup not timed" for the reused rows is
   wrong for Poisson-Boltzmann. Correct it, and state the Poisson-Boltzmann choice above.
+  Done in the gravity note (`results/package6/gravity_seed0.md`, Section 2), which also states the choice.
+
+## 2026-12-15 -- the gravity case's seed 0
+
+- **The stage** (`03780aa`, jobs 20960218 to 20960229, FY2027): 12 LiL runs and 84 network runs. All jobs
+  COMPLETED; 1,096 SU by the records. K5's gravity check (relative difference 0), S3 on both weights, the
+  gates (first attempt) and the pairing check pass.
+- **The assembly** (c5e72b6) adds item 2's 6 reused LiL-Q rows (lifted sine, weight 10^4, p = 8 to 48; the
+  rows of `P6_2_bl_gravity30/terminal.csv` with `family` = `bl_sine_gravity30`, `lam` = 1e4), with
+  `setup_s` from `trf` as for the other problems (20 such rows now). S6 passes on them. The 1,200 earlier
+  rows are unchanged.
+- **Device choices** (`P6_6/device_choice/`, frozen for the remaining gravity seeds): A100 for P = 2,500 at
+  the network weight and the deep network at both weights; CPU for P = 2,500 at the LiL weight, where both
+  seed-0 runs reached the safeguard (`both_budget`, the rule as written, CPU shorter by 0.1 s).
+- **Balance:** FY2027 3,673.55 after the stage; 4,792.65 at its submit. The second report's 4,991.85 was read
+  before Grace had charged the one-hidden-layer set in full; corrected in the gravity note.
+- **Sent:** the rows, with the note. Section 10: wait for the reply before the remaining gravity seeds.
