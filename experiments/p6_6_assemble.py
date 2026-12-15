@@ -25,6 +25,11 @@ many ended by a test, the other exits, and the medians of the time (with setup, 
 the L2 error and the error in the norm of X at the exit. The LiL rows have one weight (the problem's LiL
 weight) and appear in the tables of that weight.
 
+**The one-hidden-layer set** (8.4; :func:`rf_rows`, :func:`rf_lilq_rows`): its network runs and, beside
+them, LiL-Q in the frozen random-feature space of the same draw (the item 4b runs, re-timed). Its own table
+(:func:`rf_tables`), the errors beside LiL-Q's per draw (:func:`rf_beside_lilq`, ``rf_beside_lilq.json``),
+the start check and whether each LiL-Q run's rule fired within K_max (:func:`rf_checks`, in ``checks.json``).
+
 **K5** (Section 9): S1 (:func:`s1`), S2 on viscous Buckley-Leverett (:func:`s2`), S3 (Grace's
 ``checks/s3.json`` of each stage), S5 (:func:`s5`, the seed-0 stage's ``repeat``), S6 (:func:`s6`, the
 reused rows). K1 for the networks is Grace's ``P6_checks/k1_networks.json``; the gravity check of K5 comes
@@ -67,6 +72,8 @@ LIL_LABELS = (LILQ_LABEL, 'LiL-Q, library solver (trf)', 'LiL-N (L-BFGS)')
 NET_LABELS = ('NiL-N (L-BFGS)', 'NiL-N (Adam, then L-BFGS)', 'NiL-Q (L-BFGS)', 'NiL-N (Levenberg-Marquardt)',
               'NiL-N (library trust region, cross-check)')
 METHOD_ORDER = LIL_LABELS + NET_LABELS
+RF_SUFFIX = ', one hidden layer on the random features'          # p6_6_rf.LABELS
+RF_LILQ_LABEL = 'LiL-Q on the random features (item 4b, re-timed)'
 LM_TESTS = ('gtol', 'ftol', 'xtol', 'ftol and xtol')          # the reply of 9 December, 1.1
 S2_RTOL = a3c.S2_RTOL
 S2_SIZES = (64, 256, 576, 1024)                                # Package 5 item 3's viscous network sizes
@@ -249,6 +256,152 @@ def reused_rows(benches, refs, package6, package5, package4, reference_dir, poin
     return rows
 
 
+# ---------------------------------------------------------------- the one-hidden-layer set (8.4)
+
+def rf_rows(roots, refs, recompute=False):
+    """One row per run of the one-hidden-layer set (``P6_6/rf_networks/*/*/run.json``), with its measures
+    (``p6_6_rf.measure``: ``post.json`` if present). On Poisson-Boltzmann the L2 and H2 errors of 8.4
+    (``Norms.errors``) are the test grid's L2 error and 8.6's H2 error, so they go in those columns."""
+    from experiments import p6_6_rf as rf
+    from problems import poisson_boltzmann as pb
+    norms, rows = None, []
+    for root in roots:
+        for rj in sorted((Path(root) / ITEM / 'rf_networks').glob('*/*/run.json')):
+            rec, d = json.loads(rj.read_text()), rj.parent
+            path = d / post.POST_FILE
+            if path.exists() and not recompute:
+                m = json.loads(path.read_text())
+            else:
+                norms = norms or pb.Norms()
+                m = rf.measure(d, refs.measures('pb'), norms)
+            m = {k: v for k, v in m.items() if k not in ('eL2', 'eH2')}
+            rows.append(_row(rec, m, root, d.relative_to(root).as_posix(), weight='lil', lambda_bc=rec['lambda_bc'],
+                             _set='rf', _m=rec['m'], _draw=rec['draw']))
+    return rows
+
+
+def _rf_provenance(root):
+    p = Path(root) / ITEM / 'provenance' / 'rf_lilq' / 'hardware.json'
+    if not p.exists():
+        return '', ''
+    h = json.loads(p.read_text())
+    return (h.get('scheduler') or {}).get('SLURM_JOB_ID') or '', (h.get('git') or {}).get('commit') or ''
+
+
+def rf_lilq_rows(roots, refs, package5):
+    """One row per re-timed item 4b run (``P6_6/rf_lilq/*/timing.json``): LiL-Q in the frozen random-feature
+    space of the same draw. Time: the re-timing (median, the system built inside the timed region). Errors:
+    the re-timed iterate's own L2 and H2. The validation residual is the delivered returned iterate's (the
+    re-timing does not keep its coefficients); ``rf_checks`` says how far the two iterates are apart."""
+    from experiments import p4_2_pb_inclusions as p42
+    from experiments import p6_6_rf as rf
+    rows = []
+    for root in roots:
+        job, commit = _rf_provenance(root)
+        for tj in sorted((Path(root) / ITEM / 'rf_lilq').glob('*/timing.json')):
+            t = json.loads(tj.read_text())
+            m, draw, fired = t['m'], t['draw'], bool(t['rule_fired_within_k_max'])
+            delivered = Path(package5) / t['delivered']
+            _, beta = p42.returned_iterate(delivered)
+            val = refs.measures('pb').of_lil(rf.space(m, draw), beta)
+            n_points = json.loads((delivered / 'run.json').read_text()).get('N_total')
+            rows.append({'problem': 'pb', 'method': RF_LILQ_LABEL, 'solver': 'Algorithm 1 (gelsy, rcond = eps)',
+                         'size': f'm{m}', 'n_params': m, 'n_points': n_points, 'weight': 'lil', 'lambda_bc': 1000.0,
+                         'seed': draw, 'device': 'cpu', 'exit': 'test' if fired else 'K_max',
+                         'test': 'rule fired' if fired else '',
+                         'iterations': t['rule_step'] + 1 if fired else None, 'evaluations': None,
+                         'time_s': t['median_s'], 'solver_s': t['median_s'], 'exit_loss': None,
+                         'l2_error': t.get('eL2'), 'xnorm': 'H2', 'xnorm_error_relative': t.get('eH2'),
+                         'validation_interior_rms': val['validation_interior_rms'],
+                         'validation_boundary_rms': val['validation_boundary_rms'],
+                         'job': job, 'commit': commit, 'source': f'{Path(root).name}/{tj.parent.relative_to(root).as_posix()}',
+                         'note': 'item 4b re-timed (8.4): the system built inside the timed region; validation residual '
+                                 'of the delivered returned iterate',
+                         '_set': 'rf', '_m': m, '_draw': draw})
+    return rows
+
+
+def rf_checks(roots):
+    """8.4's start check (``rf_checks/start_<device>.json``) and, per re-timed LiL-Q run, whether the rule
+    fired within K_max (the reply to the first report, Section 3) and how the re-timed run compares with the
+    delivered one."""
+    start, lilq = [], []
+    for root in roots:
+        for p in sorted((Path(root) / ITEM / 'rf_checks').glob('start_*.json')):
+            start += json.loads(p.read_text())
+        for tj in sorted((Path(root) / ITEM / 'rf_lilq').glob('*/timing.json')):
+            t = json.loads(tj.read_text())
+            rel = {k: (abs(t[k] - t[f'delivered_{k}']) / abs(t[f'delivered_{k}'])
+                       if t.get(k) is not None and t.get(f'delivered_{k}') else None) for k in ('eL2', 'eH2')}
+            lilq.append({k: t.get(k) for k in ('m', 'draw', 'rule_fired_within_k_max', 'rule_step', 'delivered_rule_step',
+                                               'same_rule_step', 'returned_beta_rel_diff', 'returned_beta_tol',
+                                               'kappa_retained_returned', 'same_returned_iterate', 'eL2', 'eH2',
+                                               'delivered_eL2', 'delivered_eH2', 'median_s')}
+                        | {'error_rel_diff_to_delivered': rel})
+    lilq.sort(key=lambda r: (r['m'], r['draw']))
+    return {'start': {'n': len(start), 'passed': bool(start) and all(r['passed'] for r in start),
+                      'worst_rel_diff': max((r['rel_diff'] for r in start), default=None),
+                      'tol': start[0]['tol'] if start else None, 'devices': sorted({r['device'] for r in start})},
+            'lilq': lilq,
+            'rule_fired_within_k_max': f"{sum(bool(r['rule_fired_within_k_max']) for r in lilq)} of {len(lilq)}",
+            'same_returned_iterate': f"{sum(bool(r['same_returned_iterate']) for r in lilq)} of {len(lilq)}"}
+
+
+def rf_tables(rows):
+    """8.4: per width, method and device, the medians over the three draws."""
+    groups = {}
+    for r in rows:
+        if r.get('_set') == 'rf':
+            groups.setdefault((r['_m'], r['method'], r['device']), []).append(r)
+    order = [RF_LILQ_LABEL] + [f'{lab}{RF_SUFFIX}' for lab in ('NiL-N (L-BFGS)', 'NiL-N (Adam, then L-BFGS)',
+                                                              'NiL-N (Levenberg-Marquardt)')]
+    out = []
+    for (m, method, device), rs in sorted(groups.items(), key=lambda kv: (kv[0][0], order.index(kv[0][1])
+                                                                           if kv[0][1] in order else 99, kv[0][2])):
+        others = {}
+        for r in rs:
+            if r['exit'] != 'test':
+                others[r['exit']] = others.get(r['exit'], 0) + 1
+        out.append({'m': m, 'method': method, 'device': device, 'runs': len(rs),
+                    'by_test': sum(r['exit'] == 'test' for r in rs), 'other_exits': others,
+                    'median_time_s': _median(r['time_s'] for r in rs), 'median_solver_s': _median(r['solver_s'] for r in rs),
+                    'median_l2_error': _median(r['l2_error'] for r in rs),
+                    'median_h2_error': _median(r['xnorm_error_relative'] for r in rs)})
+    return out
+
+
+def rf_beside_lilq(rows):
+    """8.4: "Report the L2 and H2 errors at each exit, beside LiL-Q in the frozen space of the same draw"."""
+    lilq = {(r['_m'], r['_draw']): r for r in rows if r.get('_set') == 'rf' and r['method'] == RF_LILQ_LABEL}
+    out = []
+    for r in rows:
+        if r.get('_set') != 'rf' or r['method'] == RF_LILQ_LABEL:
+            continue
+        q = lilq.get((r['_m'], r['_draw']))
+        ratio = (lambda k: float(r[k]) / float(q[k]) if q and r[k] not in (None, '') and q[k] else None)
+        out.append({'m': r['_m'], 'draw': r['_draw'], 'method': r['method'], 'device': r['device'], 'exit': r['exit'],
+                    'test': r['test'], 'l2_error': r['l2_error'], 'h2_error': r['xnorm_error_relative'],
+                    'lilq_l2_error': q and q['l2_error'], 'lilq_h2_error': q and q['xnorm_error_relative'],
+                    'l2_over_lilq': ratio('l2_error'), 'h2_over_lilq': ratio('xnorm_error_relative'),
+                    'time_s': r['time_s'], 'lilq_time_s': q and q['time_s']})
+    return sorted(out, key=lambda o: (o['m'], o['draw'], o['method'], o['device']))
+
+
+def rf_markdown(tab):
+    g = a3c._g3
+    lines = ['### Poisson-Boltzmann, one hidden layer on the random features (8.4), boundary weight 1,000', '',
+             '| m | Method | Device | Runs | Ended by a test | Other exits | Median time (s) | Median solver time (s) | '
+             'Median L2 error | Median H2 error |', '|---|---|---|---|---|---|---|---|---|---|']
+    for t in tab:
+        other = ', '.join(f'{k} {v}' for k, v in sorted(t['other_exits'].items())) or '-'
+        lines.append(f"| {t['m']} | {t['method']} | {t['device']} | {t['runs']} | {t['by_test']} | {other} | "
+                     f"{g(t['median_time_s'])} | {g(t['median_solver_s'])} | {g(t['median_l2_error'])} | "
+                     f"{g(t['median_h2_error'])} |")
+    lines += ['', 'Medians over the draws 0, 1, 2. LiL-Q: the item 4b run in the frozen space of the same draw, '
+                  're-timed (the system built inside the timed region); its errors are the re-timed iterate\'s.', '']
+    return '\n'.join(lines)
+
+
 # ---------------------------------------------------------------- the tables
 
 def _median(values):
@@ -264,6 +417,8 @@ def tables(rows):
     """Per problem and weight (``nominal``, ``lil``): one row per method, device and size."""
     groups = {}
     for r in rows:
+        if r.get('_set') == 'rf':                              # the one-hidden-layer set: rf_tables
+            continue
         groups.setdefault((r['problem'], r['weight'], r['method'], r['device'], str(r['size'])), []).append(r)
     out = {}
     for (problem, weight, method, device, size), rs in sorted(
@@ -311,6 +466,10 @@ def tables_markdown(tabs):
 
 def _named(row):
     method, test = row['method'], row['test'] or ''
+    if method == RF_LILQ_LABEL:
+        method = LILQ_LABEL
+    elif method.endswith(RF_SUFFIX):
+        method = method[:-len(RF_SUFFIX)]
     if method in ('NiL-N (L-BFGS)', 'NiL-N (Adam, then L-BFGS)', 'LiL-N (L-BFGS)'):
         return test in a3c.LBFGS_TESTS
     if method == 'NiL-Q (L-BFGS)':
@@ -392,7 +551,7 @@ def s6(rows):
     within ``TABLE_RTOL``."""
     out = []
     for r in rows:
-        if r['method'] != LILQ_LABEL:
+        if r['method'] != LILQ_LABEL or r.get('_set') == 'rf':
             continue
         diffs = {k: abs(float(r[k]) - v) / abs(v) for k, v in r['_published'].items()}
         out.append({'row': f"{r['problem']} P = {r['size']}", 'source': r['source'], 'same_system': r['_same_system'],
@@ -416,7 +575,7 @@ def trf_beside_lilq(rows):
     """8.3: "Report for trf also the error in the norm of X beside that of LiL-Q at the same size"."""
     by = {}
     for r in rows:
-        if r['method'] in (LILQ_LABEL, 'LiL-Q, library solver (trf)'):
+        if r['method'] in (LILQ_LABEL, 'LiL-Q, library solver (trf)') and r.get('_set') != 'rf':
             by.setdefault((r['problem'], int(r['size'])), {})['lilq' if r['method'] == LILQ_LABEL else 'trf'] = r
     out = []
     for (problem, P), d in sorted(by.items()):
@@ -441,16 +600,25 @@ def assemble(out, grace_roots, package5, package4, reference_dir, points_dir=Non
     lil = lil_rows(roots, refs, recompute)
     benches = sorted({r['problem'] for r in lil} - {'bl_gravity30'})
     reused = reused_rows(benches, refs, out, package5, package4, reference_dir, points_dir)
-    rows = reused + lil + net
+    rf = rf_lilq_rows(roots, refs, package5) + rf_rows(roots, refs, recompute)
+    rows = reused + lil + net + rf
     item = out / ITEM
     post.write_exits(item / 'exits.csv', [{k: v for k, v in r.items() if not k.startswith('_')} for r in rows])
     tabs = tables(rows)
-    (item / 'tables.md').write_text(tables_markdown(tabs), encoding='utf-8', newline='\n')
-    (item / 'tables.json').write_text(json.dumps(tabs, indent=2) + '\n', newline='\n')
+    rf_tab = rf_tables(rows)
+    md = tables_markdown(tabs) + ('\n' + rf_markdown(rf_tab) if rf_tab else '')
+    (item / 'tables.md').write_text(md, encoding='utf-8', newline='\n')
+    (item / 'tables.json').write_text(json.dumps({**tabs, **({'pb_one_hidden_layer': rf_tab} if rf_tab else {})},
+                                                 indent=2) + '\n', newline='\n')
+    if rf_tab:
+        (item / 'rf_beside_lilq.json').write_text(json.dumps(rf_beside_lilq(rows), indent=2, default=float) + '\n',
+                                                   newline='\n')
     (item / 'trf_beside_lilq.json').write_text(json.dumps(trf_beside_lilq(rows), indent=2, default=float) + '\n',
                                                 newline='\n')
     checks = {'K1_networks': k1(roots), 'S1': s1(rows), 'S2': s2(roots, package5), 'S3': s3(roots), 'S5': s5(roots),
               'S6': s6(rows), 'stages': [r.name for r in roots], 'runs': len(rows)}
+    if rf_tab:
+        checks['one_hidden_layer'] = rf_checks(roots)
     (item / 'checks.json').write_text(json.dumps(checks, indent=2, default=float) + '\n', newline='\n')
     return rows, checks
 

@@ -82,3 +82,62 @@ def test_trf_beside_lilq_pairs_sizes():
     out = A.trf_beside_lilq(rows)
     assert [o['P'] for o in out] == [100, 196]
     assert out[0]['trf_over_lilq'] == pytest.approx(1.5) and out[1]['trf_over_lilq'] is None
+
+
+# ---------------------------------------------------------------- the one-hidden-layer set (8.4)
+
+def _rf(method, m=100, draw=0, device='cpu', **kw):
+    label = method if method == A.RF_LILQ_LABEL else f'{method}{A.RF_SUFFIX}'
+    return _row(method=label, size=f'm{m}', seed=draw, device=device, weight='lil', _set='rf', _m=m, _draw=draw, **kw)
+
+
+@pytest.mark.parametrize('method,test,ok', [
+    ('NiL-N (L-BFGS)', 'change', True), ('NiL-N (Levenberg-Marquardt)', 'gtol', True),
+    ('NiL-N (Levenberg-Marquardt)', 'change', False), (A.RF_LILQ_LABEL, 'rule fired', True), (A.RF_LILQ_LABEL, '', False)])
+def test_s1_names_the_one_hidden_layer_sets_tests(method, test, ok):
+    assert A._named(_rf(method, test=test)) is ok
+
+
+def test_the_one_hidden_layer_set_stays_out_of_the_problem_tables_trf_and_s6():
+    rows = [_row(), _rf(A.RF_LILQ_LABEL), _rf('NiL-N (L-BFGS)')]
+    tabs = A.tables(rows)
+    assert sum(len(v) for p in tabs.values() for v in p.values()) == 1
+    assert A.trf_beside_lilq(rows) == [] and A.s6(rows)['n'] == 0
+
+
+def test_rf_beside_lilq_pairs_each_run_with_lilq_of_the_same_width_and_draw():
+    rows = [_rf(A.RF_LILQ_LABEL, draw=0, l2_error=1e-4, xnorm_error_relative=1e-3),
+            _rf(A.RF_LILQ_LABEL, draw=1, l2_error=2e-4, xnorm_error_relative=2e-3),
+            _rf('NiL-N (L-BFGS)', draw=1, l2_error=4e-4, xnorm_error_relative=1e-3),
+            _rf('NiL-N (L-BFGS)', m=200, draw=1)]                 # no LiL-Q at m = 200: no ratio
+    out = A.rf_beside_lilq(rows)
+    assert len(out) == 2
+    assert out[0]['draw'] == 1 and out[0]['l2_over_lilq'] == pytest.approx(2.0) and out[0]['h2_over_lilq'] == pytest.approx(0.5)
+    assert out[1]['m'] == 200 and out[1]['l2_over_lilq'] is None
+
+
+def test_rf_tables_take_medians_over_the_draws_and_count_exits():
+    rows = [_rf('NiL-N (L-BFGS)', draw=d, time_s=t, l2_error=e) for d, t, e in ((0, 1.0, 1e-3), (1, 3.0, 3e-3), (2, 2.0, 2e-3))]
+    rows.append(_rf('NiL-N (L-BFGS)', draw=2, device='cuda', exit='budget', test=None))
+    tab = A.rf_tables(rows)
+    cpu = [t for t in tab if t['device'] == 'cpu'][0]
+    assert cpu['runs'] == 3 and cpu['by_test'] == 3 and cpu['median_time_s'] == 2.0 and cpu['median_l2_error'] == 2e-3
+    assert [t for t in tab if t['device'] == 'cuda'][0]['other_exits'] == {'budget': 1}
+
+
+def test_rf_checks_report_the_start_check_and_the_rule_within_k_max(tmp_path):
+    d = tmp_path / 'stage' / A.ITEM
+    (d / 'rf_checks').mkdir(parents=True)
+    (d / 'rf_checks' / 'start_cpu.json').write_text(json.dumps(
+        [{'m': 100, 'draw': 0, 'device': 'cpu', 'rel_diff': 2e-16, 'tol': 1e-12, 'passed': True}]))
+    for m, fired, same in ((100, True, True), (800, False, False)):
+        (d / 'rf_lilq' / f'm{m}_draw0').mkdir(parents=True)
+        (d / 'rf_lilq' / f'm{m}_draw0' / 'timing.json').write_text(json.dumps(
+            {'m': m, 'draw': 0, 'rule_fired_within_k_max': fired, 'rule_step': 4 if fired else None, 'delivered_rule_step': 4,
+             'same_rule_step': fired, 'returned_beta_rel_diff': 0.01, 'returned_beta_tol': 1e-3, 'kappa_retained_returned': 5e11,
+             'same_returned_iterate': same, 'eL2': 1.1e-8, 'eH2': 2e-6, 'delivered_eL2': 1e-8, 'delivered_eH2': 2e-6,
+             'median_s': 2.5}))
+    out = A.rf_checks([tmp_path / 'stage'])
+    assert out['start']['passed'] and out['start']['n'] == 1 and out['start']['devices'] == ['cpu']
+    assert out['rule_fired_within_k_max'] == '1 of 2' and out['same_returned_iterate'] == '1 of 2'
+    assert out['lilq'][0]['error_rel_diff_to_delivered']['eL2'] == pytest.approx(0.1)
