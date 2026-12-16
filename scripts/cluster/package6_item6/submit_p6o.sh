@@ -5,7 +5,7 @@
 # inputs already in the run folder (results/package6_delivered, from stage p6g).
 #   p6o_preflight (cpu: the inputs and their checksums, the run count, the OpenMP library, the test suite, K1, S3)
 #   -> p6o_adam_gpu (gpu-pair, afterok): the solo check and the pairing gate, then 1 run(s)
-#   -> p6o_report (afterany): the pairing check, sacct, su_per_job.csv and results/package6_item6_override.tar.gz.
+#   -> p6o_report (afterany): sacct, su_per_job.csv and results/package6_item6_override.tar.gz.
 # 3 jobs: 234 SU requested (walltime x rate); at most about 142 SU if the gate passes at
 # its first attempt.
 #   DRY_RUN=1 bash scripts/cluster/package6_item6/submit_p6o.sh     (checks every job; submits nothing)

@@ -16,7 +16,10 @@ overrides:
   root, the run count (it stops unless there is a run), the OpenMP library, the test suite, K1 for the
   networks and S3 on gravity.
 - **The A100 job** (gpu-pair, afterok).
-- **The report** (afterany): the pairing check of the gate, sacct, su_per_job.csv and the tarball.
+- **The report** (afterany): sacct, su_per_job.csv and the tarball. No pairing check after the run: it
+  compares the gate's solo window with the stage's own timed run of the gate's configuration (p6g had one),
+  and this stage has none. Its one run runs alone on GPU 0, the solo condition itself; the gate still checks
+  the node before it.
 
 It runs from ``$SCRATCH/lilq-run``: every earlier stage there has finished, and this stage's results folder
 is its own (env.sh locks each results folder to the commit of its first job).
@@ -75,15 +78,14 @@ echo "PREFLIGHT OK"
 
 def report():
     body = f'''python experiments/p4_checks.py provenance --out "$PKG" --name report
-# Each step under its own time limit, so that a stall cannot cost the tarball. The measures, exits.csv and the
-# tables are made at the assembly on the laptop.
-timeout 5m python {g6.JOBS_PY} pairing --out "$PKG" --check-item {J.ADAM_GATE_ITEM} \\
-    || echo "ADAM-LARGE PAIRING FAILED OR STOPPED (exit $?)"
+# The measures, exits.csv and the tables are made at the assembly on the laptop. No pairing check: it compares
+# the gate's solo window with the stage's own timed run of the gate's configuration, and this stage has none;
+# its one run runs alone on GPU 0 (GPU 1's process has no run), the solo condition itself.
 timeout 15m python scripts/cluster/package2/stage_report.py --stage {STAGE} --results "$RESULTS" \\
     || echo "REPORT FAILED OR STOPPED (exit $?)"
 '''
     return ('report', 'cpu', g6.walltime(g6.REPORT_S), g6.REPORT_S, 0, f'''# Package 6, item 6, seed 0 of Adam then L-BFGS on the device the advisor's ruling chose: after the A100 job
-# (afterany). The pairing check, then sacct, su_per_job.csv and results/{RESULTS_DIR}.tar.gz.
+# (afterany). sacct, su_per_job.csv and results/{RESULTS_DIR}.tar.gz.
 # Submit: through scripts/cluster/package6_item6/submit_{STAGE}.sh
 ''', body)
 
@@ -116,7 +118,7 @@ def submit_script(js):
 # inputs already in the run folder (results/package6_delivered, from stage p6g).
 #   {STAGE}_preflight (cpu: the inputs and their checksums, the run count, the OpenMP library, the test suite, K1, S3)
 #   -> {STAGE}_adam_gpu (gpu-pair, afterok): the solo check and the pairing gate, then {runs} run(s)
-#   -> {STAGE}_report (afterany): the pairing check, sacct, su_per_job.csv and results/{RESULTS_DIR}.tar.gz.
+#   -> {STAGE}_report (afterany): sacct, su_per_job.csv and results/{RESULTS_DIR}.tar.gz.
 # {len(js)} jobs: {req:,.0f} SU requested (walltime x rate); at most about {exp:,.0f} SU if the gate passes at
 # its first attempt.
 #   DRY_RUN=1 bash scripts/cluster/package6_item6/submit_{STAGE}.sh     (checks every job; submits nothing)

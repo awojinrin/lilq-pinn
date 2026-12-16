@@ -9760,7 +9760,11 @@ is submitted only after that reply.
 - **The job** is stage p6g's A100 Adam job (whole two-A100 node, pinned processes, the solo check and the
   pairing gate with up to three attempts, the gate's configuration as p6g's), with this run list and a
   walltime for one run (1 h). Preflight: p6q's gravity inputs by sha256, the run count (stops at 0), the
-  OpenMP library, the tests, K1, S3. Report: the gate's pairing check, the tarball. 234 SU requested, at
+  OpenMP library, the tests, K1, S3. Report: the tarball, **no pairing check**: that check compares the
+  gate's solo window with the stage's own timed run of the gate's configuration (L-BFGS, P = 2,500, the
+  network weight; in p6g a run of the stage), and p6o has none, so it can only read "no finished paired
+  run" (seen in the laptop rehearsal). The one run runs alone on GPU 0 (GPU 1's process has no run), the
+  solo condition itself; the gate still checks the node before it. 234 SU requested, at
   most about 142 if the gate passes at its first attempt.
 - **Run folder:** `$SCRATCH/lilq-run` (every earlier stage there has finished; the results folder,
   `package6_item6_override`, is new, so its own lock).

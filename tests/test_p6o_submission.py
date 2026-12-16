@@ -113,8 +113,10 @@ def test_the_preflight_checks_the_gravity_inputs_and_stops_without_a_run():
     assert 'python -m pytest tests/' in body and body.rstrip().endswith('echo "PREFLIGHT OK"')
 
 
-def test_the_report_checks_the_gates_pairing():
-    assert 'pairing --out "$PKG" --check-item P6_6/adam_large' in _body('p6o_report')
+def test_the_report_has_no_pairing_check_and_the_one_run_runs_alone():
+    """The pairing check needs the stage's own timed run of the gate's configuration; p6o has none."""
+    assert 'p6_6_jobs.py pairing' not in _body('p6o_report')
+    assert len(J.override_runs('bl_gravity30', 'lil', 'cuda')) == 1     # part 1/2 (GPU 1) has no run
 
 
 def test_the_submission_header_states_the_su():
