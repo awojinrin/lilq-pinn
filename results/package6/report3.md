@@ -43,11 +43,12 @@ With this, Package 6 is complete.
     and nothing is flagged.
   - The eight Levenberg-Marquardt runs your reply names now each have a LiL-Q size at or below their error
     (Section 2).
-- **Checks:** S1, S3 and S6 pass on all rows, the new ones included. K5's gravity check passes. Both A100
-  gates passed at the first attempt, and the pairing check after the runs passed for both jobs.
+- **Checks:** S1, S3 and S6 pass on all rows, the new ones included. K5's gravity check passes. All three A100
+  gates passed at the first attempt (p6q1, p6q2 and p6o), and the pairing check after the runs passed for the
+  two p6q jobs (p6o has none, Section 1).
 - **SUs:** 2,979 for the remaining gravity seeds (1,546 on FY2027, 1,433 on the second account; the gravity
-  note estimated about 2,700) and 98 for the larger sizes. The gravity case in all: 4,173 (your projection
-  about 6,000, cap 7,000).
+  note estimated about 2,700), 98 for the larger sizes and 91 for seed 0 on the A100. The gravity case in all:
+  4,263.9 (your projection about 6,000, cap 7,000).
 - **Jobs on the second account (your Section 4):** one job and its preflight and report: the A100 job at the
   LiL weight. Section 4 lists them.
 
