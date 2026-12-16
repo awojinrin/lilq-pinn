@@ -23,8 +23,20 @@ def _module(name, path):
     return module
 
 
-GX = _module('p6x_generate', HERE / '_generate_sizes.py')
-from experiments import p6_2_bl_gravity30 as i2    # noqa: E402
+class _Lazy:
+    """The generator and item 2's module, imported on first use: they import torch, which the bash tests'
+    own environment need not have."""
+    def __init__(self, load):
+        self._load, self._m = load, None
+
+    def __getattr__(self, name):
+        if self._m is None:
+            self._m = self._load()
+        return getattr(self._m, name)
+
+
+GX = _Lazy(lambda: _module('p6x_generate', HERE / '_generate_sizes.py'))
+i2 = _Lazy(lambda: importlib.import_module('experiments.p6_2_bl_gravity30'))
 
 NAMES = ['p6x_preflight', 'p6x_runs', 'p6x_report']
 
