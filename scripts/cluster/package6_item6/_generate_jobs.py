@@ -427,13 +427,14 @@ submit rep  $P/p6s_report.slurm --dependency=afterany$nets:$rcpu:$acpu:$agpu
 '''
 
 
-RESUBMIT_STAGES = ('p6r1', 'p6r2', 'p6h')
+RESUBMIT_STAGES = ('p6r1', 'p6r2', 'p6h', 'p6q1', 'p6q2')
+SECOND_ACCOUNT_STAGES = ('p6r2', 'p6q2')
 
 
 def resubmit_script():
     """``resubmit_job.sh <job>``: one network job of the remaining seeds or the one-hidden-layer set again (one
     that stopped, e.g. at its pairing gate after every attempt), then a new report of its stage after it
-    (afterany). The same shell checks as the stage's submit script; the second account's for p6r2. A
+    (afterany). The same shell checks as the stage's submit script; the second account's for p6r2 and p6q2. A
     resubmitted job skips the runs that finished. The gravity stage is not covered: its Adam-large jobs
     depend on its network jobs."""
     stages = '|'.join(RESUBMIT_STAGES)
@@ -452,7 +453,7 @@ stage=${{BASH_REMATCH[1]}}
 LILQ_WAVE=$stage
 source "$(dirname "$0")/../submit_lib.sh"
 P=$S/package6_item6
-if [[ "$stage" == p6r2 ]]; then
+if [[ " {' '.join(SECOND_ACCOUNT_STAGES)} " == *" $stage "* ]]; then
 {indent(home_guard('$stage', second=True))}else
 {indent(home_guard('$stage'))}fi
 confirm_balance "the job $job again, then a new report of stage $stage"

@@ -31,10 +31,10 @@ from experiments import p6_6_networks as p66    # noqa: E402
 SMALL_S = 300.0                                  # every small seed-0 run: 300 s (made up)
 
 
-def _seed0(root):
+def _seed0(root, benches=J.STAGE_BENCHES):
     """Made-up seed-0 results: the L-BFGS runs at the large sizes (the CPU chosen at the nominal weight, the
     A100 at the LiL weight) and a time for every seed-0 run."""
-    for bench in J.STAGE_BENCHES:
+    for bench in benches:
         for weight, (cpu_s, cuda_s) in (('nominal', (1201.0, 1202.0)), ('lil', (1203.0, 1201.5))):
             for P, deep in J.LARGE:
                 for device, t in (('cpu', cpu_s), ('cuda', cuda_s)):
@@ -43,8 +43,8 @@ def _seed0(root):
                     (d / 'run.json').write_text(json.dumps({'time_s': t, 'solver_s': t - 1, 'exit': 'budget',
                                                             'test': None}))
     choices = root / 'choices.json'
-    J.freeze_choices(root, path=choices)
-    times = {J.time_key(b, w, P, False, m, d): SMALL_S for b in J.STAGE_BENCHES for w in p66.WEIGHTS
+    J.freeze_choices(root, benches, path=choices)
+    times = {J.time_key(b, w, P, False, m, d): SMALL_S for b in benches for w in p66.WEIGHTS
              for P in J.SMALL[b] for d in ('cpu', 'cuda') for m in J.REST_SMALL_METHODS[d]}
     return choices, times
 
@@ -183,7 +183,7 @@ def test_p6r_stages_and_the_run_folder_setting():
     assert 'LILQ_HOME="${LILQ_HOME:-$SCRATCH/lilq-run}"' in env
     code = '\n'.join(l for l in env.splitlines() if not l.lstrip().startswith('#'))
     assert code.count('$SCRATCH/lilq-run') == 1                 # the default only
-    assert '|p6s|p6r1|p6r2|p6a|p6h|p6g)$' in (CLUSTER / 'sbatch.sh').read_text()
+    assert '|p6s|p6r1|p6r2|p6a|p6h|p6g|p6q1|p6q2)$' in (CLUSTER / 'sbatch.sh').read_text()
     assert 'LILQ_WAVE" == p6r1 || "$LILQ_WAVE" == p6r2' in (CLUSTER / 'submit_lib.sh').read_text()
     st = _module('stage_report', CLUSTER / 'package2' / 'stage_report.py').STAGES
     assert st['p6r1'] == 'package6_item6_rest1' and st['p6r2'] == 'package6_item6_rest2'
@@ -514,3 +514,97 @@ def test_freeze_times_adds_a_stages_rows_keeps_the_others_and_refuses_a_change(t
     (d / 'run.json').write_text(json.dumps({**rec, 'time_s': 31.0}))
     with pytest.raises(ValueError):
         J.freeze_times(tmp_path, path)
+
+
+# ---------------------------------------------------------------- the gravity case (stages p6q1 and p6q2)
+
+GRAVITY = ('bl_gravity30',)
+
+
+def _make_gravity(tmp_path, first_su=2000):
+    choices, times = _seed0(tmp_path / 'seed0', GRAVITY)
+    copy = tmp_path / 'repo' / 'scripts' / 'cluster'
+    shutil.copytree(CLUSTER, copy, ignore=shutil.ignore_patterns('__pycache__', 'p6q[12]_*', 'submit_p6q*'))
+    written = GR.generate(times, 'memo', first_su, out=copy / 'package6_item6', choices=choices, case='gravity')
+    return copy / 'package6_item6', written, choices, times
+
+
+@pytest.fixture
+def gravity(tmp_path):
+    return _make_gravity(tmp_path)
+
+
+def test_gravity_every_remaining_run_is_in_one_job_once_and_viscous_files_are_untouched(gravity):
+    folder, written, choices, _ = gravity
+    assert set(written) == {'p6q1', 'p6q2'}
+    assert sorted(p.name for p in folder.glob('p6r[12]_*.slurm')) == sorted(p.name for p in CLUSTER.glob('package6_item6/p6r[12]_*.slurm'))
+    seen = {}
+    for stage, js in written.items():
+        for name in _nets(js):
+            assert name.startswith(f'{stage}_') and 'bl_gravity30' in name
+            for b, w, d, part in re.findall(r' net --stage rest --bench (\S+) --weight (\S+) --device (\S+) --part (\S+) ',
+                                            (folder / name).read_text()):
+                seen.setdefault((b, w, d), []).append(part)
+    assert set(seen) == {('bl_gravity30', w, d) for w in p66.WEIGHTS for d in ('cpu', 'cuda')}
+    for (b, w, d), parts in seen.items():
+        runs = J.rest_runs(b, w, d, choices)
+        got = [r for p in parts for r in J.part_of(runs, p)]
+        assert sorted(got) == sorted(runs) and len(got) == len(set(got))
+    assert GR.su_requested(written['p6q1']) <= 2000
+
+
+def test_gravity_preflights_check_p6gs_inputs_copy_the_reference_and_run_s3_on_gravity(gravity):
+    folder, written, *_ = gravity
+    for stage in written:
+        pre = (folder / f'{stage}_preflight.slurm').read_text()
+        for f in GR.GRAVITY_INPUTS:
+            assert f in pre, f
+        assert 'data/package6/item6_device_choice.json' in GR.GRAVITY_INPUTS
+        assert f'sha256sum -c --quiet "$OLDPWD/{GR.GRAVITY_MANIFEST}"' in pre
+        assert f'cp "$RESULTS/package6_delivered"/{GR.GRAVITY_REFERENCE} "$PKG/{p66.GRAVITY_REFERENCE}/"' in pre
+        assert GR.REFERENCE not in pre                                   # not the viscous reference
+        assert 'list --stage rest --bench bl_gravity30' in pre and 's3 --out "$PKG" --bench bl_gravity30' in pre
+        assert pre.index('sha256sum') < pre.index('cp "$RESULTS') < pre.index('pytest') < pre.index('k1n') < pre.index(' s3 ')
+        assert f'results/{GR.RESULTS_DIR[stage]}' in pre
+        rep = (folder / f'{stage}_report.slurm').read_text()
+        assert f'stage_report.py --stage {stage} ' in rep and 'pairing --check-item P6_6/rest/gpu_bl_gravity30_' in rep \
+            or not [n for n in written[stage] if '_gpu_' in n]
+
+
+def test_gravity_stages_and_their_run_folders():
+    env = (CLUSTER / 'env.sh').read_text()
+    assert 'p6q1) export PKG="$RESULTS/package6_item6_gravity_rest1"' in env
+    assert 'p6q2) export PKG="$RESULTS/package6_item6_gravity_rest2"' in env
+    assert '|p6h|p6g|p6q1|p6q2)$' in (CLUSTER / 'sbatch.sh').read_text()
+    assert 'LILQ_WAVE" == p6q1 || "$LILQ_WAVE" == p6q2' in (CLUSTER / 'submit_lib.sh').read_text()
+    st = _module('stage_report', CLUSTER / 'package2' / 'stage_report.py').STAGES
+    assert st['p6q1'] == 'package6_item6_gravity_rest1' and st['p6q2'] == 'package6_item6_gravity_rest2'
+    helper = (CLUSTER / 'package6_item6' / 'resubmit_job.sh').read_text()
+    assert '^(p6r1|p6r2|p6h|p6q1|p6q2)_' in helper and '" p6r2 p6q2 " == *" $stage "*' in helper
+
+
+def test_the_frozen_gravity_choices_and_times_cover_its_remaining_runs():
+    """The committed CHOICES_FILE and TIMES_FILE hold the gravity case's seed 0 (stage p6g)."""
+    for w in p66.WEIGHTS:
+        for d in ('cpu', 'cuda'):
+            assert J.rest_runs('bl_gravity30', w, d)
+    times = json.loads(J.TIMES_FILE.read_text())
+    assert sum(k.startswith('bl_gravity30|') for k in times) == 84
+
+
+@pytest.mark.skipif(os.name == 'nt', reason='runs the bash submission scripts')
+def test_gravity_dry_runs_check_every_job_and_chain_them(tmp_path):
+    folder, written, *_ = _make_gravity(tmp_path / 'made')
+    for stage, js in written.items():
+        env, log = _fake_cluster(tmp_path / f'{stage}_dry', True)
+        out = subprocess.run(['bash', str(folder / f'submit_{stage}.sh')], env=env, capture_output=True, text=True)
+        assert out.returncode == 0 and 'DRY RUN OK' in out.stdout, out.stdout + out.stderr
+        assert f"the gravity case's remaining seeds, part {stage[-1]} (results/package6_item6_gravity_rest{stage[-1]})" in out.stdout
+        names = sorted(re.search(r'(p6q[12]_[a-z0-9_]+)\.slurm', l).group(1) for l in log.read_text().splitlines())
+        assert names == sorted(n[:-6] for n in js)
+        env, log = _fake_cluster(tmp_path / f'{stage}_run', False)
+        out = subprocess.run(['bash', str(folder / f'submit_{stage}.sh')], env=env, capture_output=True, text=True)
+        assert out.returncode == 0, out.stdout + out.stderr
+        lines = log.read_text().splitlines()
+        assert '--dependency' not in lines[0] and all('--dependency=afterok:101 ' in l for l in lines[1:-1])
+        assert re.search(r'--dependency=afterany:(\S+)', lines[-1]).group(1) == ':'.join(str(102 + i) for i in range(len(lines) - 2))

@@ -100,7 +100,7 @@ def test_the_submission_header_states_the_su_and_the_projection():
 
 def test_p6g_is_a_stage_of_the_cluster_scripts():
     assert 'p6g)  export PKG="$RESULTS/package6_item6_gravity_seed0"' in (CLUSTER / 'env.sh').read_text()
-    assert '|p6a|p6h|p6g)$' in (CLUSTER / 'sbatch.sh').read_text()
+    assert '|p6a|p6h|p6g|p6q1|p6q2)$' in (CLUSTER / 'sbatch.sh').read_text()
     assert 'LILQ_WAVE" == p6g' in (CLUSTER / 'submit_lib.sh').read_text()
     assert _module('sr', CLUSTER / 'package2' / 'stage_report.py').STAGES['p6g'] == 'package6_item6_gravity_seed0'
 

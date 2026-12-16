@@ -9665,3 +9665,21 @@ and miss the other from source-reading alone.
 - **Balance:** FY2027 3,673.55 after the stage; 4,792.65 at its submit. The second report's 4,991.85 was read
   before Grace had charged the one-hidden-layer set in full; corrected in the gravity note.
 - **Sent:** the rows, with the note. Section 10: wait for the reply before the remaining gravity seeds.
+
+## 2026-12-15 -- the gravity case's remaining seeds (stages p6q1, p6q2)
+
+Section 10, step 7, built while the advisor's reply to the gravity rows is awaited (the user's decision); it
+is submitted only after that reply.
+- **The runs:** `p6_6_jobs.rest_runs` for `bl_gravity30` with the frozen choices of its seed 0 (a12cd4f):
+  248 runs (seeds 1 to 4 at P = 64 to 1,024; seeds 1 and 2 at the large sizes; Adam then L-BFGS at the large
+  sizes on the chosen device; the Levenberg-Marquardt on the A100).
+- **One generator:** `_generate_rest.py --case gravity` (the viscous case unchanged: its output is
+  byte-identical, checked at two balances). The gravity preflight checks p6g's inputs against their manifest
+  and copies item 2's reference into the stage's root (as p6g's preflight); the rest is the viscous stage's.
+- **Accounts** (the advisor's reply to the second report, Section 3: manage the allocation; the user's
+  decision of 15 December 2026, option A): generated against FY2027's 3,673.55. p6q1 (FY2027): CPU at both
+  weights and the A100 at the network weight, 2,706 SU requested, 2,426 estimated (memo basis). p6q2
+  (Hongchao's account): the A100 job at the LiL weight, 2,442 requested, 2,184 estimated. The viscous
+  remaining seeds of Buckley-Leverett used 2,708 SU; expect about that.
+- **The cluster scripts:** env.sh, sbatch.sh, submit_lib.sh, stage_report.py and the resubmit helper know
+  p6q1 and p6q2 (p6q2 with the second account's guard).

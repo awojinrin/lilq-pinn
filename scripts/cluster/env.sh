@@ -74,6 +74,8 @@ case "$LILQ_WAVE" in
     p6a)  export PKG="$RESULTS/package6_item6_affinity" ;;  # Package 6, item 6: the CPU-affinity diagnostic of the A100 pairs (14 December 2026)
     p6h)  export PKG="$RESULTS/package6_item6_onehidden" ;;  # Package 6, item 6: the one-hidden-layer set (8.4)
     p6g)  export PKG="$RESULTS/package6_item6_gravity_seed0" ;;  # Package 6, item 6: the gravity case's LiL runs and seed 0 (Section 10, step 6)
+    p6q1) export PKG="$RESULTS/package6_item6_gravity_rest1" ;;  # Package 6, item 6: the gravity case's remaining seeds, the jobs on the FY2027 account (Section 10, step 7)
+    p6q2) export PKG="$RESULTS/package6_item6_gravity_rest2" ;;  # Package 6, item 6: the gravity case's remaining seeds, the jobs on the second account (Section 10, step 7)
     *)    export PKG="$RESULTS/wave$LILQ_WAVE" ;;
 esac
 export A="$PKG/A_calibration" B="$PKG/B_instrumentation" C="$PKG/C_oversampling"
