@@ -1,16 +1,16 @@
 #!/bin/bash
 # Package 6, LiL-Q at the larger gravity sizes (the reply to the gravity rows, 15 December 2026, Section 2):
 # item 2's protocol at p = 56 and 64 (bl_sine_gravity30, weight 10^4) on one whole CPU node (48 threads): the logged
-# runs (K_max = 60), the clean timings (setup_s recorded), the summary. Expected 2.37 h.
+# runs (K_max = 60), the clean timings (setup_s recorded), the summary. Expected 2.74 h.
 # Submit: through scripts/cluster/package6/submit_p6x.sh
 # lilq-resources: timed-cpu   (applied by scripts/cluster/sbatch.sh from the cluster profile)
 #SBATCH --job-name=lilq-p6x-runs
-#SBATCH --time=03:15:00
+#SBATCH --time=03:45:00
 #SBATCH --output=logs/%x.%j.out
 
 source scripts/cluster/env.sh
 set -euo pipefail
-LILQ_WALL_S=11700   # the walltime, in seconds
+LILQ_WALL_S=13500   # the walltime, in seconds
 # until_end <command...>: the command, stopped 5 min before the walltime if still running. It
 # keeps the runs that finished: a run writes its records when it ends, so the one in progress is
 # lost (a resubmitted job runs it again and skips the finished ones). The job goes on.

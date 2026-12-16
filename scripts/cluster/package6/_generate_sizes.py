@@ -63,7 +63,7 @@ INPUTS = [MANIFEST] + [f'{DELIVERED}/{i2.ITEM}/{f}' for f in ITEM_INPUTS]
 OPENMP_CHECK = g6.g5.openmp_check(('p6_2_bl_gravity30',))
 
 # The laptop rehearsal of the runs job (seconds, 24 threads, one step at a time): see DECISIONS.md
-LAPTOP_S = {'runs': 3830, 'time': 1740, 'summarize': 120}
+LAPTOP_S = {'runs': 4658, 'time': 1481, 'summarize': 441}     # 15 December 2026, beside the test suite (conservative)
 PREFLIGHT_WALL, REPORT_WALL = '01:00:00', '00:30:00'
 PREFLIGHT_S, REPORT_S = 0.25 * 3600, 0.1 * 3600          # their expected use (Package 6's preflight and report)
 

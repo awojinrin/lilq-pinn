@@ -6,7 +6,7 @@
 #   p6x_preflight (cpu: the inputs and their checksums, the OpenMP library, the test suite)
 #   -> p6x_runs (timed-cpu, afterok): p = 56 and 64, logged, timed, summarized
 #   -> p6x_report (afterany): sacct, su_per_job.csv and results/package6_lilq_sizes.tar.gz.
-# 3 jobs: 192 SU requested (walltime x rate), about 122 expected.
+# 3 jobs: 216 SU requested (walltime x rate), about 140 expected.
 #   DRY_RUN=1 bash scripts/cluster/package6/submit_p6x.sh     (checks every job; submits nothing)
 #   bash scripts/cluster/package6/submit_p6x.sh
 LILQ_WAVE=p6x
@@ -23,7 +23,7 @@ if [[ "${LILQ_HOME_CHECK:-1}" != 0 ]]; then
         || { echo "STOPPING: a conda environment is active ($CONDA_PREFIX): run 'conda deactivate' until none is" >&2; exit 1; }
 fi
 echo "Account $ACCOUNT, run folder ${LILQ_HOME:-${SCRATCH:-}/lilq-run}, stage p6x."
-confirm_balance "192 SU requested, about 122 expected (3 jobs; the advisor: a few SU)"
+confirm_balance "216 SU requested, about 140 expected (3 jobs; the advisor: a few SU)"
 
 submit pre $P/p6x_preflight.slurm
 submit run $P/p6x_runs.slurm --dependency=afterok:$pre

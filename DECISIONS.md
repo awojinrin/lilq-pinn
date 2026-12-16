@@ -9697,3 +9697,32 @@ is submitted only after that reply.
   248 runs in all. p6q1 2,634 SU requested, 2,358 estimated; p6q2 2,586 requested, 2,319 estimated. Seed 0's
   Adam then L-BFGS run of this configuration stays as delivered, on the CPU.
 - The other three large configurations keep their devices.
+
+## 2026-12-15 -- LiL-Q at the larger sizes (the advisor's reply to the gravity rows, Section 2; stage p6x)
+
+- **Gravity p = 56, 64** (lifted sine x Chebyshev, weight 10^4): item 2's code and protocol
+  (`p6_2_bl_gravity30.EXTENSION_SIZES`, run only when named with `--P`, so item 2's own jobs never start
+  them): the logged runs (K_max = 60), the clean timings (warm-up, median of three, `setup_s` recorded), the
+  summary with item 2's factor-of-three rule. LiL-Q only. One whole CPU node (48 threads); item 2's logged
+  runs used 3 threads in side-by-side lanes: the thread count changes round-off only.
+- **Poisson-Boltzmann p = 34, 38, 42, seed 0: no runs.** Package 5's item 4a delivered all three by Package 4
+  item 2a's protocol (seeds 0 to 2, timed). The reply names only P = 1,764 as delivered; its rule ("If a
+  size was already delivered ..., reuse it and say so in the note") covers the other two as well. `setup_s`
+  stays empty for them, as the reply's Section 3 agreed for Package 4's timings (the build is inside).
+- **The stage** (p6x, `results/package6_lilq_sizes`): preflight (inputs by sha256,
+  `data/package6/lilq_sizes_inputs.sha256`: item 2's finite-difference reference and fine references p = 88
+  and 80 with the choice, as delivered from Grace), one timed-cpu job, the report. It runs from its own run
+  folder (`LILQ_HOME=$SCRATCH/lilq-p6x`, the venv linked): env.sh locks each results folder to the commit of
+  its first job, so a new bundle in `$SCRATCH/lilq-run` would stop the queued p6q1 jobs.
+- **The walltime:** the laptop rehearsal of the job at full size (runs 4,658 s, timings 1,481 s, summary
+  441 s, measured beside the full test suite, so long) x 1.5 (Grace over laptop) x 1.35, to 15 min.
+- **The assembly** (`p6_6_assemble.py --lilq-sizes`): both sets join exits.csv as LiL-Q rows (S6 checks
+  each against its delivered run); `setup_s` is the run's own build where no trf run exists at the size;
+  Poisson-Boltzmann systems are built from Package 5's points (`data/package5`), of which Package 4's are
+  the first 8,000 (p = 42 needs 14,112; the earlier rows are unchanged, checked); `lilq_sizes.csv` gives
+  per run the rule's exit, the rank, the condition number at the rule, the errors by the item's protocol and
+  this item's, and for gravity the factor-of-three test and the reply's flag (an error below 3 x 1.38e-5).
+- **A run the rule does not stop within K_max** is a result: its last iterate is reported, settings unchanged.
+- **Test note:** `test_a3_pairs.py::test_pairing_compares_each_solo_with_its_run` fails when the laptop's
+  cores are saturated (1 s windows finish no evaluation; reproduced 3 of 3 under load, passes alone).
+  Addendum 3's code, unchanged here.
