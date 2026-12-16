@@ -100,6 +100,12 @@ REST_SEEDS = {'small': (1, 2, 3, 4), 'large': (1, 2)}     # 8.4: seeds 0 to 4; a
 REST_SMALL_METHODS = {'cpu': ('nil_n', 'nil_n_adam', 'nil_q'), 'cuda': ('nil_n', 'nil_n_adam', 'nil_q', 'lm')}
 CHOSEN_METHODS = ('nil_n', 'nil_n_adam')                  # on the device chosen at seed 0 (8.4, the reply's 1.3)
 CHOICES_FILE = Path(_proj) / 'data' / 'package6' / 'item6_device_choice.json'
+# The advisor's rulings on a frozen choice: key -> (device, why). The rule's own device stays in the row
+# (``rule_device``), with its ``both_budget`` flag.
+OVERRIDES = {'bl_gravity30_P2500_wlil': (
+    'cuda', "the advisor's reply to the gravity rows (15 December 2026), Section 1: both seed-0 L-BFGS runs "
+            "reached the safeguard and the rule picked the CPU on 0.1 s of setup, a tie; seeds 1 and 2 run on the "
+            "A100, whose seed-0 run ended at the lower loss (0.020 against 0.22)")}
 AFFINITY_ITEM = f'{ITEM}/affinity'                  # the CPU-affinity diagnostic's windows (stage p6a)
 TIMES_FILE = Path(_proj) / 'data' / 'package6' / 'item6_seed0_times.json'   # the remaining seeds' job plan
 
@@ -131,9 +137,17 @@ def freeze_choices(out_root, benches=STAGE_BENCHES, path=CHOICES_FILE):
                 key = choice_key(bench, P, deep, weight)
                 if row['device'] is None:
                     raise ValueError(f'{key}: no device chosen ({row["reason"]})')
-                if key in rows and rows[key]['device'] != row['device']:
-                    raise ValueError(f'{key}: {rows[key]["device"]} in {path.name}, {row["device"]} now')
+                old = rows.get(key)
+                if old and old.get('override'):                 # the advisor's ruling (OVERRIDES) stays
+                    if old['rule_device'] != row['device']:
+                        raise ValueError(f'{key}: the rule gave {old["rule_device"]}, {row["device"]} now')
+                    continue
+                if old and old['device'] != row['device']:
+                    raise ValueError(f'{key}: {old["device"]} in {path.name}, {row["device"]} now')
                 rows[key] = row
+    for key, (device, why) in OVERRIDES.items():
+        if key in rows and not rows[key].get('override'):
+            rows[key] = {**rows[key], 'rule_device': rows[key]['device'], 'device': device, 'override': why}
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(dict(sorted(rows.items())), indent=2) + '\n', encoding='utf-8', newline='\n')
     return rows

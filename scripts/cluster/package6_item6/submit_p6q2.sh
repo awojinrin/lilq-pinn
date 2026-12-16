@@ -4,7 +4,7 @@
 #   p6q2_preflight (cpu: the inputs, the frozen device choices, the OpenMP library, the test suite, K1, S3)
 #   -> each waiting for the preflight (afterok): 1 network jobs
 #   -> p6q2_report (afterany): the pairing checks, sacct, su_per_job.csv and results/package6_item6_gravity_rest2.tar.gz.
-# 3 jobs: 2,442 SU requested (walltime x rate); 2,184 SU estimated (memo basis).
+# 3 jobs: 2,586 SU requested (walltime x rate); 2,319 SU estimated (memo basis).
 # Run from a login node, with LILQ_ACCOUNT set to the second account:
 #   DRY_RUN=1 bash scripts/cluster/package6_item6/submit_p6q2.sh     (checks every job; submits nothing)
 #   bash scripts/cluster/package6_item6/submit_p6q2.sh
@@ -24,7 +24,7 @@ if [[ "${LILQ_HOME_CHECK:-1}" != 0 ]]; then
 fi
 export PYTHONNOUSERSITE=1   # the account holder's own ~/.local packages stay out of the jobs
 echo "Account $ACCOUNT, run folder ${LILQ_HOME:-${SCRATCH:-}/lilq-run}, stage p6q2."
-confirm_balance "2,442 SU requested, 2,184 estimated (3 jobs)"
+confirm_balance "2,586 SU requested, 2,319 estimated (3 jobs)"
 
 submit pre $P/p6q2_preflight.slurm
 nets=""

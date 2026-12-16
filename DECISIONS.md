@@ -9683,3 +9683,17 @@ is submitted only after that reply.
   remaining seeds of Buckley-Leverett used 2,708 SU; expect about that.
 - **The cluster scripts:** env.sh, sbatch.sh, submit_lib.sh, stage_report.py and the resubmit helper know
   p6q1 and p6q2 (p6q2 with the second account's guard).
+
+## 2026-12-15 -- the gravity tie at P = 2,500, the LiL weight: the A100, on the advisor's instruction
+
+- **His reply to the gravity rows, Section 1:** both seed-0 L-BFGS runs of this configuration reached the
+  safeguard and the rule picked the CPU on 0.1 s of setup, a tie. Seeds 1 and 2 of L-BFGS and of Adam then
+  L-BFGS run on the A100, whose seed-0 run ended at the lower loss (0.0203 against 0.217, from the records).
+  The tie was resolved this way on his instruction.
+- **The record:** `p6_6_jobs.OVERRIDES`; the row of `data/package6/item6_device_choice.json` keeps the rule's
+  device (`rule_device`: cpu) and `both_budget`, with `device`: cuda and the reason. A refreeze keeps the
+  ruling and stops if the rule's own device changes.
+- **Effect:** 4 runs move from the CPU job at the LiL weight (p6q1) to the A100 job at the LiL weight (p6q2);
+  248 runs in all. p6q1 2,634 SU requested, 2,358 estimated; p6q2 2,586 requested, 2,319 estimated. Seed 0's
+  Adam then L-BFGS run of this configuration stays as delivered, on the CPU.
+- The other three large configurations keep their devices.

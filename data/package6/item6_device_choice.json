@@ -96,8 +96,10 @@
       "exit": "budget",
       "test": null
     },
-    "device": "cpu",
-    "both_budget": true
+    "device": "cuda",
+    "both_budget": true,
+    "rule_device": "cpu",
+    "override": "the advisor's reply to the gravity rows (15 December 2026), Section 1: both seed-0 L-BFGS runs reached the safeguard and the rule picked the CPU on 0.1 s of setup, a tie; seeds 1 and 2 run on the A100, whose seed-0 run ended at the lower loss (0.020 against 0.22)"
   },
   "bl_gravity30_P2500_wnominal": {
     "benchmark": "bl_gravity30",

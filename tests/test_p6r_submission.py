@@ -608,3 +608,25 @@ def test_gravity_dry_runs_check_every_job_and_chain_them(tmp_path):
         lines = log.read_text().splitlines()
         assert '--dependency' not in lines[0] and all('--dependency=afterok:101 ' in l for l in lines[1:-1])
         assert re.search(r'--dependency=afterany:(\S+)', lines[-1]).group(1) == ':'.join(str(102 + i) for i in range(len(lines) - 2))
+
+
+def test_an_advisors_override_replaces_the_rules_device_and_survives_a_refreeze(tmp_path, monkeypatch):
+    choices, _ = _seed0(tmp_path / 'seed0', GRAVITY)          # made up: the CPU at the nominal weight
+    key = J.choice_key('bl_gravity30', 2500, False, 'nominal')
+    assert json.loads(choices.read_text())[key]['device'] == 'cpu'
+    monkeypatch.setattr(J, 'OVERRIDES', {key: ('cuda', 'a ruling')})
+    rows = J.freeze_choices(tmp_path / 'seed0', GRAVITY, path=choices)
+    assert (rows[key]['device'], rows[key]['rule_device'], rows[key]['override']) == ('cuda', 'cpu', 'a ruling')
+    assert J.chosen_device('bl_gravity30', 2500, False, 'nominal', choices) == 'cuda'
+    assert J.freeze_choices(tmp_path / 'seed0', GRAVITY, path=choices) == rows
+    d = p66.run_dir_of(tmp_path / 'seed0', 'bl_gravity30', 2500, 'nil_n', 0, 'cuda', 'nominal', False)
+    (d / 'run.json').write_text(json.dumps({'time_s': 1100.0, 'solver_s': 1099.0, 'exit': 'test', 'test': 'change'}))
+    with pytest.raises(ValueError):                             # the rule's device changed under the ruling
+        J.freeze_choices(tmp_path / 'seed0', GRAVITY, path=choices)
+
+
+def test_the_gravity_tie_at_p2500_the_lil_weight_runs_on_the_a100():
+    """The advisor's reply to the gravity rows, Section 1."""
+    assert J.chosen_device('bl_gravity30', 2500, False, 'lil') == 'cuda'
+    row = json.loads(J.CHOICES_FILE.read_text())['bl_gravity30_P2500_wlil']
+    assert row['rule_device'] == 'cpu' and row['both_budget'] is True and 'tie' in row['override']

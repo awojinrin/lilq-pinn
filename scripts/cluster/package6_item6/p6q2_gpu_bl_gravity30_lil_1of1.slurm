@@ -1,15 +1,15 @@
 #!/bin/bash
 # Package 6, item 6 (8.4), the remaining seeds: bl_gravity30 at the lil weight on the A100, parts
-# 0/2 and 1/2 of the runs (36 and 36 runs), two at a time on a whole two-A100 node, one per GPU,
-# 24 threads each on that GPU's CPUs, after the solo check and the pairing gate. Estimate 11.22 h.
+# 0/2 and 1/2 of the runs (38 and 38 runs), two at a time on a whole two-A100 node, one per GPU,
+# 24 threads each on that GPU's CPUs, after the solo check and the pairing gate. Estimate 11.92 h.
 # lilq-resources: gpu-pair   (applied by scripts/cluster/sbatch.sh from the cluster profile)
 #SBATCH --job-name=lilq-p6q2-gpu-bl-gravity30-lil-1of1
-#SBATCH --time=12:30:00
+#SBATCH --time=13:15:00
 #SBATCH --output=logs/%x.%j.out
 
 source scripts/cluster/env.sh
 set -euo pipefail
-LILQ_WALL_S=45000   # the walltime, in seconds
+LILQ_WALL_S=47700   # the walltime, in seconds
 # until_end <command...>: the command, stopped 5 min before the walltime if still running. It
 # keeps the runs that finished: a run writes its records when it ends, so the one in progress is
 # lost (a resubmitted job runs it again and skips the finished ones). The job goes on.
