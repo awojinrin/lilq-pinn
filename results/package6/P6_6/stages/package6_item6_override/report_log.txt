@@ -1,0 +1,7 @@
+p6o report, 2026-12-16T17:12:30.494295+00:00
+
+jobs: 20969026 20969025
+
+SUs by job (Grace's rates; su_per_job.csv): 91 in all
+  20969025 lilq-p6o-preflight: 5.7 (0.24 h at 24/h), COMPLETED
+  20969026 lilq-p6o-adam-gpu: 85.4 (0.45 h at 192/h), COMPLETED

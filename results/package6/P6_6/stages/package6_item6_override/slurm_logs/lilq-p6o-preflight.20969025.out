@@ -1,0 +1,53 @@
+provenance lock OK: commit 3d1f6deebbe4, tree a041260eb7ff
+job 20969025 on c186: 24 threads, 24 cores usable, OverSubscribe=OK
+no GPU visible
+numpy 1.26.4 scipy 1.13.1 torch 2.10.0+cu126
+inputs OK (3 files)
+the gravity inputs: checksums OK; the reference in $SCRATCH/lilq-run/lilq-pinn/results/package6_item6_override/P6_2_bl_gravity30/reference
+Adam then L-BFGS runs moved to the A100 by the advisor's ruling: 1
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+$SCRATCH/lilq-run/lilq-pinn/results/package6_item6_override/provenance/preflight
+...........ss...s....................................................... [  4%]
+......................................................s................. [  9%]
+......................................................s................. [ 14%]
+............ss............................................s............. [ 19%]
+...............s.....s.................................................. [ 24%]
+..............................sssss.ssss................................ [ 29%]
+...............................................................s........ [ 34%]
+........................................................................ [ 39%]
+....s.s...s.....s..sss.s.........ssss................................... [ 44%]
+......................................................ssss.............. [ 49%]
+........................................................................ [ 54%]
+..............................ssssssssssss.............................. [ 59%]
+........................................................................ [ 64%]
+...............................s.....................................s.s [ 69%]
+.ss.s................................ss................ssssss........... [ 74%]
+.............s.......................................................... [ 79%]
+.........................s.............................................. [ 84%]
+.........s..s....................................................s...... [ 88%]
+........................................................................ [ 93%]
+........................................................................ [ 98%]
+.................                                                        [100%]
+=============================== warnings summary ===============================
+tests/test_p2s2_lm_networks.py::test_run_records_c3_and_the_log[bratu]
+tests/test_p2s2_lm_networks.py::test_run_records_c3_and_the_log[burgers]
+  $SCRATCH/lilq-run/lilq-pinn/experiments/p2_8_lm_networks.py:656: UserWarning: No artists with labels found to put in legend.  Note that artists whose label start with an underscore are ignored when legend() is called with no argument.
+    axes[0, 0].legend(fontsize=7)
+
+tests/test_p5_3_openmp_kovasznay.py::test_a_process_records_its_library_runs_both_families_and_writes_its_timing
+  $SCRATCH/lilq-run/lilq-pinn/baselines/f1_pinn.py:330: UserWarning: Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.
+  Consider using tensor.detach() first. (Triggered internally at /pytorch/torch/csrc/autograd/generated/python_variable_methods.cpp:836.)
+    value = float(loss)
+
+tests/test_p5_3_openmp_kovasznay.py: 18 warnings
+  $SCRATCH/lilq-run/venv/lib/python3.12/site-packages/torch/jit/_script.py:1480: DeprecationWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+1390 passed, 67 skipped, 21 warnings in 638.84s (0:10:38)
+{"check": "K1 (networks)", "passed": true}
+{"S3 passed": true}
+PREFLIGHT OK

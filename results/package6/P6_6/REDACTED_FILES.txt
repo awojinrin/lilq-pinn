@@ -1,6 +1,6 @@
 Files changed before publishing (see report2.md and README.md for the placeholders).
 
-Text files (327): placeholders replaced the cluster scratch paths ($SCRATCH), the user names (<user>), the allocation accounts (<account>) and the laptop host name (<laptop-host>). Nothing else changed.
+Text files (337): placeholders replaced the cluster scratch paths ($SCRATCH), the user names (<user>), the allocation accounts (<account>) and the laptop host name (<laptop-host>). Nothing else changed.
   P6_6/stages/package6_item6_gravity_rest1/P6_6/provenance/net_rest_bl_gravity30_wlil_cpu_0of1/environment.txt
   P6_6/stages/package6_item6_gravity_rest1/P6_6/provenance/net_rest_bl_gravity30_wlil_cpu_0of1/hardware.json
   P6_6/stages/package6_item6_gravity_rest1/P6_6/provenance/net_rest_bl_gravity30_wnominal_cpu_0of1/environment.txt
@@ -91,6 +91,16 @@ Text files (327): placeholders replaced the cluster scratch paths ($SCRATCH), th
   P6_6/stages/package6_item6_gravity_seed0/slurm_logs/lilq-p6g-gpu-bl-gravity30-nominal.20960225.out
   P6_6/stages/package6_item6_gravity_seed0/slurm_logs/lilq-p6g-lil-bl-gravity30.20960221.out
   P6_6/stages/package6_item6_gravity_seed0/slurm_logs/lilq-p6g-preflight.20960218.out
+  P6_6/stages/package6_item6_override/P6_6/provenance/adam-large_override_bl_gravity30_wlil_cuda_0of2/environment.txt
+  P6_6/stages/package6_item6_override/P6_6/provenance/adam-large_override_bl_gravity30_wlil_cuda_0of2/hardware.json
+  P6_6/stages/package6_item6_override/provenance/adam_gpu/environment.txt
+  P6_6/stages/package6_item6_override/provenance/adam_gpu/hardware.json
+  P6_6/stages/package6_item6_override/provenance/preflight/environment.txt
+  P6_6/stages/package6_item6_override/provenance/preflight/hardware.json
+  P6_6/stages/package6_item6_override/provenance/report/environment.txt
+  P6_6/stages/package6_item6_override/provenance/report/hardware.json
+  P6_6/stages/package6_item6_override/slurm_logs/lilq-p6o-adam-gpu.20969026.out
+  P6_6/stages/package6_item6_override/slurm_logs/lilq-p6o-preflight.20969025.out
   P6_6/stages/package6_item6_rest1/P6_6/provenance/net_rest_bl_wlil_cpu_0of1/environment.txt
   P6_6/stages/package6_item6_rest1/P6_6/provenance/net_rest_bl_wlil_cpu_0of1/hardware.json
   P6_6/stages/package6_item6_rest1/P6_6/provenance/net_rest_bl_wlil_cuda_0of2/environment.txt

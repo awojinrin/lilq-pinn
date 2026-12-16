@@ -5,14 +5,15 @@
       "package6_item6_rest1": true,
       "package6_item6_rest2": true,
       "package6_item6_gravity_rest1": true,
-      "package6_item6_gravity_rest2": true
+      "package6_item6_gravity_rest2": true,
+      "package6_item6_override": true
     },
     "passed": true
   },
   "S1": {
     "exits": {
       "test": 1355,
-      "budget": 200
+      "budget": 201
     },
     "failing": [],
     "passed": true
@@ -973,6 +974,41 @@
         "passed": true
       },
       "package6_item6_gravity_rest2/bl_gravity30": {
+        "S3": [
+          {
+            "benchmark": "bl_gravity30",
+            "P": 64,
+            "size": "64",
+            "seed": 0,
+            "n_params": 67,
+            "n_rows": 628,
+            "lbfgs_loss": 14.128450677939906,
+            "fun_dot_fun": 14.128450677939904,
+            "loss_rel_diff": 1.2572906116123867e-16,
+            "jac_rel_diff": 2.258248310303728e-11,
+            "jac_worst_column": 7.778661382319743e-10,
+            "passed": true,
+            "weight": "nominal"
+          },
+          {
+            "benchmark": "bl_gravity30",
+            "P": 64,
+            "size": "64",
+            "seed": 0,
+            "n_params": 67,
+            "n_rows": 628,
+            "lbfgs_loss": 14127.77078828766,
+            "fun_dot_fun": 14127.770788287662,
+            "loss_rel_diff": 1.2875275447233702e-16,
+            "jac_rel_diff": 2.5184559656923535e-11,
+            "jac_worst_column": 1.2364219590223685e-09,
+            "passed": true,
+            "weight": "lil"
+          }
+        ],
+        "passed": true
+      },
+      "package6_item6_override/bl_gravity30": {
         "S3": [
           {
             "benchmark": "bl_gravity30",
@@ -2065,9 +2101,10 @@
     "package6_item6_onehidden",
     "package6_item6_gravity_seed0",
     "package6_item6_gravity_rest1",
-    "package6_item6_gravity_rest2"
+    "package6_item6_gravity_rest2",
+    "package6_item6_override"
   ],
-  "runs": 1555,
+  "runs": 1556,
   "one_hidden_layer": {
     "start": {
       "n": 24,

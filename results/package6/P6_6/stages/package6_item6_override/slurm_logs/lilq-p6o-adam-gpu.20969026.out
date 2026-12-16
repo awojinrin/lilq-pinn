@@ -1,0 +1,44 @@
+provenance lock OK: commit 3d1f6deebbe4, tree a041260eb7ff
+job 20969026 on g043: 48 threads, 48 cores usable, OverSubscribe=OK
+NVIDIA A100-PCIE-40GB, 40960 MiB
+NVIDIA A100-PCIE-40GB, 40960 MiB
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+$SCRATCH/lilq-run/lilq-pinn/results/package6_item6_override/provenance/adam_gpu
+Adam then L-BFGS runs chosen for the A100: 1
+GPU 0: GPU-d264998a-395d-b5fa-c373-7482452fb1f5, CPUs 0,2,4,6,8,10,12,14,16,18,20,22,24,26,28,30,32,34,36,38,40,42,44,46
+GPU 1: GPU-031b575f-96af-f30d-e423-092d8dadabe9, CPUs 1,3,5,7,9,11,13,15,17,19,21,23,25,27,29,31,33,35,37,39,41,43,45,47
+{"cpus0": "0,2,4,6,8,10,12,14,16,18,20,22,24,26,28,30,32,34,36,38,40,42,44,46", "cpus1": "1,3,5,7,9,11,13,15,17,19,21,23,25,27,29,31,33,35,37,39,41,43,45,47", "n0": 24, "n1": 24, "overlap": 0, "passed": true}
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+{"benchmark": "bl_gravity30", "size": "2500", "weight": "nominal", "method_key": "nil_n", "evaluations": 4160, "solver_s": 60.00452449102886}
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+{"benchmark": "bl_gravity30", "size": "2500", "weight": "nominal", "method_key": "nil_n", "evaluations": 4216, "solver_s": 60.01469820388593}
+{"benchmark": "bl_gravity30", "size": "2500", "weight": "nominal", "method_key": "nil_n", "evaluations": 4322, "solver_s": 60.00431201886386}
+{
+  "check": "the pairing gate",
+  "benchmark": "bl_gravity30",
+  "size": "2500",
+  "method_key": "nil_n",
+  "seed": 0,
+  "gpu": 0,
+  "slurm_job_id": "20969026",
+  "commit": "3d1f6deebbe4df8e15b76c8a9f8950f4befb7c9b",
+  "attempt": 1,
+  "s_per_evaluation_solo": 0.014424164541112706,
+  "s_per_evaluation_other": 0.014234985342477687,
+  "evaluations_solo": 4160,
+  "evaluations_other": 4216,
+  "other_over_solo_minus_1": -0.013115435427529132,
+  "rtol": 0.05,
+  "passed": true
+}
+PAIRING GATE PASSED AT ATTEMPT 1 OF 3
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+adam-large_override_bl_gravity30_wlil_cuda_1of2: no runs for this device
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+{"benchmark": "bl_gravity30", "size": "2500", "weight": "lil", "method_key": "nil_n_adam", "seed": 0, "device": "cuda", "exit": "budget", "test": null, "iterations": 70069, "time_s": 1200.389836964896, "exit_loss": 0.008365863251730953}
+adam-large_override_bl_gravity30_wlil_cuda_0of2: 1 runs in 1229 s wall-clock
+THE ADAM-LARGE PAIR DONE

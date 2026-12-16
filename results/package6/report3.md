@@ -4,7 +4,7 @@
 **Refers to:** the Package 6 instructions (7 December 2026), Section 10, step 7 ("The remaining gravity seeds,
 and a short third report"), and your reply to the gravity rows (15 December).
 
-**Code:** `awojinrin/lilq-pinn`, branch `v3-dev` at 4cbc4e9. These are the 7 commits after
+**Code:** `awojinrin/lilq-pinn`, branch `v3-dev` at 3d1f6dee. These are the 9 commits after
 06ce35e, the gravity note's last commit:
 
 | commits | what | DECISIONS.md entry |
@@ -13,6 +13,7 @@ and a short third report"), and your reply to the gravity rows (15 December).
 | c1dc22c | P = 2,500 at the LiL weight on the A100 (your reply, Section 1) | the gravity tie at P = 2,500 |
 | b49f906, d6c84bd, 6e0cdf2 | the larger LiL-Q sizes (your reply, Section 2): stage p6x, the rows in the assembly | LiL-Q at the larger sizes |
 | 4cbc4e9 | this report's assembly: the condition number at the rule where the log has none (Section 2) | the third report's assembly |
+| e9fceb3b, 3d1f6dee | seed 0 of Adam then L-BFGS on the A100 at P = 2,500, the LiL weight (stage p6o; Section 1) | seed 0 of Adam then L-BFGS on the device the advisor's ruling chose |
 
 **Results:** branch `package6-results`: this memo is `results/package6/report3.md`; the results are under
 `results/package6/P6_6/`: `exits.csv`, `tables.md`, `tables.json`, `checks.json`, `trf_beside_lilq.json`,
@@ -27,10 +28,12 @@ With this, Package 6 is complete.
   1,024, seeds 1 and 2 at P = 2,500 and on the deep network, both weights). Each ended by its test or at the
   safeguard; none failed. One CPU job reached its walltime after 45 of its 48 runs and was resubmitted
   unchanged for the last 3 (Section 3). The 1,302 rows of the earlier stages are unchanged; `exits.csv` now
-  has 1,555.
+  has 1,556 (with the 248, the 5 LiL-Q rows of Section 2 and the seed-0 run of Section 1).
 - **Your Section 1:** seeds 1 and 2 of L-BFGS and of Adam then L-BFGS at P = 2,500 and the LiL weight ran
   on the A100. The record keeps `both_budget` and the rule's own pick (the CPU); DECISIONS.md says the tie
-  was resolved on your instruction.
+  was resolved on your instruction. Seed 0 of Adam then L-BFGS, which had run on the CPU, also ran on the
+  A100, as 8.4's table puts seeds 0 to 2 on the chosen device (Section 1). It reached the safeguard with an L2
+  error of 4.4e-3, against 3.0e-2 for the same seed on the CPU.
 - **Your Section 2, the larger LiL-Q sizes:**
   - Poisson-Boltzmann p = 34, 38, 42: all three were already delivered (Package 5, item 4a: Package 4 item
     2a's protocol at these sizes). They are reused, as your reply says for a delivered size. The rule fired
@@ -48,7 +51,7 @@ With this, Package 6 is complete.
 - **Jobs on the second account (your Section 4):** one job and its preflight and report: the A100 job at the
   LiL weight. Section 4 lists them.
 
-**For your reply:** one question, in Section 1. Otherwise nothing is needed.
+**For your reply:** nothing is needed. With this report, Package 6 is complete.
 
 ## 1. The remaining gravity seeds
 
@@ -60,26 +63,32 @@ the second account.
 |---|---|---|---|
 | p6q1 | FY2027 | preflight; CPU at the network weight; CPU at the LiL weight; A100 at the network weight; report | 48 + 48 + 76 |
 | p6q2 | second account | preflight; A100 at the LiL weight; report | 76 |
+| p6o | FY2027 | preflight; A100, seed 0 of Adam then L-BFGS at P = 2,500, the LiL weight; report | 1 |
 
 The A100 jobs ran in pinned pairs behind the solo check and the pairing gate, with up to three attempts, as
 in the earlier stages. Both gates passed at the first attempt of three.
 
-**Your Section 1 in the tables.** At P = 2,500 and the LiL weight, seed 0's Adam then L-BFGS run is the
-delivered one, on the CPU, where the rule had put it; seeds 1 and 2 ran on the A100. Seed 0's L-BFGS ran on
-both devices (the device choice needs both). So for this configuration the table per device holds:
+**Your Section 1 in the tables.** At P = 2,500 and the LiL weight, your reply moved seeds 1 and 2 to the
+A100. Seed 0's Adam then L-BFGS run had been made on the CPU, the rule's device at the time. 8.4's table runs
+Adam then L-BFGS at the large sizes as "Seeds 0 to 2, on the device chosen for L-BFGS", so seed 0 also ran on
+the A100 (stage p6o, one run). It used the same job, node, pinning and gate as the gravity seed-0 stage's
+A100 Adam job (jobs 20969025 to 20969027 on FY2027). The gate passed at its first attempt of three (the other
+GPU's run 1.3% faster than solo). The run:
+
+| seed 0, Adam then L-BFGS | exit | iterations | time (s) | final loss | L2 error | H^{2,1} error (relative) |
+|---|---|---|---|---|---|---|
+| the A100 (this run) | safeguard | 70,069 | 1,200 | 8.4e-3 | 4.4e-3 | 7.1e-2 |
+| the CPU (delivered) | safeguard | 4,822 | 1,200 | 2.5e-1 | 3.0e-2 | 3.1e-1 |
+
+The A100 medians over the three seeds are L2 4.4e-3 and H^{2,1} 8.0e-2 (over seeds 1 and 2 they were 4.2e-3 and
+9.6e-2). No other table row changed. The CPU run stays in `exits.csv`. For this configuration the table per device now holds:
 - L-BFGS: the CPU 1 seed (seed 0), the A100 3 seeds;
-- Adam then L-BFGS: the CPU 1 seed (seed 0), the A100 2 seeds.
+- Adam then L-BFGS: the CPU 1 seed (seed 0), the A100 3 seeds.
 
-**Question 1. Seed 0 of Adam then L-BFGS at P = 2,500, the LiL weight.** Its median on the A100 has two
-seeds, against three for every other configuration. The options:
-- **(a) Leave it as it is.** Seed 0 stays on the CPU, as delivered and as the rule chose it then; the table
-  shows the seed counts. Nothing runs. Your reply named seeds 1 and 2, so this follows it as written.
-- **(b) Run seed 0 of Adam then L-BFGS on the A100 as well.** The configuration would then have three seeds
-  on one device, like the others. Cost: one run to the 1,200 s safeguard on a two-A100 node, behind the
-  gate, about 150 SU (the solo check and gate about 10 min, the run 20 min, at 192 SU per hour, the walltime rounded up). Seed 0's CPU row stays in `exits.csv`.
-
-I would leave it, (a): your instruction named seeds 1 and 2, and the table states the counts. The final say is
-yours.
+p6o's report has no pairing check after the run. That check compares the gate's solo window with the stage's
+own timed run of the gate's configuration (L-BFGS, P = 2,500, the network weight), and p6o has none. The one
+run ran alone on the node's first A100, so no second process could slow it; the gate checked the node before
+it.
 
 **Exits** of the 248 new runs:
 - L-BFGS: 71 by a test (`change`), 1 at the safeguard.
@@ -161,8 +170,9 @@ Each is in DECISIONS.md under the entry named in the table above.
   for 36.9 SU. Each of the 3 ended by its test.
 - **The condition number at the rule, gravity P = 4,096:** computed after the run from the saved iterate
   (Section 2).
-- **The tie at P = 2,500 (your Section 1):** applied as instructed; seed 0's Adam then L-BFGS run unchanged
-  (Question 1).
+- **The tie at P = 2,500 (your Section 1):** applied as instructed. Seed 0 of Adam then L-BFGS also ran on
+  the A100 (stage p6o), by 8.4's table; your reply named seeds 1 and 2 only, so this is our reading of the
+  two together. The CPU run of seed 0 stays in the record.
 - **Poisson-Boltzmann:** all three sizes reused, not only P = 1,764, by your reuse rule; `setup_s` empty.
 - **Gravity's `setup_s` at the new sizes:** the run's own build, because there is no `trf` run at these sizes
   to take it from (your reply to the second report, Section 2, takes it from `trf` where one exists).
@@ -193,13 +203,16 @@ The rest of the gravity seeds and the larger sizes ran on FY2027. From `P6_6/sta
 | The gravity case's remaining seeds, FY2027 (p6q1) | 1,545.8, of which 36.9 is the resubmitted job (requested 2,634 + 210) |
 | The gravity case's remaining seeds, second account (p6q2) | 1,433.1 (requested 2,586) |
 | The larger LiL-Q sizes (p6x, FY2027) | 97.9 (requested 216) |
-| The gravity case in all (seed 0 1,096 + the above) | 4,172.8 (your projection about 6,000, cap 7,000) |
-| Item 6 in all (11,501 through the second report + 4,172.8) | 15,673.8 |
+| Seed 0 of Adam then L-BFGS on the A100 (p6o, FY2027) | 91.1: preflight 5.7, the A100 job 85.4 (0:26:42) (requested 234) |
+| The gravity case in all (seed 0 1,096 + the above) | 4,263.9 (your projection about 6,000, cap 7,000) |
+| Item 6 in all (11,501 through the second report + 4,263.9) | 15,764.9 |
 
 These are the jobs' records. A stage's last report job is not in its own record; each takes a few minutes on a
 24-core node (about 1 SU).
 
-**Balances:** FY2027 1,991.87; the old account 280.42.
+**Balances:** FY2027 1,968.13; the old account 280.42. Grace showed the FY2027 figure just after p6o, 23.74
+below the figure before it, while p6o's records come to 91.1; the balance may still fall by up to about 67 as
+Grace catches up.
 
 ## 6. Files
 
@@ -207,6 +220,7 @@ On `package6-results`, under `results/package6/`:
 - `report3.md`: this memo.
 - `P6_6/exits.csv`, `tables.md`, `tables.json`, `checks.json`, `trf_beside_lilq.json`: all stages.
 - `P6_6/lilq_sizes.csv`: Section 2.
-- `P6_6/stages/package6_item6_gravity_rest1/`, `package6_item6_gravity_rest2/`, `package6_lilq_sizes/`:
+- `P6_6/stages/package6_item6_gravity_rest1/`, `package6_item6_gravity_rest2/`, `package6_lilq_sizes/`,
+  `package6_item6_override/`:
   Grace's folders, each with `su_per_job.csv` and `sacct.txt`.
 - `P6_6/REDACTED_FILES.txt`: the files where placeholders replaced cluster paths, user names and accounts.

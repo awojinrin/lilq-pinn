@@ -336,7 +336,7 @@
 | NiL-N (Adam, then L-BFGS) | cuda | 256 | 5 | 5 | - | 590 | 590 | 0.00376 | 0.116 |
 | NiL-N (Adam, then L-BFGS) | cuda | 576 | 5 | 4 | budget 1 | 663 | 663 | 0.00499 | 0.135 |
 | NiL-N (Adam, then L-BFGS) | cuda | 1024 | 5 | 4 | budget 1 | 981 | 981 | 0.00294 | 0.0823 |
-| NiL-N (Adam, then L-BFGS) | cuda | 2500 | 2 | 1 | budget 1 | 922 | 921 | 0.00417 | 0.0961 |
+| NiL-N (Adam, then L-BFGS) | cuda | 2500 | 3 | 1 | budget 2 | 1.2e+03 | 1.2e+03 | 0.00444 | 0.08 |
 | NiL-N (Adam, then L-BFGS) | cuda | 8x20 | 3 | 3 | - | 557 | 557 | 0.000182 | 0.00864 |
 | NiL-Q (L-BFGS) | cpu | 64 | 5 | 5 | - | 18.6 | 18.6 | 0.0264 | 0.453 |
 | NiL-Q (L-BFGS) | cpu | 256 | 5 | 5 | - | 72 | 72 | 0.0194 | 0.323 |

@@ -1,0 +1,3 @@
+job_id,job_name,alloc_tres,elapsed_h,state,su_per_hour,su,note
+20969025,lilq-p6o-preflight,"billing=24,cpu=24,mem=32G,node=1",0.2392,COMPLETED,24,5.7,
+20969026,lilq-p6o-adam-gpu,"billing=48,cpu=48,gres/gpu:a100=2,gres/gpu=2,mem=360G,node=1",0.445,COMPLETED,192,85.4,

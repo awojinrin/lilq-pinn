@@ -1789,15 +1789,15 @@
         "method": "NiL-N (Adam, then L-BFGS)",
         "device": "cuda",
         "size": "2500",
-        "runs": 2,
+        "runs": 3,
         "by_test": 1,
         "other_exits": {
-          "budget": 1
+          "budget": 2
         },
-        "median_time_s": 922.1603070894489,
-        "median_solver_s": 921.1870779454475,
-        "median_l2_error": 0.004171619371203368,
-        "median_xnorm_error": 0.09609691651650079
+        "median_time_s": 1200.1474362658337,
+        "median_solver_s": 1199.9622487358283,
+        "median_l2_error": 0.004442446787507936,
+        "median_xnorm_error": 0.08002126937232022
       },
       {
         "method": "NiL-N (Adam, then L-BFGS)",
