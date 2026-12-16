@@ -1,0 +1,11 @@
+p6q1 report, 2026-12-16T15:04:38.347086+00:00
+
+jobs: 20965488 20965486 20968428 20965487 20965485 20965489
+
+SUs by job (Grace's rates; su_per_job.csv): 1,546 in all
+  20965485 lilq-p6q1-preflight: 5.4 (0.23 h at 24/h), COMPLETED
+  20965486 lilq-p6q1-cpu-bl-gravity30-nominal-1of1: 188.0 (3.92 h at 48/h), COMPLETED
+  20965487 lilq-p6q1-gpu-bl-gravity30-nominal-1of1: 1052.2 (5.48 h at 192/h), COMPLETED
+  20965488 lilq-p6q1-cpu-bl-gravity30-lil-1of1: 262.2 (5.46 h at 48/h), COMPLETED
+  20965489 lilq-p6q1-report: 1.1 (0.04 h at 24/h), COMPLETED
+  20968428 lilq-p6q1-cpu-bl-gravity30-nominal-1of1: 36.9 (0.77 h at 48/h), COMPLETED

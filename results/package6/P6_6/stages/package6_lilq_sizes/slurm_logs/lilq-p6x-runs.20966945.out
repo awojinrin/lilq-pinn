@@ -1,0 +1,9 @@
+provenance lock OK: commit 6e0cdf29030b, tree 0f4a7ca10ca5
+job 20966945 on c093: 48 threads, 48 cores usable, OverSubscribe=NO
+no GPU visible
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+$SCRATCH/lilq-p6x/lilq-pinn/results/package6_lilq_sizes/provenance/runs
+  bl_sine_gravity30 P3136_lam10000
+  bl_sine_gravity30 P4096_lam10000
+  bl_sine_gravity30 P = 3136: 98.78 s, matches True
+  bl_sine_gravity30 P = 4096: 278.5 s, matches True

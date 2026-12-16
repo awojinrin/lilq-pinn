@@ -1,0 +1,14 @@
+provenance lock OK: commit c1dc22cb098f, tree 13b43e8637c5
+job 20968428 on c155: 48 threads, 48 cores usable, OverSubscribe=NO
+no GPU visible
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+$SCRATCH/lilq-run/lilq-pinn/results/package6_item6_gravity_rest1/provenance/rest_cpu_bl_gravity30_nominal_0of1_job20968428
+OpenMP library: module (/sw/eb/sw/GCCcore/13.3.0/lib64/libgomp.so.1.0.0)
+45 of 48 runs already done here (run.json of this commit): not rerun
+{"benchmark": "bl_gravity30", "size": "1024", "weight": "nominal", "method_key": "nil_n", "seed": 4, "device": "cpu", "exit": "test", "test": "change", "iterations": 28672, "time_s": 1004.358987569809, "exit_loss": 0.0018483514945129113}
+{"benchmark": "bl_gravity30", "size": "1024", "weight": "nominal", "method_key": "nil_n_adam", "seed": 4, "device": "cpu", "exit": "test", "test": "change", "iterations": 21626, "time_s": 977.002816427499, "exit_loss": 0.00042971583780596106}
+{"benchmark": "bl_gravity30", "size": "1024", "weight": "nominal", "method_key": "nil_q", "seed": 4, "device": "cpu", "exit": "test", "test": "stalled", "iterations": 14526, "time_s": 447.7393163740635, "exit_loss": 0.0029683127737534713}
+net_rest_bl_gravity30_wnominal_cpu_0of1: 48 runs in 2518 s wall-clock

@@ -1,0 +1,7 @@
+p6x report, 2026-12-16T08:25:52.936024+00:00
+
+jobs: 20966944 20966945
+
+SUs by job (Grace's rates; su_per_job.csv): 98 in all
+  20966944 lilq-p6x-preflight: 5.2 (0.22 h at 24/h), COMPLETED
+  20966945 lilq-p6x-runs: 92.7 (1.93 h at 48/h), COMPLETED

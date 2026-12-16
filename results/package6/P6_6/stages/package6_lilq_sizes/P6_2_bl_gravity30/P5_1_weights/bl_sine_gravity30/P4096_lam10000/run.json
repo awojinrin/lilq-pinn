@@ -1,0 +1,57 @@
+{
+  "N_total": 40960,
+  "N_composition": {
+    "interior": 36864,
+    "initial": 2048,
+    "left": 1024,
+    "right": 1024
+  },
+  "P_total": 4096,
+  "P_composition": {
+    "u": 4096
+  },
+  "row_weights": "Clenshaw-Curtis; boundary and initial lines lambda = 10000 x 1D weights x |e|/|dOmega|",
+  "collocation_construction": {
+    "method": "CGL tensor grid with Clenshaw-Curtis weights (P2-16 / P3-2)",
+    "ratio_target": 10
+  },
+  "basis_description": {
+    "family": "lifted plain sine in x x Chebyshev in t: S = (1 - x) + sum beta sin(i pi x) T_j",
+    "modes_per_direction": 64
+  },
+  "initial_coefficients": "zero",
+  "solver_driver": "gelsy",
+  "rcond": 2.220446049250313e-16,
+  "stopping_rule": {
+    "type": "none: K_max iterations; the termination rule is read from the log"
+  },
+  "K_max": 60,
+  "stopping_reason": "iteration_cap",
+  "first_stall_iteration": 4,
+  "device": "cpu",
+  "thread_count": 48,
+  "b2_check": {
+    "k": 1,
+    "rel_err": 1.528063706575584e-14,
+    "max_rel_err_over_run": 1.527949963522178e-10
+  },
+  "kappa_qr_raw_ratio": null,
+  "gpu_qr": null,
+  "package5": {
+    "item": "1",
+    "family": "bl_sine_gravity30",
+    "P": 4096,
+    "lam": 10000.0,
+    "rule_fires_at_step": 5,
+    "identity_scaled_max": 3.543952762374902e-16,
+    "norm_X": [
+      "u",
+      "u_x",
+      "u_xx",
+      "u_t"
+    ],
+    "n_gl": 176,
+    "wall_time_s": 2951.941800683737
+  },
+  "commit": "6e0cdf29030bd52eae627a8a784ee12eccc6815a"
+}

@@ -1,0 +1,3 @@
+job_id,job_name,alloc_tres,elapsed_h,state,su_per_hour,su,note
+20966944,lilq-p6x-preflight,"billing=24,cpu=24,mem=32G,node=1",0.2181,COMPLETED,24,5.2,
+20966945,lilq-p6x-runs,"billing=48,cpu=48,mem=360G,node=1",1.9319,COMPLETED,48,92.7,

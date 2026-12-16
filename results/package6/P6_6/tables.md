@@ -248,42 +248,42 @@
 
 | Method | Device | Size | Runs | Ended by a test | Other exits | Median time (s) | Median solver time (s) | Median L2 error | Median H^{2,1} error |
 |---|---|---|---|---|---|---|---|---|---|
-| NiL-N (L-BFGS) | cpu | 64 | 1 | 1 | - | 25.7 | 25.7 | 0.0628 | 0.891 |
-| NiL-N (L-BFGS) | cpu | 256 | 1 | 1 | - | 93.7 | 88.3 | 0.00378 | 0.167 |
-| NiL-N (L-BFGS) | cpu | 576 | 1 | 1 | - | 46.6 | 45.8 | 0.0115 | 0.225 |
-| NiL-N (L-BFGS) | cpu | 1024 | 1 | 1 | - | 452 | 452 | 0.00298 | 0.18 |
+| NiL-N (L-BFGS) | cpu | 64 | 5 | 5 | - | 32.9 | 32.9 | 0.0502 | 0.78 |
+| NiL-N (L-BFGS) | cpu | 256 | 5 | 5 | - | 98.6 | 98.6 | 0.00622 | 0.245 |
+| NiL-N (L-BFGS) | cpu | 576 | 5 | 5 | - | 277 | 277 | 0.00611 | 0.225 |
+| NiL-N (L-BFGS) | cpu | 1024 | 5 | 5 | - | 698 | 698 | 0.00298 | 0.169 |
 | NiL-N (L-BFGS) | cpu | 2500 | 1 | 0 | budget 1 | 1.2e+03 | 1.2e+03 | 0.00341 | 0.207 |
 | NiL-N (L-BFGS) | cpu | 8x20 | 1 | 0 | budget 1 | 1.2e+03 | 1.2e+03 | 0.00211 | 0.0599 |
-| NiL-N (L-BFGS) | cuda | 64 | 1 | 1 | - | 21.4 | 21.4 | 0.0608 | 0.883 |
-| NiL-N (L-BFGS) | cuda | 256 | 1 | 1 | - | 65.5 | 65.5 | 0.00699 | 0.272 |
-| NiL-N (L-BFGS) | cuda | 576 | 1 | 1 | - | 206 | 206 | 0.00747 | 0.286 |
-| NiL-N (L-BFGS) | cuda | 1024 | 1 | 1 | - | 269 | 268 | 0.00346 | 0.187 |
-| NiL-N (L-BFGS) | cuda | 2500 | 1 | 1 | - | 484 | 484 | 0.00212 | 0.124 |
-| NiL-N (L-BFGS) | cuda | 8x20 | 1 | 1 | - | 190 | 190 | 0.00492 | 0.0895 |
-| NiL-N (Adam, then L-BFGS) | cpu | 64 | 1 | 1 | - | 89 | 89 | 0.00849 | 0.223 |
-| NiL-N (Adam, then L-BFGS) | cpu | 256 | 1 | 1 | - | 174 | 174 | 0.00651 | 0.102 |
-| NiL-N (Adam, then L-BFGS) | cpu | 576 | 1 | 1 | - | 466 | 466 | 0.00128 | 0.107 |
-| NiL-N (Adam, then L-BFGS) | cpu | 1024 | 1 | 1 | - | 726 | 726 | 0.00262 | 0.128 |
-| NiL-N (Adam, then L-BFGS) | cuda | 64 | 1 | 1 | - | 134 | 134 | 0.0358 | 0.556 |
-| NiL-N (Adam, then L-BFGS) | cuda | 256 | 1 | 1 | - | 235 | 234 | 0.00736 | 0.132 |
-| NiL-N (Adam, then L-BFGS) | cuda | 576 | 1 | 1 | - | 454 | 454 | 0.00074 | 0.0713 |
-| NiL-N (Adam, then L-BFGS) | cuda | 1024 | 1 | 1 | - | 339 | 338 | 0.00231 | 0.122 |
-| NiL-N (Adam, then L-BFGS) | cuda | 2500 | 1 | 1 | - | 488 | 488 | 0.00048 | 0.0597 |
-| NiL-N (Adam, then L-BFGS) | cuda | 8x20 | 1 | 1 | - | 404 | 404 | 0.000397 | 0.0325 |
-| NiL-Q (L-BFGS) | cpu | 64 | 1 | 1 | - | 14.8 | 14.8 | 0.0716 | 0.93 |
-| NiL-Q (L-BFGS) | cpu | 256 | 1 | 1 | - | 52 | 51.8 | 0.0129 | 0.472 |
-| NiL-Q (L-BFGS) | cpu | 576 | 1 | 1 | - | 138 | 138 | 0.00728 | 0.249 |
-| NiL-Q (L-BFGS) | cpu | 1024 | 1 | 1 | - | 51.3 | 51.3 | 0.0341 | 0.728 |
-| NiL-Q (L-BFGS) | cuda | 64 | 1 | 1 | - | 39.5 | 39.5 | 0.0601 | 0.869 |
-| NiL-Q (L-BFGS) | cuda | 256 | 1 | 1 | - | 81.3 | 81.3 | 0.0125 | 0.353 |
-| NiL-Q (L-BFGS) | cuda | 576 | 1 | 1 | - | 182 | 181 | 0.00713 | 0.198 |
-| NiL-Q (L-BFGS) | cuda | 1024 | 1 | 1 | - | 164 | 164 | 0.00611 | 0.167 |
-| NiL-N (Levenberg-Marquardt) | cuda | 64 | 1 | 0 | budget 1 | 1.2e+03 | 1.2e+03 | 0.31 | 3.11e+03 |
-| NiL-N (Levenberg-Marquardt) | cuda | 256 | 1 | 1 | - | 178 | 178 | 0.000319 | 0.106 |
-| NiL-N (Levenberg-Marquardt) | cuda | 576 | 1 | 0 | budget 1 | 1.2e+03 | 1.2e+03 | 0.00258 | 0.0348 |
-| NiL-N (Levenberg-Marquardt) | cuda | 1024 | 1 | 1 | - | 132 | 132 | 0.000709 | 0.0049 |
-| NiL-N (Levenberg-Marquardt) | cuda | 2500 | 1 | 1 | - | 1.13e+03 | 1.13e+03 | 8.6e-05 | 0.00233 |
-| NiL-N (Levenberg-Marquardt) | cuda | 8x20 | 1 | 0 | budget 1 | 1.2e+03 | 1.2e+03 | 6.6e-07 | 0.000127 |
+| NiL-N (L-BFGS) | cuda | 64 | 5 | 5 | - | 39.1 | 39.1 | 0.0608 | 0.883 |
+| NiL-N (L-BFGS) | cuda | 256 | 5 | 5 | - | 141 | 141 | 0.00541 | 0.272 |
+| NiL-N (L-BFGS) | cuda | 576 | 5 | 5 | - | 222 | 222 | 0.00747 | 0.198 |
+| NiL-N (L-BFGS) | cuda | 1024 | 5 | 5 | - | 344 | 344 | 0.00346 | 0.187 |
+| NiL-N (L-BFGS) | cuda | 2500 | 3 | 3 | - | 484 | 484 | 0.00212 | 0.16 |
+| NiL-N (L-BFGS) | cuda | 8x20 | 3 | 3 | - | 194 | 194 | 0.000193 | 0.0196 |
+| NiL-N (Adam, then L-BFGS) | cpu | 64 | 5 | 5 | - | 81.7 | 81.6 | 0.0276 | 0.436 |
+| NiL-N (Adam, then L-BFGS) | cpu | 256 | 5 | 5 | - | 174 | 174 | 0.00536 | 0.131 |
+| NiL-N (Adam, then L-BFGS) | cpu | 576 | 5 | 5 | - | 516 | 516 | 0.00133 | 0.107 |
+| NiL-N (Adam, then L-BFGS) | cpu | 1024 | 5 | 5 | - | 909 | 909 | 0.00134 | 0.114 |
+| NiL-N (Adam, then L-BFGS) | cuda | 64 | 5 | 5 | - | 135 | 135 | 0.0358 | 0.556 |
+| NiL-N (Adam, then L-BFGS) | cuda | 256 | 5 | 5 | - | 235 | 234 | 0.0052 | 0.135 |
+| NiL-N (Adam, then L-BFGS) | cuda | 576 | 5 | 5 | - | 454 | 454 | 0.00154 | 0.119 |
+| NiL-N (Adam, then L-BFGS) | cuda | 1024 | 5 | 5 | - | 313 | 313 | 0.00134 | 0.11 |
+| NiL-N (Adam, then L-BFGS) | cuda | 2500 | 3 | 3 | - | 475 | 474 | 0.000527 | 0.0635 |
+| NiL-N (Adam, then L-BFGS) | cuda | 8x20 | 3 | 3 | - | 274 | 273 | 0.000397 | 0.0325 |
+| NiL-Q (L-BFGS) | cpu | 64 | 5 | 5 | - | 13.4 | 13.4 | 0.0716 | 0.93 |
+| NiL-Q (L-BFGS) | cpu | 256 | 5 | 5 | - | 69.6 | 69.6 | 0.00855 | 0.235 |
+| NiL-Q (L-BFGS) | cpu | 576 | 5 | 5 | - | 166 | 166 | 0.0049 | 0.199 |
+| NiL-Q (L-BFGS) | cpu | 1024 | 5 | 5 | - | 448 | 446 | 0.00374 | 0.197 |
+| NiL-Q (L-BFGS) | cuda | 64 | 5 | 5 | - | 39.5 | 39.5 | 0.0601 | 0.869 |
+| NiL-Q (L-BFGS) | cuda | 256 | 5 | 5 | - | 118 | 118 | 0.00636 | 0.257 |
+| NiL-Q (L-BFGS) | cuda | 576 | 5 | 5 | - | 151 | 151 | 0.00713 | 0.232 |
+| NiL-Q (L-BFGS) | cuda | 1024 | 5 | 5 | - | 203 | 203 | 0.00415 | 0.167 |
+| NiL-N (Levenberg-Marquardt) | cuda | 64 | 5 | 3 | budget 2 | 380 | 379 | 0.0636 | 3.11e+03 |
+| NiL-N (Levenberg-Marquardt) | cuda | 256 | 5 | 2 | budget 3 | 1.2e+03 | 1.2e+03 | 0.00285 | 0.484 |
+| NiL-N (Levenberg-Marquardt) | cuda | 576 | 5 | 1 | budget 4 | 1.2e+03 | 1.2e+03 | 0.00223 | 0.278 |
+| NiL-N (Levenberg-Marquardt) | cuda | 1024 | 5 | 4 | budget 1 | 114 | 114 | 0.000709 | 0.0119 |
+| NiL-N (Levenberg-Marquardt) | cuda | 2500 | 3 | 3 | - | 1.06e+03 | 1.06e+03 | 3.63e-05 | 0.00233 |
+| NiL-N (Levenberg-Marquardt) | cuda | 8x20 | 3 | 0 | budget 3 | 1.2e+03 | 1.2e+03 | 7.56e-07 | 0.000211 |
 | NiL-N (library trust region, cross-check) | cpu | 64 | 1 | 0 | budget 1 | 1.2e+03 | 1.2e+03 | 0.00819 | 0.141 |
 | NiL-N (library trust region, cross-check) | cpu | 256 | 1 | 0 | budget 1 | 1.2e+03 | 1.2e+03 | 0.000664 | 0.00984 |
 | NiL-N (library trust region, cross-check) | cpu | 576 | 1 | 0 | budget 1 | 1.2e+03 | 1.2e+03 | 0.000114 | 0.00348 |
@@ -301,6 +301,8 @@
 | LiL-Q | cpu | 1024 | 1 | 1 | - | 4.53 | 4.53 | 2.76e-05 | 0.014 |
 | LiL-Q | cpu | 1600 | 1 | 1 | - | 12.7 | 12.7 | 4.31e-06 | 0.00391 |
 | LiL-Q | cpu | 2304 | 1 | 1 | - | 43.3 | 43.3 | 8.66e-07 | 0.00114 |
+| LiL-Q | cpu | 3136 | 1 | 1 | - | 98.8 | 98.8 | 2.15e-07 | 0.000342 |
+| LiL-Q | cpu | 4096 | 1 | 1 | - | 278 | 278 | 1.06e-07 | 0.000103 |
 | LiL-Q, library solver (trf) | cpu | 64 | 1 | 1 | - | 0.861 | 0.857 | 0.0255 | 0.564 |
 | LiL-Q, library solver (trf) | cpu | 256 | 1 | 1 | - | 1.09 | 1.07 | 0.00357 | 0.179 |
 | LiL-Q, library solver (trf) | cpu | 576 | 1 | 1 | - | 2.91 | 2.84 | 0.000277 | 0.0506 |
@@ -313,42 +315,43 @@
 | LiL-N (L-BFGS) | cpu | 1024 | 1 | 1 | - | 12.2 | 12 | 2.94e-05 | 0.014 |
 | LiL-N (L-BFGS) | cpu | 1600 | 1 | 1 | - | 26.1 | 25.6 | 3.25e-05 | 0.00392 |
 | LiL-N (L-BFGS) | cpu | 2304 | 1 | 1 | - | 55.8 | 54.9 | 3.48e-05 | 0.00116 |
-| NiL-N (L-BFGS) | cpu | 64 | 1 | 1 | - | 24.7 | 24.7 | 0.0141 | 0.407 |
-| NiL-N (L-BFGS) | cpu | 256 | 1 | 1 | - | 38.3 | 36.9 | 0.0283 | 0.388 |
-| NiL-N (L-BFGS) | cpu | 576 | 1 | 1 | - | 296 | 295 | 0.0125 | 0.171 |
-| NiL-N (L-BFGS) | cpu | 1024 | 1 | 0 | budget 1 | 1.2e+03 | 1.2e+03 | 0.0125 | 0.203 |
+| NiL-N (L-BFGS) | cpu | 64 | 5 | 5 | - | 32.5 | 32.5 | 0.0301 | 0.503 |
+| NiL-N (L-BFGS) | cpu | 256 | 5 | 5 | - | 170 | 170 | 0.00584 | 0.127 |
+| NiL-N (L-BFGS) | cpu | 576 | 5 | 5 | - | 310 | 310 | 0.0125 | 0.173 |
+| NiL-N (L-BFGS) | cpu | 1024 | 5 | 3 | budget 2 | 712 | 712 | 0.0117 | 0.18 |
 | NiL-N (L-BFGS) | cpu | 2500 | 1 | 0 | budget 1 | 1.2e+03 | 1.2e+03 | 0.0245 | 0.314 |
 | NiL-N (L-BFGS) | cpu | 8x20 | 1 | 0 | budget 1 | 1.2e+03 | 1.2e+03 | 0.0098 | 0.147 |
-| NiL-N (L-BFGS) | cuda | 64 | 1 | 1 | - | 128 | 128 | 0.014 | 0.301 |
-| NiL-N (L-BFGS) | cuda | 256 | 1 | 1 | - | 285 | 285 | 0.0281 | 0.334 |
-| NiL-N (L-BFGS) | cuda | 576 | 1 | 1 | - | 319 | 319 | 0.00572 | 0.132 |
-| NiL-N (L-BFGS) | cuda | 1024 | 1 | 1 | - | 315 | 315 | 0.0105 | 0.213 |
-| NiL-N (L-BFGS) | cuda | 2500 | 1 | 0 | budget 1 | 1.2e+03 | 1.2e+03 | 0.00734 | 0.123 |
-| NiL-N (L-BFGS) | cuda | 8x20 | 1 | 1 | - | 701 | 701 | 0.000321 | 0.0165 |
-| NiL-N (Adam, then L-BFGS) | cpu | 64 | 1 | 1 | - | 110 | 110 | 0.00656 | 0.192 |
-| NiL-N (Adam, then L-BFGS) | cpu | 256 | 1 | 1 | - | 570 | 570 | 0.00906 | 0.183 |
-| NiL-N (Adam, then L-BFGS) | cpu | 576 | 1 | 1 | - | 552 | 552 | 0.01 | 0.141 |
-| NiL-N (Adam, then L-BFGS) | cpu | 1024 | 1 | 0 | budget 1 | 1.2e+03 | 1.2e+03 | 0.00794 | 0.139 |
+| NiL-N (L-BFGS) | cuda | 64 | 5 | 5 | - | 128 | 128 | 0.0174 | 0.528 |
+| NiL-N (L-BFGS) | cuda | 256 | 5 | 5 | - | 448 | 448 | 0.0196 | 0.218 |
+| NiL-N (L-BFGS) | cuda | 576 | 5 | 5 | - | 407 | 406 | 0.0143 | 0.194 |
+| NiL-N (L-BFGS) | cuda | 1024 | 5 | 5 | - | 320 | 319 | 0.00972 | 0.146 |
+| NiL-N (L-BFGS) | cuda | 2500 | 3 | 2 | budget 1 | 949 | 948 | 0.00715 | 0.106 |
+| NiL-N (L-BFGS) | cuda | 8x20 | 3 | 3 | - | 701 | 701 | 0.000321 | 0.0165 |
+| NiL-N (Adam, then L-BFGS) | cpu | 64 | 5 | 5 | - | 89.7 | 89.6 | 0.0123 | 0.234 |
+| NiL-N (Adam, then L-BFGS) | cpu | 256 | 5 | 5 | - | 428 | 428 | 0.00611 | 0.183 |
+| NiL-N (Adam, then L-BFGS) | cpu | 576 | 5 | 4 | budget 1 | 954 | 953 | 0.00914 | 0.136 |
+| NiL-N (Adam, then L-BFGS) | cpu | 1024 | 5 | 0 | budget 5 | 1.2e+03 | 1.2e+03 | 0.00623 | 0.129 |
 | NiL-N (Adam, then L-BFGS) | cpu | 2500 | 1 | 0 | budget 1 | 1.2e+03 | 1.2e+03 | 0.0299 | 0.312 |
-| NiL-N (Adam, then L-BFGS) | cuda | 64 | 1 | 1 | - | 135 | 135 | 0.0175 | 0.412 |
-| NiL-N (Adam, then L-BFGS) | cuda | 256 | 1 | 1 | - | 853 | 853 | 0.00577 | 0.131 |
-| NiL-N (Adam, then L-BFGS) | cuda | 576 | 1 | 0 | budget 1 | 1.2e+03 | 1.2e+03 | 0.00468 | 0.105 |
-| NiL-N (Adam, then L-BFGS) | cuda | 1024 | 1 | 1 | - | 981 | 981 | 0.00659 | 0.119 |
-| NiL-N (Adam, then L-BFGS) | cuda | 8x20 | 1 | 1 | - | 557 | 557 | 0.000212 | 0.0114 |
-| NiL-Q (L-BFGS) | cpu | 64 | 1 | 1 | - | 14.8 | 14.8 | 0.0436 | 0.765 |
-| NiL-Q (L-BFGS) | cpu | 256 | 1 | 1 | - | 63.3 | 62.9 | 0.0259 | 0.359 |
-| NiL-Q (L-BFGS) | cpu | 576 | 1 | 1 | - | 163 | 163 | 0.0172 | 0.196 |
-| NiL-Q (L-BFGS) | cpu | 1024 | 1 | 1 | - | 709 | 708 | 0.00146 | 0.0715 |
-| NiL-Q (L-BFGS) | cuda | 64 | 1 | 1 | - | 26.6 | 26.6 | 0.0365 | 0.597 |
-| NiL-Q (L-BFGS) | cuda | 256 | 1 | 1 | - | 106 | 106 | 0.0296 | 0.367 |
-| NiL-Q (L-BFGS) | cuda | 576 | 1 | 1 | - | 133 | 133 | 0.427 | 16.4 |
-| NiL-Q (L-BFGS) | cuda | 1024 | 1 | 1 | - | 232 | 232 | 0.0105 | 0.278 |
-| NiL-N (Levenberg-Marquardt) | cuda | 64 | 1 | 1 | - | 1.68 | 1.67 | 0.014 | 663 |
-| NiL-N (Levenberg-Marquardt) | cuda | 256 | 1 | 0 | budget 1 | 1.2e+03 | 1.2e+03 | 0.000959 | 0.0364 |
-| NiL-N (Levenberg-Marquardt) | cuda | 576 | 1 | 1 | - | 79 | 79 | 4.64e-05 | 0.396 |
-| NiL-N (Levenberg-Marquardt) | cuda | 1024 | 1 | 1 | - | 172 | 172 | 0.000254 | 233 |
-| NiL-N (Levenberg-Marquardt) | cuda | 2500 | 1 | 1 | - | 37.4 | 37.4 | 0.000148 | 0.00858 |
-| NiL-N (Levenberg-Marquardt) | cuda | 8x20 | 1 | 1 | - | 29.9 | 29.9 | 0.64 | 1.02e+06 |
+| NiL-N (Adam, then L-BFGS) | cuda | 64 | 5 | 5 | - | 114 | 114 | 0.0198 | 0.424 |
+| NiL-N (Adam, then L-BFGS) | cuda | 256 | 5 | 5 | - | 590 | 590 | 0.00376 | 0.116 |
+| NiL-N (Adam, then L-BFGS) | cuda | 576 | 5 | 4 | budget 1 | 663 | 663 | 0.00499 | 0.135 |
+| NiL-N (Adam, then L-BFGS) | cuda | 1024 | 5 | 4 | budget 1 | 981 | 981 | 0.00294 | 0.0823 |
+| NiL-N (Adam, then L-BFGS) | cuda | 2500 | 2 | 1 | budget 1 | 922 | 921 | 0.00417 | 0.0961 |
+| NiL-N (Adam, then L-BFGS) | cuda | 8x20 | 3 | 3 | - | 557 | 557 | 0.000182 | 0.00864 |
+| NiL-Q (L-BFGS) | cpu | 64 | 5 | 5 | - | 18.6 | 18.6 | 0.0264 | 0.453 |
+| NiL-Q (L-BFGS) | cpu | 256 | 5 | 5 | - | 72 | 72 | 0.0194 | 0.323 |
+| NiL-Q (L-BFGS) | cpu | 576 | 5 | 5 | - | 168 | 168 | 0.00637 | 0.196 |
+| NiL-Q (L-BFGS) | cpu | 1024 | 5 | 5 | - | 461 | 460 | 0.00825 | 0.171 |
+| NiL-Q (L-BFGS) | cuda | 64 | 5 | 5 | - | 35.4 | 35.4 | 0.0119 | 0.296 |
+| NiL-Q (L-BFGS) | cuda | 256 | 5 | 5 | - | 122 | 122 | 0.0246 | 0.367 |
+| NiL-Q (L-BFGS) | cuda | 576 | 5 | 5 | - | 171 | 171 | 0.0156 | 0.237 |
+| NiL-Q (L-BFGS) | cuda | 1024 | 5 | 5 | - | 232 | 232 | 0.00837 | 0.15 |
+| NiL-N (Levenberg-Marquardt) | cuda | 64 | 5 | 3 | budget 2 | 127 | 127 | 0.0183 | 6.12 |
+| NiL-N (Levenberg-Marquardt) | cuda | 256 | 5 | 2 | budget 3 | 1.2e+03 | 1.2e+03 | 0.0031 | 0.0579 |
+| NiL-N (Levenberg-Marquardt) | cuda | 576 | 5 | 4 | budget 1 | 79 | 79 | 0.000206 | 0.588 |
+| NiL-N (Levenberg-Marquardt) | cuda | 1024 | 5 | 2 | budget 3 | 1.2e+03 | 1.2e+03 | 0.000254 | 0.0741 |
+| NiL-N (Levenberg-Marquardt) | cuda | 2500 | 3 | 1 | budget 2 | 1.2e+03 | 1.2e+03 | 0.000148 | 0.00858 |
+| NiL-N (Levenberg-Marquardt) | cuda | 8x20 | 3 | 2 | budget 1 | 301 | 301 | 0.000262 | 133 |
 | NiL-N (library trust region, cross-check) | cpu | 64 | 1 | 1 | - | 239 | 239 | 0.00352 | 0.143 |
 | NiL-N (library trust region, cross-check) | cpu | 256 | 1 | 0 | budget 1 | 1.2e+03 | 1.2e+03 | 0.00392 | 0.107 |
 | NiL-N (library trust region, cross-check) | cpu | 576 | 1 | 0 | budget 1 | 1.2e+03 | 1.2e+03 | 3.63e-05 | 0.00252 |
@@ -413,6 +416,9 @@
 | LiL-Q | cpu | 484 | 1 | 1 | - | 0.738 | 0.738 | 1.89e-05 | 0.000754 |
 | LiL-Q | cpu | 676 | 1 | 1 | - | 1.39 | 1.39 | 8.25e-07 | 3.73e-05 |
 | LiL-Q | cpu | 900 | 1 | 1 | - | 2.7 | 2.7 | 1.9e-08 | 1.12e-06 |
+| LiL-Q | cpu | 1156 | 1 | 1 | - | 4.71 | 4.71 | 1.75e-10 | 1.67e-08 |
+| LiL-Q | cpu | 1444 | 1 | 1 | - | 8.43 | 8.43 | 3.04e-12 | 1.79e-10 |
+| LiL-Q | cpu | 1764 | 1 | 1 | - | 19.5 | 19.5 | 6.46e-14 | 5.15e-12 |
 | LiL-Q, library solver (trf) | cpu | 100 | 1 | 1 | - | 0.299 | 0.295 | 0.0485 | 0.37 |
 | LiL-Q, library solver (trf) | cpu | 196 | 1 | 1 | - | 1.15 | 1.14 | 0.00396 | 0.0704 |
 | LiL-Q, library solver (trf) | cpu | 324 | 1 | 1 | - | 2.78 | 2.74 | 0.000345 | 0.00818 |

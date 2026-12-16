@@ -3,14 +3,16 @@
     "stages": {
       "package6_item6_seed0": true,
       "package6_item6_rest1": true,
-      "package6_item6_rest2": true
+      "package6_item6_rest2": true,
+      "package6_item6_gravity_rest1": true,
+      "package6_item6_gravity_rest2": true
     },
     "passed": true
   },
   "S1": {
     "exits": {
-      "test": 1131,
-      "budget": 171
+      "test": 1355,
+      "budget": 200
     },
     "failing": [],
     "passed": true
@@ -934,6 +936,76 @@
           }
         ],
         "passed": true
+      },
+      "package6_item6_gravity_rest1/bl_gravity30": {
+        "S3": [
+          {
+            "benchmark": "bl_gravity30",
+            "P": 64,
+            "size": "64",
+            "seed": 0,
+            "n_params": 67,
+            "n_rows": 628,
+            "lbfgs_loss": 14.128450677939906,
+            "fun_dot_fun": 14.128450677939904,
+            "loss_rel_diff": 1.2572906116123867e-16,
+            "jac_rel_diff": 2.258248310303728e-11,
+            "jac_worst_column": 7.778661382319743e-10,
+            "passed": true,
+            "weight": "nominal"
+          },
+          {
+            "benchmark": "bl_gravity30",
+            "P": 64,
+            "size": "64",
+            "seed": 0,
+            "n_params": 67,
+            "n_rows": 628,
+            "lbfgs_loss": 14127.77078828766,
+            "fun_dot_fun": 14127.770788287662,
+            "loss_rel_diff": 1.2875275447233702e-16,
+            "jac_rel_diff": 2.5184559656923535e-11,
+            "jac_worst_column": 1.2364219590223685e-09,
+            "passed": true,
+            "weight": "lil"
+          }
+        ],
+        "passed": true
+      },
+      "package6_item6_gravity_rest2/bl_gravity30": {
+        "S3": [
+          {
+            "benchmark": "bl_gravity30",
+            "P": 64,
+            "size": "64",
+            "seed": 0,
+            "n_params": 67,
+            "n_rows": 628,
+            "lbfgs_loss": 14.128450677939906,
+            "fun_dot_fun": 14.128450677939904,
+            "loss_rel_diff": 1.2572906116123867e-16,
+            "jac_rel_diff": 2.258248310303728e-11,
+            "jac_worst_column": 7.778661382319743e-10,
+            "passed": true,
+            "weight": "nominal"
+          },
+          {
+            "benchmark": "bl_gravity30",
+            "P": 64,
+            "size": "64",
+            "seed": 0,
+            "n_params": 67,
+            "n_rows": 628,
+            "lbfgs_loss": 14127.77078828766,
+            "fun_dot_fun": 14127.770788287662,
+            "loss_rel_diff": 1.2875275447233702e-16,
+            "jac_rel_diff": 2.5184559656923535e-11,
+            "jac_worst_column": 1.2364219590223685e-09,
+            "passed": true,
+            "weight": "lil"
+          }
+        ],
+        "passed": true
       }
     },
     "passed": true
@@ -1423,6 +1495,62 @@
         "passed": true
       },
       {
+        "row": "bl_gravity30 P = 3136",
+        "source": "stage p6x, item 2 at p = 56 and 64 (the reply to the gravity rows, Section 2; P6_2_bl_gravity30/terminal.csv)",
+        "same_system": {
+          "residual_here": 0.000477568878231665,
+          "residual_delivered": 0.0004775688782316574,
+          "delivered_start_residual": 16.56099449592357,
+          "diff_over_start": 4.582704987473209e-19,
+          "tol": 0.0005,
+          "passed": true,
+          "first_step": {
+            "first_step_rel_diff": 1.897098629484448e-15,
+            "tol": 1e-10,
+            "passed": true,
+            "start_rel_diff": 0.0
+          }
+        },
+        "published": {
+          "xnorm_error_relative": 0.0003424841604573076
+        },
+        "measured": {
+          "xnorm_error_relative": 0.00034248416045730933
+        },
+        "rel_diff": {
+          "xnorm_error_relative": 5.065120307054461e-15
+        },
+        "passed": true
+      },
+      {
+        "row": "bl_gravity30 P = 4096",
+        "source": "stage p6x, item 2 at p = 56 and 64 (the reply to the gravity rows, Section 2; P6_2_bl_gravity30/terminal.csv)",
+        "same_system": {
+          "residual_here": 0.00014298535377675338,
+          "residual_delivered": 0.0001429853537766803,
+          "delivered_start_residual": 16.56099449592357,
+          "diff_over_start": 4.412490230795633e-18,
+          "tol": 0.0005,
+          "passed": true,
+          "first_step": {
+            "first_step_rel_diff": 1.8706655799510063e-15,
+            "tol": 1e-10,
+            "passed": true,
+            "start_rel_diff": 0.0
+          }
+        },
+        "published": {
+          "xnorm_error_relative": 0.0001026871379596179
+        },
+        "measured": {
+          "xnorm_error_relative": 0.00010268713795961453
+        },
+        "rel_diff": {
+          "xnorm_error_relative": 3.286272583805187e-14
+        },
+        "passed": true
+      },
+      {
         "row": "bratu_type P = 25",
         "source": "Package 6 item 1 (P6_1_bratu_type/terminal.csv)",
         "same_system": {
@@ -1831,9 +1959,102 @@
           "xnorm_error_relative": 6.407002850508278e-06
         },
         "passed": true
+      },
+      {
+        "row": "pb P = 1156",
+        "source": "Package 5 item 4a (P5_4_pb/terminal_4a.csv; the reply to the gravity rows, Section 2: a delivered size, reused)",
+        "same_system": {
+          "residual_here": 4.145305283791103e-08,
+          "residual_delivered": 4.145701714123602e-08,
+          "delivered_start_residual": 24.01530263618298,
+          "diff_over_start": 1.6507405236775966e-13,
+          "tol": 0.0005,
+          "passed": true,
+          "first_step": {
+            "first_step_rel_diff": 0.5953407081375222,
+            "tol": 1e-10,
+            "passed": false,
+            "start_rel_diff": 0.0
+          }
+        },
+        "published": {
+          "l2_error": 1.7451117208650433e-10,
+          "xnorm_error_relative": 1.671795573217847e-08
+        },
+        "measured": {
+          "l2_error": 1.745117106726588e-10,
+          "xnorm_error_relative": 1.6717935405066148e-08
+        },
+        "rel_diff": {
+          "l2_error": 3.0862560145848245e-06,
+          "xnorm_error_relative": 1.2158850428494252e-06
+        },
+        "passed": true
+      },
+      {
+        "row": "pb P = 1444",
+        "source": "Package 5 item 4a (P5_4_pb/terminal_4a.csv; the reply to the gravity rows, Section 2: a delivered size, reused)",
+        "same_system": {
+          "residual_here": 6.573831381410782e-10,
+          "residual_delivered": 6.57390562643365e-10,
+          "delivered_start_residual": 24.01148640332899,
+          "diff_over_start": 3.092062757817851e-16,
+          "tol": 0.0005,
+          "passed": true,
+          "first_step": {
+            "first_step_rel_diff": 0.7546650737014997,
+            "tol": 1e-10,
+            "passed": false,
+            "start_rel_diff": 0.0
+          }
+        },
+        "published": {
+          "l2_error": 3.0411365894240526e-12,
+          "xnorm_error_relative": 1.793594757161791e-10
+        },
+        "measured": {
+          "l2_error": 3.041135031272815e-12,
+          "xnorm_error_relative": 1.793598526954368e-10
+        },
+        "rel_diff": {
+          "l2_error": 5.123581896277693e-07,
+          "xnorm_error_relative": 2.101808427994161e-06
+        },
+        "passed": true
+      },
+      {
+        "row": "pb P = 1764",
+        "source": "Package 5 item 4a (P5_4_pb/terminal_4a.csv; the reply to the gravity rows, Section 2: a delivered size, reused)",
+        "same_system": {
+          "residual_here": 1.519034433905335e-11,
+          "residual_delivered": 1.5181956337829956e-11,
+          "delivered_start_residual": 24.001888300977075,
+          "diff_over_start": 3.494725547510682e-16,
+          "tol": 0.0005,
+          "passed": true,
+          "first_step": {
+            "first_step_rel_diff": 0.8208261346987137,
+            "tol": 1e-10,
+            "passed": false,
+            "start_rel_diff": 0.0
+          }
+        },
+        "published": {
+          "l2_error": 6.455355269727277e-14,
+          "xnorm_error_relative": 5.154357116962733e-12
+        },
+        "measured": {
+          "l2_error": 6.455408171473941e-14,
+          "xnorm_error_relative": 5.15439153258463e-12
+        },
+        "rel_diff": {
+          "l2_error": 8.195017075557333e-06,
+          "xnorm_error_relative": 6.676996008595512e-06
+        },
+        "passed": true
       }
     ],
-    "n": 26,
+    "n": 31,
     "tolerance": 0.0005,
     "passed": true
   },
@@ -1842,9 +2063,11 @@
     "package6_item6_rest1",
     "package6_item6_rest2",
     "package6_item6_onehidden",
-    "package6_item6_gravity_seed0"
+    "package6_item6_gravity_seed0",
+    "package6_item6_gravity_rest1",
+    "package6_item6_gravity_rest2"
   ],
-  "runs": 1302,
+  "runs": 1555,
   "one_hidden_layer": {
     "start": {
       "n": 24,

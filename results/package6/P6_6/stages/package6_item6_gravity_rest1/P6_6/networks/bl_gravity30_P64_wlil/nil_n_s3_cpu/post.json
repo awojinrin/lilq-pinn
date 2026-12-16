@@ -1,0 +1,14 @@
+{
+  "l2_error": 0.03011895733068733,
+  "l2_error_absolute": 3.6688561063098644,
+  "l2_reference": 121.8121884508855,
+  "xnorm": "H^{2,1}",
+  "xnorm_error": 5.862155370126792,
+  "xnorm_reference": 12.299638226304134,
+  "xnorm_error_relative": 0.4766120159201045,
+  "validation_interior_rms": 0.9438160719157065,
+  "validation_boundary_rms": 0.013245768007075968,
+  "n_quadrature": 30976,
+  "n_boundary": 2304,
+  "largest_lil_p": 48
+}

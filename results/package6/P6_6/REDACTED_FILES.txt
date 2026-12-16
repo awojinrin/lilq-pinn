@@ -1,6 +1,48 @@
 Files changed before publishing (see report2.md and README.md for the placeholders).
 
-Text files (273): placeholders replaced the cluster scratch paths ($SCRATCH), the user names (<user>), the allocation accounts (<account>) and the laptop host name (<laptop-host>). Nothing else changed.
+Text files (327): placeholders replaced the cluster scratch paths ($SCRATCH), the user names (<user>), the allocation accounts (<account>) and the laptop host name (<laptop-host>). Nothing else changed.
+  P6_6/stages/package6_item6_gravity_rest1/P6_6/provenance/net_rest_bl_gravity30_wlil_cpu_0of1/environment.txt
+  P6_6/stages/package6_item6_gravity_rest1/P6_6/provenance/net_rest_bl_gravity30_wlil_cpu_0of1/hardware.json
+  P6_6/stages/package6_item6_gravity_rest1/P6_6/provenance/net_rest_bl_gravity30_wnominal_cpu_0of1/environment.txt
+  P6_6/stages/package6_item6_gravity_rest1/P6_6/provenance/net_rest_bl_gravity30_wnominal_cpu_0of1/hardware.json
+  P6_6/stages/package6_item6_gravity_rest1/P6_6/provenance/net_rest_bl_gravity30_wnominal_cpu_0of1_job20968428/environment.txt
+  P6_6/stages/package6_item6_gravity_rest1/P6_6/provenance/net_rest_bl_gravity30_wnominal_cpu_0of1_job20968428/hardware.json
+  P6_6/stages/package6_item6_gravity_rest1/P6_6/provenance/net_rest_bl_gravity30_wnominal_cuda_0of2/environment.txt
+  P6_6/stages/package6_item6_gravity_rest1/P6_6/provenance/net_rest_bl_gravity30_wnominal_cuda_0of2/hardware.json
+  P6_6/stages/package6_item6_gravity_rest1/P6_6/provenance/net_rest_bl_gravity30_wnominal_cuda_1of2/environment.txt
+  P6_6/stages/package6_item6_gravity_rest1/P6_6/provenance/net_rest_bl_gravity30_wnominal_cuda_1of2/hardware.json
+  P6_6/stages/package6_item6_gravity_rest1/provenance/preflight/environment.txt
+  P6_6/stages/package6_item6_gravity_rest1/provenance/preflight/hardware.json
+  P6_6/stages/package6_item6_gravity_rest1/provenance/report/environment.txt
+  P6_6/stages/package6_item6_gravity_rest1/provenance/report/hardware.json
+  P6_6/stages/package6_item6_gravity_rest1/provenance/report_job20968430/environment.txt
+  P6_6/stages/package6_item6_gravity_rest1/provenance/report_job20968430/hardware.json
+  P6_6/stages/package6_item6_gravity_rest1/provenance/rest_cpu_bl_gravity30_lil_0of1/environment.txt
+  P6_6/stages/package6_item6_gravity_rest1/provenance/rest_cpu_bl_gravity30_lil_0of1/hardware.json
+  P6_6/stages/package6_item6_gravity_rest1/provenance/rest_cpu_bl_gravity30_nominal_0of1/environment.txt
+  P6_6/stages/package6_item6_gravity_rest1/provenance/rest_cpu_bl_gravity30_nominal_0of1/hardware.json
+  P6_6/stages/package6_item6_gravity_rest1/provenance/rest_cpu_bl_gravity30_nominal_0of1_job20968428/environment.txt
+  P6_6/stages/package6_item6_gravity_rest1/provenance/rest_cpu_bl_gravity30_nominal_0of1_job20968428/hardware.json
+  P6_6/stages/package6_item6_gravity_rest1/provenance/rest_gpu_bl_gravity30_nominal_0of2/environment.txt
+  P6_6/stages/package6_item6_gravity_rest1/provenance/rest_gpu_bl_gravity30_nominal_0of2/hardware.json
+  P6_6/stages/package6_item6_gravity_rest1/slurm_logs/lilq-p6q1-cpu-bl-gravity30-lil-1of1.20965488.out
+  P6_6/stages/package6_item6_gravity_rest1/slurm_logs/lilq-p6q1-cpu-bl-gravity30-nominal-1of1.20965486.out
+  P6_6/stages/package6_item6_gravity_rest1/slurm_logs/lilq-p6q1-cpu-bl-gravity30-nominal-1of1.20968428.out
+  P6_6/stages/package6_item6_gravity_rest1/slurm_logs/lilq-p6q1-gpu-bl-gravity30-nominal-1of1.20965487.out
+  P6_6/stages/package6_item6_gravity_rest1/slurm_logs/lilq-p6q1-preflight.20965485.out
+  P6_6/stages/package6_item6_gravity_rest1/slurm_logs/lilq-p6q1-report.20965489.out
+  P6_6/stages/package6_item6_gravity_rest2/P6_6/provenance/net_rest_bl_gravity30_wlil_cuda_0of2/environment.txt
+  P6_6/stages/package6_item6_gravity_rest2/P6_6/provenance/net_rest_bl_gravity30_wlil_cuda_0of2/hardware.json
+  P6_6/stages/package6_item6_gravity_rest2/P6_6/provenance/net_rest_bl_gravity30_wlil_cuda_1of2/environment.txt
+  P6_6/stages/package6_item6_gravity_rest2/P6_6/provenance/net_rest_bl_gravity30_wlil_cuda_1of2/hardware.json
+  P6_6/stages/package6_item6_gravity_rest2/provenance/preflight/environment.txt
+  P6_6/stages/package6_item6_gravity_rest2/provenance/preflight/hardware.json
+  P6_6/stages/package6_item6_gravity_rest2/provenance/report/environment.txt
+  P6_6/stages/package6_item6_gravity_rest2/provenance/report/hardware.json
+  P6_6/stages/package6_item6_gravity_rest2/provenance/rest_gpu_bl_gravity30_lil_0of2/environment.txt
+  P6_6/stages/package6_item6_gravity_rest2/provenance/rest_gpu_bl_gravity30_lil_0of2/hardware.json
+  P6_6/stages/package6_item6_gravity_rest2/slurm_logs/lilq-p6q2-gpu-bl-gravity30-lil-1of1.20965570.out
+  P6_6/stages/package6_item6_gravity_rest2/slurm_logs/lilq-p6q2-preflight.20965568.out
   P6_6/stages/package6_item6_gravity_seed0/P6_6/provenance/adam-large_bl_gravity30_wlil_cpu_0of1/environment.txt
   P6_6/stages/package6_item6_gravity_seed0/P6_6/provenance/adam-large_bl_gravity30_wlil_cpu_0of1/hardware.json
   P6_6/stages/package6_item6_gravity_seed0/P6_6/provenance/adam-large_bl_gravity30_wlil_cuda_0of2/environment.txt
@@ -274,6 +316,18 @@ Text files (273): placeholders replaced the cluster scratch paths ($SCRATCH), th
   P6_6/stages/package6_item6_seed0/slurm_logs/lilq-p6s-lil-pb.20948640.out
   P6_6/stages/package6_item6_seed0/slurm_logs/lilq-p6s-preflight.20948636.out
   P6_6/stages/package6_item6_seed0/slurm_logs/lilq-p6s-repeat-cpu.20948674.out
+  P6_6/stages/package6_lilq_sizes/P6_2_bl_gravity30/environment.txt
+  P6_6/stages/package6_lilq_sizes/P6_2_bl_gravity30/hardware.json
+  P6_6/stages/package6_lilq_sizes/P6_2_bl_gravity30/timing/environment.txt
+  P6_6/stages/package6_lilq_sizes/P6_2_bl_gravity30/timing/hardware.json
+  P6_6/stages/package6_lilq_sizes/provenance/preflight/environment.txt
+  P6_6/stages/package6_lilq_sizes/provenance/preflight/hardware.json
+  P6_6/stages/package6_lilq_sizes/provenance/report/environment.txt
+  P6_6/stages/package6_lilq_sizes/provenance/report/hardware.json
+  P6_6/stages/package6_lilq_sizes/provenance/runs/environment.txt
+  P6_6/stages/package6_lilq_sizes/provenance/runs/hardware.json
+  P6_6/stages/package6_lilq_sizes/slurm_logs/lilq-p6x-preflight.20966944.out
+  P6_6/stages/package6_lilq_sizes/slurm_logs/lilq-p6x-runs.20966945.out
 
 network.pt files (332): only the saved config field halton_dir (a Grace path with the user name) was rewritten to $SCRATCH/...; every weight tensor and every other entry is identical (checked after re-saving).
   P6_6/stages/package6_item6_rest1/P6_6/networks/pb_P100_wlil/nil_n_adam_s1_cpu/network.pt

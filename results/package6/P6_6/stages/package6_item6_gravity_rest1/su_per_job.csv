@@ -1,0 +1,7 @@
+job_id,job_name,alloc_tres,elapsed_h,state,su_per_hour,su,note
+20965485,lilq-p6q1-preflight,"billing=24,cpu=24,mem=32G,node=1",0.2267,COMPLETED,24,5.4,
+20965486,lilq-p6q1-cpu-bl-gravity30-nominal-1of1,"billing=48,cpu=48,mem=360G,node=1",3.9167,COMPLETED,48,188.0,
+20965487,lilq-p6q1-gpu-bl-gravity30-nominal-1of1,"billing=48,cpu=48,gres/gpu:a100=2,gres/gpu=2,mem=360G,node=1",5.48,COMPLETED,192,1052.2,
+20965488,lilq-p6q1-cpu-bl-gravity30-lil-1of1,"billing=48,cpu=48,mem=360G,node=1",5.4628,COMPLETED,48,262.2,
+20965489,lilq-p6q1-report,"billing=24,cpu=24,mem=32G,node=1",0.0444,COMPLETED,24,1.1,
+20968428,lilq-p6q1-cpu-bl-gravity30-nominal-1of1,"billing=48,cpu=48,mem=360G,node=1",0.7697,COMPLETED,48,36.9,

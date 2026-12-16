@@ -156,6 +156,32 @@
     "lilq_time_s": 43.26926074363291
   },
   {
+    "problem": "bl_gravity30",
+    "P": 3136,
+    "lilq_xnorm_error": 0.00034248416045730933,
+    "trf_xnorm_error": null,
+    "trf_over_lilq": null,
+    "lilq_l2_error": 2.1496761173875354e-07,
+    "trf_l2_error": null,
+    "trf_exit": null,
+    "trf_test": null,
+    "trf_time_s": null,
+    "lilq_time_s": 98.78278947621584
+  },
+  {
+    "problem": "bl_gravity30",
+    "P": 4096,
+    "lilq_xnorm_error": 0.00010268713795961453,
+    "trf_xnorm_error": null,
+    "trf_over_lilq": null,
+    "lilq_l2_error": 1.0624754135537271e-07,
+    "trf_l2_error": null,
+    "trf_exit": null,
+    "trf_test": null,
+    "trf_time_s": null,
+    "lilq_time_s": 278.4675115123391
+  },
+  {
     "problem": "bratu_type",
     "P": 25,
     "lilq_xnorm_error": 0.5809121350157086,
@@ -336,5 +362,44 @@
     "trf_test": "`gtol` termination condition is satisfied.",
     "trf_time_s": 3.632522638887167,
     "lilq_time_s": 2.699728788807988
+  },
+  {
+    "problem": "pb",
+    "P": 1156,
+    "lilq_xnorm_error": 1.6717935405066148e-08,
+    "trf_xnorm_error": null,
+    "trf_over_lilq": null,
+    "lilq_l2_error": 1.745117106726588e-10,
+    "trf_l2_error": null,
+    "trf_exit": null,
+    "trf_test": null,
+    "trf_time_s": null,
+    "lilq_time_s": 4.710207918658853
+  },
+  {
+    "problem": "pb",
+    "P": 1444,
+    "lilq_xnorm_error": 1.793598526954368e-10,
+    "trf_xnorm_error": null,
+    "trf_over_lilq": null,
+    "lilq_l2_error": 3.041135031272815e-12,
+    "trf_l2_error": null,
+    "trf_exit": null,
+    "trf_test": null,
+    "trf_time_s": null,
+    "lilq_time_s": 8.430502405390143
+  },
+  {
+    "problem": "pb",
+    "P": 1764,
+    "lilq_xnorm_error": 5.15439153258463e-12,
+    "trf_xnorm_error": null,
+    "trf_over_lilq": null,
+    "lilq_l2_error": 6.455408171473941e-14,
+    "trf_l2_error": null,
+    "trf_exit": null,
+    "trf_test": null,
+    "trf_time_s": null,
+    "lilq_time_s": 19.51340583898127
   }
 ]
