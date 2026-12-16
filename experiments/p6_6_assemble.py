@@ -230,7 +230,7 @@ def reused_sources(bench, package6, package5, package4, lilq_sizes=None):
                             'rule_fired': fired, 'time_s': float(t['time_s']),
                             'published': {'xnorm_error_relative': float(eX)}, 'from': words,
                             'larger': sizes is not None,
-                            'terminal': {**t, 'kappa_at_rule': _kappa_at(run_dir, t['rule_step'])} if sizes else None})
+                            'terminal': {**t, 'kappa_at_rule': _kappa_at(run_dir, t['rule_step'], P)} if sizes else None})
     elif bench == 'pb':                                         # Package 4 item 2a, seed 0
         folder = package4 / 'P4_2_pb_inclusions' / 'lilq'
         for t in _csv(folder / 'terminal.csv'):
@@ -256,13 +256,33 @@ def reused_sources(bench, package6, package5, package4, lilq_sizes=None):
     return sorted(out, key=lambda s: s['P'])
 
 
-def _kappa_at(run_dir, rule_step):
-    """The logged condition numbers at the rule step (``iterations.csv``: the retained columns' and the raw),
-    or Nones when the rule did not fire."""
+KAPPA_LOGGED = 'logged by the run'
+KAPPA_AFTER = ('computed after the run: the SVD of the system at the rule step\'s iterate (betas.npy), as the log '
+               'computes it; the log computes it only for P <= 3,200 (DEFAULT_SVD_CONDITIONING_THRESHOLD)')
+
+
+def _gravity_system_kappa(run_dir, P, k):
+    """``conditioning_via_svd`` of item 2's gravity system at iterate ``k`` of the run (its ``betas.npy``): the
+    matrix the log would have conditioned at that step."""
+    import numpy as np
+    from experiments import p5_1_weights as p51
+    from lilq.instrumentation import conditioning_via_svd
+    _, _, _, rows = p51.bl_setup('sine', 'gravity30', P, 1e4)
+    A, _ = rows.assemble(np.load(Path(run_dir) / 'betas.npy')[k])
+    return conditioning_via_svd(A)
+
+
+def _kappa_at(run_dir, rule_step, P=None, compute=_gravity_system_kappa):
+    """The condition numbers at the rule step (the retained columns' and the raw) and their source: the log
+    (``iterations.csv``), or, where the log has none (P above the log's SVD cutoff), ``compute``. Nones when the
+    rule did not fire."""
     if rule_step in ('', 'None', None):
-        return {'kappa_retained': None, 'kappa_raw': None}
+        return {'kappa_retained': None, 'kappa_raw': None, 'kappa_source': None}
     row = next(r for r in _csv(Path(run_dir) / 'iterations.csv') if int(r['k']) == int(rule_step))
-    return {k: float(row[k]) for k in ('kappa_retained', 'kappa_raw')}
+    if row['kappa_retained'] not in ('', None):
+        return {**{k: float(row[k]) for k in ('kappa_retained', 'kappa_raw')}, 'kappa_source': KAPPA_LOGGED}
+    c = compute(run_dir, P, int(rule_step))
+    return {'kappa_retained': c['kappa_retained'], 'kappa_raw': c['kappa_raw'], 'kappa_source': KAPPA_AFTER}
 
 
 def delivered_residual(folder, k):
@@ -704,7 +724,7 @@ def trf_beside_lilq(rows):
 # ---------------------------------------------------------------- the reply to the gravity rows, Section 2
 
 LARGER_COLUMNS = ('problem', 'P', 'p', 'exit', 'rule_step', 'returned_iterate', 'rank', 'kappa_retained_at_rule',
-                  'kappa_raw_at_rule', 'l2_error', 'xnorm_error', 'xnorm_name', 'l2_error_item6',
+                  'kappa_raw_at_rule', 'kappa_source', 'l2_error', 'xnorm_error', 'xnorm_name', 'l2_error_item6',
                   'xnorm_error_relative_item6', 'delta_X', 'reference_own_X', 'three_times_reference',
                   'below_three_times_reference', 'x_ratio_reported', 'xnorm_over_delta', 'setup_s', 'time_s', 'source')
 
@@ -734,12 +754,13 @@ def larger_sizes(rows):
                'time_s': r['time_s'], 'source': r['source']}
         if r['problem'] == 'pb':
             row.update(kappa_retained_at_rule=_num(t['kappa_retained_at_rule']), kappa_raw_at_rule=_num(t['kappa_raw_at_rule']),
+                       kappa_source='Package 5 item 4a (terminal_4a.csv)',
                        l2_error=_num(t['eL2']), xnorm_error=_num(t['eH2']), xnorm_name='H2', delta_X=_num(t['delta_H2']))
         else:
             gate = _num(t['gate_h21_fine_difference'])
             eX = _num(t['eX'] if fired else t['eX_last'])
             row.update(kappa_retained_at_rule=t['kappa_at_rule']['kappa_retained'],
-                       kappa_raw_at_rule=t['kappa_at_rule']['kappa_raw'],
+                       kappa_raw_at_rule=t['kappa_at_rule']['kappa_raw'], kappa_source=t['kappa_at_rule']['kappa_source'],
                        l2_error=_num(t['eL2'] if fired else t['eL2_last']), xnorm_error=eX, xnorm_name='H^{2,1}',
                        delta_X=_num(t['delta_X']), reference_own_X=gate, three_times_reference=3 * gate,
                        below_three_times_reference=bool(eX < 3 * gate), x_ratio_reported=t['x_ratio_reported'] == 'True',

@@ -226,10 +226,10 @@ def test_the_larger_gravity_sizes_come_from_stage_p6x_only(tmp_path):
     assert [(s['P'], s.get('larger')) for s in src] == [(64, False), (3136, True), (4096, True)]
     a, b = src[1], src[2]
     assert (a['returned'], a['rule_fired'], a['delivered_setup_s'], a['published']) == (5, True, 0.4, {'xnorm_error_relative': 2e-5})
-    assert a['terminal']['kappa_at_rule'] == {'kappa_retained': 104.0, 'kappa_raw': 204.0}
+    assert a['terminal']['kappa_at_rule'] == {'kappa_retained': 104.0, 'kappa_raw': 204.0, 'kappa_source': A.KAPPA_LOGGED}
     # the rule did not fire within K_max: a result, at the last iterate (the reply: "do not change settings")
     assert (b['returned'], b['rule_fired'], b['published']) == (60, False, {'xnorm_error_relative': 3e-5})
-    assert b['terminal']['kappa_at_rule'] == {'kappa_retained': None, 'kappa_raw': None}
+    assert b['terminal']['kappa_at_rule'] == {'kappa_retained': None, 'kappa_raw': None, 'kappa_source': None}
 
 
 def test_the_larger_pb_sizes_are_package_5s_delivered_runs(tmp_path):
@@ -265,10 +265,32 @@ def test_larger_sizes_flags_gravity_errors_below_three_times_the_references_own(
         t = {'rule_step': '4' if fired else 'None', 'rank_gelsy': str(P), 'eL2': '1e-7', 'eX': str(eX) if fired else '',
              'eL2_last': '' if fired else '2e-7', 'eX_last': '' if fired else str(eX), 'delta_X': '1e-6',
              'gate_h21_fine_difference': '1.38e-5', 'x_ratio_reported': 'False', 'eX_over_delta': '',
-             'kappa_at_rule': {'kappa_retained': 350.0, 'kappa_raw': 351.0} if fired else {'kappa_retained': None, 'kappa_raw': None}}
+             'kappa_at_rule': ({'kappa_retained': 350.0, 'kappa_raw': 351.0, 'kappa_source': 'x'} if fired
+                               else {'kappa_retained': None, 'kappa_raw': None, 'kappa_source': None})}
         return {'problem': 'bl_gravity30', 'size': str(P), 'iterations': 5 if fired else 60, 'l2_error': 1e-7,
                 'xnorm_error_relative': eX, 'setup_s': 0.5, 'time_s': 30.0, 'source': 's', '_larger': True, '_terminal': t}
     out = A.larger_sizes([row(4096, 5e-5, fired=False), row(3136, 2e-5), {'_larger': False}])
     assert [(o['P'], o['p'], o['below_three_times_reference']) for o in out] == [(3136, 56, True), (4096, 64, False)]
     assert out[0]['three_times_reference'] == pytest.approx(4.14e-5) and out[0]['exit'] == 'rule fired at step 4'
     assert out[1]['exit'].startswith('K_max') and out[1]['returned_iterate'] == 60 and out[1]['kappa_retained_at_rule'] is None
+
+
+def test_a_condition_number_the_log_skipped_is_computed_from_the_runs_iterate(tmp_path):
+    """Above the log's SVD cutoff (P > 3,200) the log has no condition number: it is computed after the run."""
+    (tmp_path / 'iterations.csv').write_text('k,kappa_retained,kappa_raw\n4,,\n5,,\n')
+    seen = []
+    out = A._kappa_at(tmp_path, '5', 4096, compute=lambda d, P, k: seen.append((P, k)) or
+                      {'kappa_retained': 619.0, 'kappa_raw': 619.0})
+    assert seen == [(4096, 5)] and out == {'kappa_retained': 619.0, 'kappa_raw': 619.0, 'kappa_source': A.KAPPA_AFTER}
+
+
+def test_the_computed_condition_number_is_the_logs_where_both_exist(tmp_path):
+    """Item 2's gravity system at P = 64 from zero coefficients: the after-the-run SVD equals the tracker's."""
+    import numpy as np
+    from experiments import p5_1_weights as p51
+    from lilq.instrumentation import conditioning_via_svd
+    _, _, _, rows = p51.bl_setup('sine', 'gravity30', 64, 1e4)
+    beta = np.linspace(-0.1, 0.1, 64)
+    np.save(tmp_path / 'betas.npy', np.stack([np.zeros(64), beta]))
+    A_, _ = rows.assemble(beta)
+    assert A._gravity_system_kappa(tmp_path, 64, 1) == conditioning_via_svd(A_)

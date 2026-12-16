@@ -9726,3 +9726,23 @@ is submitted only after that reply.
 - **Test note:** `test_a3_pairs.py::test_pairing_compares_each_solo_with_its_run` fails when the laptop's
   cores are saturated (1 s windows finish no evaluation; reproduced 3 of 3 under load, passes alone).
   Addendum 3's code, unchanged here.
+
+## 2026-12-16 -- the third report's assembly (the gravity seeds and the larger sizes in)
+
+- **The condition number at the rule, gravity P = 4,096:** the log has none. `LilQDiagnosticsTracker`
+  computes the SVD per iterate only for P <= 3,200 (`DEFAULT_SVD_CONDITIONING_THRESHOLD`); above it, only
+  at the final iterate, and item 2's logged runs mark none final. The assembly computes it after the run:
+  `conditioning_via_svd` of the system at the rule step's iterate (`betas.npy`), the matrix the log would
+  have conditioned (`_kappa_at`, `_gravity_system_kappa`). `lilq_sizes.csv` names the source per row
+  (`kappa_source`). Checked: at P = 3,136, step 4, the after-the-run value equals the logged one
+  (474.2681302523, both ways); a test checks the two agree on a system where both exist. No rerun.
+- **p6q1's CPU job at the network weight reached its 4 h walltime** after 45 of its 48 runs (exit 124 by
+  `until_end`; the finished runs kept). The walltime came from seed 0's times (TIMES_FILE), as planned; at
+  P = 576 L-BFGS and P = 1,024 NiL-Q seed 0 was 7.5 and 8.6 times faster than the mean of seeds 1 to 4, and
+  the job's runs took 3.6 h against 2.6 h planned. The job was resubmitted unchanged
+  (`resubmit_job.sh`, same commit, same walltime): it skipped the 45 and ran the 3 left (P = 1,024, seed 4:
+  L-BFGS, Adam then L-BFGS, NiL-Q), 46 min, 36.9 SU; all 172 of p6q1's runs are in.
+- **The reply's "eight Levenberg-Marquardt runs ... below the largest LiL-Q size":** reconstructed from the
+  exits.csv the reply was written from (1,302 rows): in L2 the count is exactly 8 (gravity: the deep network,
+  seed 0, the network weight; Poisson-Boltzmann: 7 at the LiL weight); in the norm of X it is 11. The report
+  uses L2 and says so.
