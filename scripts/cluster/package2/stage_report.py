@@ -30,7 +30,7 @@ import tarfile
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[3]
-STAGES = {'p2s1': 'package2_stage1', 'p2s2': 'package2_stage2', 'p2s2g': 'package2_stage2_gpu', 'p3': 'package3', 'p4': 'package4', 'p5': 'package5', 'p5t': 'package5_retime', 'p5a': 'package5_a2', 'p5c': 'package5_item3_cpu', 'p5g': 'package5_item3_gpu', 'p5o': 'package5_item3_openmp', 'p5k': 'package5_item3_openmp_kovasznay', 'p5r': 'package5_item3_cpu_rerun', 'p5e': 'package5_item3_c4_diagnostic', 'a3e': 'package5_a3_estimate', 'a3f': 'package5_a3_full', 'p6': 'package6', 'p6s': 'package6_item6_seed0', 'p6r1': 'package6_item6_rest1', 'p6r2': 'package6_item6_rest2', 'p6a': 'package6_item6_affinity', 'p6h': 'package6_item6_onehidden', 'p6g': 'package6_item6_gravity_seed0', 'p6q1': 'package6_item6_gravity_rest1', 'p6q2': 'package6_item6_gravity_rest2'}
+STAGES = {'p2s1': 'package2_stage1', 'p2s2': 'package2_stage2', 'p2s2g': 'package2_stage2_gpu', 'p3': 'package3', 'p4': 'package4', 'p5': 'package5', 'p5t': 'package5_retime', 'p5a': 'package5_a2', 'p5c': 'package5_item3_cpu', 'p5g': 'package5_item3_gpu', 'p5o': 'package5_item3_openmp', 'p5k': 'package5_item3_openmp_kovasznay', 'p5r': 'package5_item3_cpu_rerun', 'p5e': 'package5_item3_c4_diagnostic', 'a3e': 'package5_a3_estimate', 'a3f': 'package5_a3_full', 'p6': 'package6', 'p6s': 'package6_item6_seed0', 'p6r1': 'package6_item6_rest1', 'p6r2': 'package6_item6_rest2', 'p6a': 'package6_item6_affinity', 'p6h': 'package6_item6_onehidden', 'p6g': 'package6_item6_gravity_seed0', 'p6q1': 'package6_item6_gravity_rest1', 'p6q2': 'package6_item6_gravity_rest2', 'p6x': 'package6_lilq_sizes'}
 
 
 def _wave_report():

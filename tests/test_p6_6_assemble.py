@@ -195,3 +195,80 @@ def test_reused_sources_of_the_gravity_case_take_item_2s_sine_runs_at_weight_1e4
         (64, 5, True, 0.03, 0.008, False)
     assert s['dir'] == item2 / 'P5_1_weights' / 'bl_sine_gravity30' / 'P64_lam10000'
     assert s['published'] == {'xnorm_error_relative': 0.57}
+
+
+# ---------------------------------------------------------------- the reply to the gravity rows, Section 2
+
+def _gravity_item2(root, rows, sizes):
+    item2 = root / 'P6_2_bl_gravity30'
+    item2.mkdir(parents=True)
+    head = ('family,P,lam,rule_step,returned_iterate,eL2,eX,eL2_last,eX_last,rank_gelsy,delta_X,'
+            'gate_h21_fine_difference,x_ratio_reported,eX_over_delta,time_s\n')
+    (item2 / 'terminal.csv').write_text(head + '\n'.join(rows) + '\n')
+    for P, setup in sizes:
+        t = item2 / 'timing' / f'bl_sine_gravity30_P{P}'
+        t.mkdir(parents=True)
+        (t / 'run.json').write_text(json.dumps({'setup_s': setup}))
+        d = item2 / 'P5_1_weights' / 'bl_sine_gravity30' / f'P{P}_lam10000'
+        d.mkdir(parents=True)
+        (d / 'iterations.csv').write_text('k,kappa_retained,kappa_raw\n' + ''.join(f'{k},{100 + k},{200 + k}\n' for k in range(61)))
+
+
+def test_the_larger_gravity_sizes_come_from_stage_p6x_only(tmp_path):
+    delivered, p6x = tmp_path / 'p6', tmp_path / 'p6x'
+    _gravity_item2(delivered, ['bl_sine_gravity30,64,10000.0,4,5,1e-3,0.57,,,64,0.5,1.38e-5,True,1.1,0.03'], [(64, 0.008)])
+    _gravity_item2(p6x, ['bl_sine_gravity30,3136,10000.0,4,5,1e-7,2e-5,,,3136,1e-5,1.38e-5,False,,30.0',
+                         'bl_sine_gravity30,4096,10000.0,None,None,1e-7,,2e-7,3e-5,4096,1e-6,1.38e-5,False,,90.0',
+                         'bl_sine_gravity30,64,10000.0,4,5,1e-3,0.57,,,64,0.5,1.38e-5,True,1.1,0.03'],
+                   [(3136, 0.4), (4096, 0.9), (64, 0.008)])
+    assert [s['P'] for s in A.reused_sources('bl_gravity30', delivered, tmp_path, tmp_path)] == [64]
+    src = A.reused_sources('bl_gravity30', delivered, tmp_path, tmp_path, lilq_sizes=p6x)
+    assert [(s['P'], s.get('larger')) for s in src] == [(64, False), (3136, True), (4096, True)]
+    a, b = src[1], src[2]
+    assert (a['returned'], a['rule_fired'], a['delivered_setup_s'], a['published']) == (5, True, 0.4, {'xnorm_error_relative': 2e-5})
+    assert a['terminal']['kappa_at_rule'] == {'kappa_retained': 104.0, 'kappa_raw': 204.0}
+    # the rule did not fire within K_max: a result, at the last iterate (the reply: "do not change settings")
+    assert (b['returned'], b['rule_fired'], b['published']) == (60, False, {'xnorm_error_relative': 3e-5})
+    assert b['terminal']['kappa_at_rule'] == {'kappa_retained': None, 'kappa_raw': None}
+
+
+def test_the_larger_pb_sizes_are_package_5s_delivered_runs(tmp_path):
+    p4 = tmp_path / 'p4' / 'P4_2_pb_inclusions' / 'lilq'
+    p4.mkdir(parents=True)
+    (p4 / 'terminal.csv').write_text('p,P,seed,rule_step,returned_iterate,median_time_s,eL2,eH2\n10,100,0,3,4,0.1,0.05,0.4\n')
+    p5 = tmp_path / 'p5' / 'P5_4_pb'
+    p5.mkdir(parents=True)
+    (p5 / 'terminal_4a.csv').write_text('p,P,seed,rule_step,returned_iterate,median_time_s,eL2,eH2\n'
+                                        '34,1156,0,4,5,4.7,1.7e-10,1.7e-8\n34,1156,1,4,5,4.6,1.7e-10,1.5e-8\n'
+                                        '42,1764,0,5,6,19.5,6.5e-14,5.2e-12\n')
+    src = A.reused_sources('pb', tmp_path, tmp_path / 'p5', tmp_path / 'p4')
+    assert [(s['P'], s.get('larger', False), s['build_in_time'], s['delivered_setup_s']) for s in src] == \
+        [(100, False, True, None), (1156, True, True, None), (1764, True, True, None)]
+    assert src[2]['dir'] == p5 / 'lilq' / 'p42_seed0' and src[2]['returned'] == 6 and src[2]['time_s'] == 19.5
+    assert 'reused' in src[2]['from'] and 'Package 5 item 4a' in src[2]['from']
+
+
+def test_setup_s_without_a_trf_run_is_the_runs_own_build_or_empty_when_timed_inside():
+    lil = A.LILQ_LABEL
+    rows = [{'problem': 'bl_gravity30', 'method': lil, 'size': '4096', 'note': 'n', '_delivered_setup_s': 0.9},
+            {'problem': 'pb', 'method': lil, 'size': '1764', 'note': 'n', '_build_in_time': True, '_delivered_setup_s': None},
+            {'problem': 'bl_gravity30', 'method': lil, 'size': '64', 'note': 'n', '_delivered_setup_s': 0.008},
+            {'problem': 'bl_gravity30', 'method': 'LiL-Q, library solver (trf)', 'size': '64', 'setup_s': 0.02, 'note': ''}]
+    A.fill_lilq_setup(rows)
+    assert rows[0]['setup_s'] == 0.9 and "own recorded build" in rows[0]['note']
+    assert rows[1]['setup_s'] is None and 'no trf run at this size' in rows[1]['note']
+    assert rows[2]['setup_s'] == 0.02                       # a trf run of the same size: as delivered (unchanged)
+
+
+def test_larger_sizes_flags_gravity_errors_below_three_times_the_references_own():
+    def row(P, eX, fired=True):
+        t = {'rule_step': '4' if fired else 'None', 'rank_gelsy': str(P), 'eL2': '1e-7', 'eX': str(eX) if fired else '',
+             'eL2_last': '' if fired else '2e-7', 'eX_last': '' if fired else str(eX), 'delta_X': '1e-6',
+             'gate_h21_fine_difference': '1.38e-5', 'x_ratio_reported': 'False', 'eX_over_delta': '',
+             'kappa_at_rule': {'kappa_retained': 350.0, 'kappa_raw': 351.0} if fired else {'kappa_retained': None, 'kappa_raw': None}}
+        return {'problem': 'bl_gravity30', 'size': str(P), 'iterations': 5 if fired else 60, 'l2_error': 1e-7,
+                'xnorm_error_relative': eX, 'setup_s': 0.5, 'time_s': 30.0, 'source': 's', '_larger': True, '_terminal': t}
+    out = A.larger_sizes([row(4096, 5e-5, fired=False), row(3136, 2e-5), {'_larger': False}])
+    assert [(o['P'], o['p'], o['below_three_times_reference']) for o in out] == [(3136, 56, True), (4096, 64, False)]
+    assert out[0]['three_times_reference'] == pytest.approx(4.14e-5) and out[0]['exit'] == 'rule fired at step 4'
+    assert out[1]['exit'].startswith('K_max') and out[1]['returned_iterate'] == 60 and out[1]['kappa_retained_at_rule'] is None

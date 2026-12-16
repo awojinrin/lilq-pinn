@@ -38,7 +38,7 @@ def _text(name):
 
 def test_job_scripts_their_classes_and_the_su_plan():
     js = GEN.jobs()
-    assert {p.stem for p in P6.glob('*.slurm')} == set(JOBS) == {n[:-6] for n in js}
+    assert {p.stem for p in P6.glob('p6_*.slurm')} == set(JOBS) == {n[:-6] for n in js}
     for name, cls in CLASS.items():
         t = _text(name)
         assert re.search(rf'^# lilq-resources: {cls} ', t, re.M), name
@@ -154,7 +154,7 @@ def test_every_input_is_checked_and_exists_in_the_package5_and_package4_results(
 def test_p6_is_a_stage_of_the_cluster_scripts():
     cluster = REPO / 'scripts' / 'cluster'
     assert 'p6)   export PKG="$RESULTS/package6"' in (cluster / 'env.sh').read_text()
-    assert '|a3e|a3f|p6|p6s|p6r1|p6r2|p6a|p6h|p6g|p6q1|p6q2)$' in (cluster / 'sbatch.sh').read_text()
+    assert '|a3e|a3f|p6|p6s|p6r1|p6r2|p6a|p6h|p6g|p6q1|p6q2|p6x)$' in (cluster / 'sbatch.sh').read_text()
     assert 'LILQ_WAVE" == p6' in (cluster / 'submit_lib.sh').read_text()
     assert _module('stage_report', cluster / 'package2' / 'stage_report.py').STAGES['p6'] == 'package6'
 

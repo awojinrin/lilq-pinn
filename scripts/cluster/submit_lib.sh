@@ -71,6 +71,9 @@ confirm_balance() {   # confirm_balance <the advisor's SU estimate for this wave
         local dir=package6_item6_gravity_rest${LILQ_WAVE#p6q}
         what="Package 6, item 6, the gravity case's remaining seeds, part ${LILQ_WAVE#p6q}"
         echo "Package 6, item 6, the gravity case's remaining seeds, part ${LILQ_WAVE#p6q} (results/$dir), code at $(code_commit)."
+    elif [[ "$LILQ_WAVE" == p6x ]]; then   # Package 6: LiL-Q at the larger gravity sizes (the reply to the gravity rows, Section 2)
+        what="Package 6, LiL-Q at the larger gravity sizes"
+        echo "Package 6, LiL-Q at the larger gravity sizes (results/package6_lilq_sizes), code at $(code_commit)."
     elif [[ "$LILQ_WAVE" == p6g ]]; then   # Package 6, item 6: the gravity case's LiL runs and seed 0
         what="Package 6, item 6, the gravity case's LiL runs and seed 0"
         echo "Package 6, item 6, the gravity case's LiL runs and seed 0 (results/package6_item6_gravity_seed0), code at $(code_commit)."

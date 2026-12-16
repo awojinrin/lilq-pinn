@@ -48,6 +48,7 @@ Usage::
 import argparse
 import csv
 import json
+import math
 import os
 import shutil
 import statistics
@@ -161,9 +162,18 @@ def _csv(path):
         return list(csv.DictReader(fh))
 
 
-def reused_sources(bench, package6, package5, package4):
+# The advisor's reply to the gravity rows (15 December 2026), Section 2: LiL-Q at larger sizes, added to
+# exits.csv. Poisson-Boltzmann p = 34, 38, 42 (seed 0, Package 4 item 2a's protocol) were delivered by
+# Package 5's item 4a and are reused ("If a size was already delivered ..., reuse it"); gravity p = 56, 64 are
+# stage p6x's runs (item 2's code, ``p6_2_bl_gravity30.EXTENSION_SIZES``).
+REPLY_SIZES = 'the reply to the gravity rows, Section 2'
+PB_LARGER_P = (34, 38, 42)
+
+
+def reused_sources(bench, package6, package5, package4, lilq_sizes=None):
     """The delivered LiL-Q runs 8.3 reuses for ``bench``: one dict per size with the folder of the stored
-    iterates, the returned iterate, the rule step, the delivered time and the delivered errors."""
+    iterates, the returned iterate, the rule step, the delivered time and the delivered errors. With
+    ``lilq_sizes`` (stage p6x's extracted root), the larger sizes of the reply to the gravity rows too."""
     package6, package5, package4 = Path(package6), Path(package5), Path(package4)
     out = []
     if bench == 'bratu_type':                                  # item 1 at weight 10^4, N/P = 10
@@ -196,16 +206,31 @@ def reused_sources(bench, package6, package5, package4):
                             'published': {'xnorm_error_relative': float(t['eX'])},
                             'from': 'Package 6 item 2 (P6_2_bl_gravity30/terminal.csv)'})
     elif bench == 'bl_gravity30':                               # item 2, lifted sine, weight 10^4, p = 8 to 48
-        for t in _csv(package6 / 'P6_2_bl_gravity30' / 'terminal.csv'):
-            if t['family'] == 'bl_sine_gravity30' and float(t['lam']) == 1e4:
+        from experiments.p6_2_bl_gravity30 import EXTENSION_SIZES
+        for root, sizes, words in ((package6, None, 'Package 6 item 2 (P6_2_bl_gravity30/terminal.csv)'),
+                                   (lilq_sizes, EXTENSION_SIZES,
+                                    f'stage p6x, item 2 at p = 56 and 64 ({REPLY_SIZES}; P6_2_bl_gravity30/terminal.csv)')):
+            if root is None:
+                continue
+            root = Path(root)
+            for t in _csv(root / 'P6_2_bl_gravity30' / 'terminal.csv'):
+                if t['family'] != 'bl_sine_gravity30' or float(t['lam']) != 1e4:
+                    continue
                 P = int(t['P'])
-                timing = json.loads((package6 / 'P6_2_bl_gravity30' / 'timing' / f'bl_sine_gravity30_P{P}' / 'run.json').read_text())
+                if (sizes is None) == (P in EXTENSION_SIZES):      # each size from its own source only
+                    continue
+                timing = json.loads((root / 'P6_2_bl_gravity30' / 'timing' / f'bl_sine_gravity30_P{P}' / 'run.json').read_text())
+                run_dir = root / 'P6_2_bl_gravity30' / 'P5_1_weights' / 'bl_sine_gravity30' / f'P{P}_lam10000'
+                fired = t['rule_step'] not in ('', 'None')
+                # a run the rule did not stop within K_max is a result (the reply, Section 2): its last iterate
+                returned = int(t['returned_iterate']) if fired else len(_csv(run_dir / 'iterations.csv')) - 1
+                eX = t['eX'] if fired else t['eX_last']
                 out.append({'delivered_setup_s': timing.get('setup_s'), 'build_in_time': False,
-                            'P': P, 'dir': package6 / 'P6_2_bl_gravity30' / 'P5_1_weights' / 'bl_sine_gravity30' /
-                            f'P{P}_lam10000', 'returned': int(t['returned_iterate']), 'rule_step': t['rule_step'],
-                            'rule_fired': t['rule_step'] not in ('', 'None'), 'time_s': float(t['time_s']),
-                            'published': {'xnorm_error_relative': float(t['eX'])},
-                            'from': 'Package 6 item 2 (P6_2_bl_gravity30/terminal.csv)'})
+                            'P': P, 'dir': run_dir, 'returned': returned, 'rule_step': t['rule_step'],
+                            'rule_fired': fired, 'time_s': float(t['time_s']),
+                            'published': {'xnorm_error_relative': float(eX)}, 'from': words,
+                            'larger': sizes is not None,
+                            'terminal': {**t, 'kappa_at_rule': _kappa_at(run_dir, t['rule_step'])} if sizes else None})
     elif bench == 'pb':                                         # Package 4 item 2a, seed 0
         folder = package4 / 'P4_2_pb_inclusions' / 'lilq'
         for t in _csv(folder / 'terminal.csv'):
@@ -216,9 +241,28 @@ def reused_sources(bench, package6, package5, package4):
                             'time_s': float(t['median_time_s']),
                             'published': {'l2_error': float(t['eL2']), 'xnorm_error_relative': float(t['eH2'])},
                             'from': 'Package 4 item 2a (P4_2_pb_inclusions/lilq/terminal.csv)'})
+        folder = package5 / 'P5_4_pb' / 'lilq'                 # Package 5 item 4a: Package 4 item 2a at p = 34 to 42
+        for t in _csv(package5 / 'P5_4_pb' / 'terminal_4a.csv'):
+            if t['seed'] == '0' and int(t['p']) in PB_LARGER_P:
+                out.append({'P': int(t['P']), 'dir': folder / f"p{t['p']}_seed0", 'returned': int(t['returned_iterate']),
+                            'delivered_setup_s': None, 'build_in_time': True,          # Package 4's run_timing
+                            'rule_step': t['rule_step'], 'rule_fired': t['rule_step'] not in ('', 'None'),
+                            'time_s': float(t['median_time_s']),
+                            'published': {'l2_error': float(t['eL2']), 'xnorm_error_relative': float(t['eH2'])},
+                            'from': f'Package 5 item 4a (P5_4_pb/terminal_4a.csv; {REPLY_SIZES}: a delivered size, reused)',
+                            'larger': True, 'terminal': t})
     else:
         raise ValueError(f'no reused LiL-Q rows for {bench!r}')
     return sorted(out, key=lambda s: s['P'])
+
+
+def _kappa_at(run_dir, rule_step):
+    """The logged condition numbers at the rule step (``iterations.csv``: the retained columns' and the raw),
+    or Nones when the rule did not fire."""
+    if rule_step in ('', 'None', None):
+        return {'kappa_retained': None, 'kappa_raw': None}
+    row = next(r for r in _csv(Path(run_dir) / 'iterations.csv') if int(r['k']) == int(rule_step))
+    return {k: float(row[k]) for k in ('kappa_retained', 'kappa_raw')}
 
 
 def delivered_residual(folder, k):
@@ -249,13 +293,14 @@ def system_check(prob, betas, k, folder):
             'first_step': lil.same_system(prob, betas)}
 
 
-def reused_rows(benches, refs, package6, package5, package4, reference_dir, points_dir):
+def reused_rows(benches, refs, package6, package5, package4, reference_dir, points_dir, lilq_sizes=None):
     """One row per reused LiL-Q run: its delivered returned iterate measured on this item's system, with
-    ``same_system`` and the published errors beside the measured ones (for S6)."""
+    ``same_system`` and the published errors beside the measured ones (for S6). ``lilq_sizes``: see
+    ``reused_sources``."""
     from experiments import p6_6_lil as lil
     rows = []
     for bench in benches:
-        for s in reused_sources(bench, package6, package5, package4):
+        for s in reused_sources(bench, package6, package5, package4, lilq_sizes):
             prob = lil.problem(bench, s['P'], package6, reference_dir, points_dir)
             betas = np.load(s['dir'] / 'betas.npy')
             beta = betas[s['returned']]
@@ -267,11 +312,13 @@ def reused_rows(benches, refs, package6, package5, package4, reference_dir, poin
                          'exit': 'test' if s['rule_fired'] else 'K_max', 'test': 'rule fired' if s['rule_fired'] else '',
                          'iterations': s['returned'], 'evaluations': None, 'time_s': s['time_s'], 'solver_s': s['time_s'],
                          'exit_loss': float(r @ r), **m, 'job': '', 'commit': '', 'source': s['from'],
-                         'note': 'reused (8.3): time to the rule by the paper protocol (median of three)',
+                         'note': (f'{REPLY_SIZES}: a larger LiL-Q size' if s.get('larger') else 'reused (8.3)')
+                                 + ': time to the rule by the paper protocol (median of three)',
                          '_same_system': system_check(prob, betas, s['returned'], s['dir']),
                          '_published': s['published'],
                          '_rule_step': s['rule_step'], '_build_in_time': s['build_in_time'],
-                         '_delivered_setup_s': s['delivered_setup_s']})
+                         '_delivered_setup_s': s['delivered_setup_s'], '_larger': bool(s.get('larger')),
+                         '_terminal': s.get('terminal')})
     return rows
 
 
@@ -280,7 +327,9 @@ def fill_lilq_setup(rows):
     system, taken from the ``trf`` run of the same size (8.3), which builds the same system (S6 checks it is
     the delivered run's). Where the delivered time already includes the build (Package 4's ``run_timing``
     builds the system inside the timed region), ``setup_s`` stays empty, so that the build is not counted
-    twice. The note says which, with the delivered run's own build where it recorded one."""
+    twice. The note says which, with the delivered run's own build where it recorded one. With no ``trf`` run at
+    the size (the larger sizes of the reply to the gravity rows), the run's own recorded build is ``setup_s``
+    (that reply: "with setup_s recorded"); where the time includes the build, it stays empty."""
     trf = {(r['problem'], str(r['size'])): r for r in rows if r['method'] == 'LiL-Q, library solver (trf)'}
     for r in rows:
         if r['method'] != LILQ_LABEL or r.get('_set') == 'rf':
@@ -291,11 +340,15 @@ def fill_lilq_setup(rows):
         if r.get('_build_in_time'):
             r['setup_s'] = None
             r['note'] += ('; setup_s empty: the delivered time already includes the system build (Package 4 timed it '
-                          f'inside the protocol); the trf run builds the same system in {trf_s:.3g} s')
+                          'inside the protocol)' + (f'; the trf run builds the same system in {trf_s:.3g} s'
+                                                    if trf_s is not None else '; no trf run at this size'))
         elif trf_s is not None:
             r['setup_s'] = trf_s
             r['note'] += ('; setup_s: the trf run of the same size builds the same system (S6)'
                           + (f'; the delivered run recorded its own build: {float(own):.3g} s' if own is not None else ''))
+        elif own is not None:
+            r['setup_s'] = float(own)
+            r['note'] += "; setup_s: the run's own recorded build (no trf run at this size)"
         else:
             r['setup_s'] = None
             r['note'] += '; setup_s empty: no trf run at this size'
@@ -648,17 +701,68 @@ def trf_beside_lilq(rows):
     return out
 
 
+# ---------------------------------------------------------------- the reply to the gravity rows, Section 2
+
+LARGER_COLUMNS = ('problem', 'P', 'p', 'exit', 'rule_step', 'returned_iterate', 'rank', 'kappa_retained_at_rule',
+                  'kappa_raw_at_rule', 'l2_error', 'xnorm_error', 'xnorm_name', 'l2_error_item6',
+                  'xnorm_error_relative_item6', 'delta_X', 'reference_own_X', 'three_times_reference',
+                  'below_three_times_reference', 'x_ratio_reported', 'xnorm_over_delta', 'setup_s', 'time_s', 'source')
+
+
+def _num(v):
+    return None if v in ('', 'None', None) else float(v)
+
+
+def larger_sizes(rows):
+    """One row per LiL-Q run of the reply's Section 2, as returned: the rule's exit, the rank and the condition
+    number at the rule, the errors in L2 and in the norm of X by the item's own protocol (item 2's: against
+    the finite-difference reference and the fine reference p = 88; Package 4 item 2a's: L2 and H2 on the
+    70 x 420 polar rule), beside this item's measures of 8.6. Gravity: item 2's factor-of-three rule
+    (``x_ratio_reported``: a ratio only where delta_X exceeds three times the fine references' own
+    difference) and the reply's flag, an error below three times that difference (1.38e-5 in H^{2,1})."""
+    out = []
+    for r in rows:
+        if not r.get('_larger'):
+            continue
+        t, P = r['_terminal'], int(r['size'])
+        fired = t['rule_step'] not in ('', 'None')
+        row = {'problem': r['problem'], 'P': P, 'p': int(round(math.sqrt(P))),
+               'exit': f"rule fired at step {t['rule_step']}" if fired else 'K_max (the rule did not fire)',
+               'rule_step': _num(t['rule_step']), 'returned_iterate': r['iterations'],
+               'rank': _num(t['rank_gelsy']), 'l2_error_item6': r['l2_error'],
+               'xnorm_error_relative_item6': r['xnorm_error_relative'], 'setup_s': r.get('setup_s'),
+               'time_s': r['time_s'], 'source': r['source']}
+        if r['problem'] == 'pb':
+            row.update(kappa_retained_at_rule=_num(t['kappa_retained_at_rule']), kappa_raw_at_rule=_num(t['kappa_raw_at_rule']),
+                       l2_error=_num(t['eL2']), xnorm_error=_num(t['eH2']), xnorm_name='H2', delta_X=_num(t['delta_H2']))
+        else:
+            gate = _num(t['gate_h21_fine_difference'])
+            eX = _num(t['eX'] if fired else t['eX_last'])
+            row.update(kappa_retained_at_rule=t['kappa_at_rule']['kappa_retained'],
+                       kappa_raw_at_rule=t['kappa_at_rule']['kappa_raw'],
+                       l2_error=_num(t['eL2'] if fired else t['eL2_last']), xnorm_error=eX, xnorm_name='H^{2,1}',
+                       delta_X=_num(t['delta_X']), reference_own_X=gate, three_times_reference=3 * gate,
+                       below_three_times_reference=bool(eX < 3 * gate), x_ratio_reported=t['x_ratio_reported'] == 'True',
+                       xnorm_over_delta=_num(t['eX_over_delta']))
+        out.append(row)
+    return sorted(out, key=lambda o: (o['problem'], o['P']))
+
+
 # ---------------------------------------------------------------- the assembly
 
-def assemble(out, grace_roots, package5, package4, reference_dir, points_dir=None, recompute=False):
+def assemble(out, grace_roots, package5, package4, reference_dir, points_dir=None, recompute=False, lilq_sizes=None):
+    """``lilq_sizes``: stage p6x's extracted root (the reply to the gravity rows, Section 2); with it, the larger
+    LiL-Q sizes join exits.csv and ``lilq_sizes.csv`` is written. The Poisson-Boltzmann systems are built from
+    Package 5's shipped points (``data/package5``: 16,000 per seed, of which Package 4's 8,000 are the first;
+    p = 42 needs 14,112)."""
     out = Path(out)
-    points_dir = points_dir or Path(_proj) / 'data' / 'package4'
+    points_dir = points_dir or Path(_proj) / 'data' / 'package5'
     roots = copy_stages(grace_roots, out)
     refs = References(out, package5, reference_dir)
     net = post.network_rows(roots, refs.measures, refs.grid, recompute=recompute)
     lil = lil_rows(roots, refs, recompute)
     benches = sorted({r['problem'] for r in lil})
-    reused = reused_rows(benches, refs, out, package5, package4, reference_dir, points_dir)
+    reused = reused_rows(benches, refs, out, package5, package4, reference_dir, points_dir, lilq_sizes)
     rf = rf_lilq_rows(roots, refs, package5) + rf_rows(roots, refs, recompute)
     rows = fill_lilq_setup(reused + lil + net + rf)
     item = out / ITEM
@@ -672,6 +776,10 @@ def assemble(out, grace_roots, package5, package4, reference_dir, points_dir=Non
     if rf_tab:
         (item / 'rf_beside_lilq.json').write_text(json.dumps(rf_beside_lilq(rows), indent=2, default=float) + '\n',
                                                    newline='\n')
+    larger = larger_sizes(rows)
+    if larger:
+        from experiments.a3_errors import write_exits as write_rows
+        write_rows(item / 'lilq_sizes.csv', larger, LARGER_COLUMNS)
     (item / 'trf_beside_lilq.json').write_text(json.dumps(trf_beside_lilq(rows), indent=2, default=float) + '\n',
                                                 newline='\n')
     checks = {'K1_networks': k1(roots), 'S1': s1(rows), 'S2': s2(roots, package5), 'S3': s3(roots), 'S5': s5(roots),
@@ -693,8 +801,10 @@ def main(argv=None):
     ap.add_argument('--package4', required=True)
     ap.add_argument('--reference-dir', required=True, help="Package 2 stage 2's reference folder")
     ap.add_argument('--recompute', action='store_true', help='compute every post.json again')
+    ap.add_argument('--lilq-sizes', help="stage p6x's extracted root (the reply to the gravity rows, Section 2)")
     a = ap.parse_args(argv)
-    rows, checks = assemble(a.out, a.grace, a.package5, a.package4, a.reference_dir, recompute=a.recompute)
+    rows, checks = assemble(a.out, a.grace, a.package5, a.package4, a.reference_dir, recompute=a.recompute,
+                            lilq_sizes=a.lilq_sizes)
     print(json.dumps({k: (v.get('passed') if isinstance(v, dict) else v) for k, v in checks.items()}, indent=2))
     return 0
 

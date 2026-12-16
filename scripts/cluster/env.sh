@@ -76,6 +76,7 @@ case "$LILQ_WAVE" in
     p6g)  export PKG="$RESULTS/package6_item6_gravity_seed0" ;;  # Package 6, item 6: the gravity case's LiL runs and seed 0 (Section 10, step 6)
     p6q1) export PKG="$RESULTS/package6_item6_gravity_rest1" ;;  # Package 6, item 6: the gravity case's remaining seeds, the jobs on the FY2027 account (Section 10, step 7)
     p6q2) export PKG="$RESULTS/package6_item6_gravity_rest2" ;;  # Package 6, item 6: the gravity case's remaining seeds, the jobs on the second account (Section 10, step 7)
+    p6x)  export PKG="$RESULTS/package6_lilq_sizes" ;;  # Package 6: LiL-Q at the larger gravity sizes (the reply to the gravity rows, 15 December 2026, Section 2)
     *)    export PKG="$RESULTS/wave$LILQ_WAVE" ;;
 esac
 export A="$PKG/A_calibration" B="$PKG/B_instrumentation" C="$PKG/C_oversampling"

@@ -29,6 +29,9 @@ results root, so the layout under ``<out>/P6_2_bl_gravity30/`` is Package 5 item
 - ``summarize``: per run the rule step, stall level, L2 and H^{2,1} errors with delta_P (``gelsy``
   and ``gelsd``) and their ratios, the time; an H^{2,1} ratio only where delta_X exceeds the fine
   references' difference three times (``x_ratio_reported``), as before;
+- **The larger sizes** (the advisor's reply to the gravity rows, 15 December 2026, Section 2): ``runs``
+  and ``time`` with ``--family bl_sine_gravity30 --P 3136 4096`` (``EXTENSION_SIZES``; never run unless
+  named); ``summarize`` includes them where present;
 - ``plot``: the reference at t = 0, T/2, T on 401 points and on the 201 x 201 space-time grid.
 
 Usage::
@@ -71,6 +74,10 @@ SIZES = tuple(p * p for p in (8, 16, 24, 32, 40, 48))
 OTHER_WEIGHTS = (10.0, 1e3, 1e6)
 OTHER_SIZES = tuple(p * p for p in (8, 16, 24, 32))
 VISCOUS_SIZES = (1600, 2304)
+# The advisor's reply to the gravity rows (15 December 2026), Section 2: LiL-Q only at p = 56 and 64, the
+# lifted sine space at weight 10^4, by this item's protocol. Run only when named (``--P``): the delivered
+# item's jobs (no ``--P``) never start them.
+EXTENSION_SIZES = (56 * 56, 64 * 64)
 MAIN_WEIGHT = 1e4
 P_FINE, P_FINE_NEIGHBOUR = 88, 80
 PLOT_X = 401
@@ -85,12 +92,20 @@ def own_reference_dir(out_root):
     return item_root(out_root) / 'reference'
 
 
-def plan():
-    """``(family, P, weight)`` of every logged run of item 2."""
+def plan(extension=False):
+    """``(family, P, weight)`` of every logged run of item 2; with ``extension``, the larger sizes of the
+    reply to the gravity rows after them (``EXTENSION_SIZES``)."""
     runs = [(f, P, MAIN_WEIGHT) for f in GRAVITY_FAMILIES for P in SIZES]
     runs += [(f, P, w) for f in GRAVITY_FAMILIES for w in OTHER_WEIGHTS for P in OTHER_SIZES]
     runs += [(f, P, MAIN_WEIGHT) for f in VISCOUS_FAMILIES for P in VISCOUS_SIZES]
+    if extension:
+        runs += [(f'bl_sine_{CASE}', P, MAIN_WEIGHT) for P in EXTENSION_SIZES]
     return runs
+
+
+def _named_extension(sizes):
+    """Whether ``sizes`` names one of the larger sizes (they run only when named)."""
+    return bool(sizes) and bool(set(sizes) & set(EXTENSION_SIZES))
 
 
 def is_gravity(family):
@@ -176,7 +191,7 @@ def reference_record(out_root, case=CASE):
 
 def runs(out_root, package5_root, reference_dir, families=None, sizes=None):
     ctxs = {}
-    for family, P, lam in plan():
+    for family, P, lam in plan(_named_extension(sizes)):
         if (families and family not in families) or (sizes and P not in sizes):
             continue
         if (p51.run_dir_of(item_root(out_root), family, P, lam) / 'run.json').exists():
@@ -194,7 +209,7 @@ def timing_dir(out_root, family, P):
 
 def time_runs(out_root, reference_dir, families=None, sizes=None):
     from experiments import p5_3_lil as p53
-    for family, P, lam in plan():
+    for family, P, lam in plan(_named_extension(sizes)):
         if lam != MAIN_WEIGHT or (families and family not in families) or (sizes and P not in sizes):
             continue
         d = timing_dir(out_root, family, P)
@@ -214,7 +229,7 @@ def summarize(out_root, package5_root, reference_dir, expected=None):
     root = item_root(out_root)
     records = {CASE: reference_record(out_root)}
     rows, ctxs = [], {}
-    for family, P, lam in plan():
+    for family, P, lam in plan(extension=True):                # only the runs present are summarized
         d = p51.run_dir_of(root, family, P, lam)
         if not (d / 'run.json').exists():
             continue

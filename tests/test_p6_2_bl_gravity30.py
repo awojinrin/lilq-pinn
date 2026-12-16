@@ -65,3 +65,24 @@ def test_chain_at_small_sizes(tmp_path):
     i2.plot(out)
     z = np.load(i2.item_root(out) / 'reference_plot.npz')
     assert z['lines'].shape == (401, 3) and z['u_grid'].shape == z['u_fd'].shape == (201, 201)
+
+
+def test_the_larger_sizes_run_only_when_named():
+    """The advisor's reply to the gravity rows, Section 2: p = 56 and 64, lifted sine, weight 10^4."""
+    assert i2.EXTENSION_SIZES == (3136, 4096)
+    assert i2.plan() == i2.plan(extension=True)[:len(i2.plan())]
+    assert i2.plan(extension=True)[len(i2.plan()):] == [('bl_sine_gravity30', 3136, 1e4), ('bl_sine_gravity30', 4096, 1e4)]
+    assert not i2._named_extension(None) and not i2._named_extension([64, 2304])
+    assert i2._named_extension([3136]) and i2._named_extension([4096, 64])
+
+
+def test_runs_without_sizes_skip_the_larger_sizes(tmp_path, monkeypatch):
+    called = []
+    monkeypatch.setattr(i2.p51, 'run', lambda family, P, lam, *a, **k: called.append(P) or tmp_path)
+    monkeypatch.setattr(i2, 'context', lambda *a: None)
+    monkeypatch.setattr(i2, 'save_provenance', lambda *a: None)
+    i2.runs(tmp_path, None, None, families=['bl_sine_gravity30'])
+    assert 3136 not in called and 4096 not in called and 2304 in called
+    called.clear()
+    i2.runs(tmp_path, None, None, families=['bl_sine_gravity30'], sizes=[3136, 4096])
+    assert called == [3136, 4096]
