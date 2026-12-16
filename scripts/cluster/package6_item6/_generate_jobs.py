@@ -269,18 +269,22 @@ def adam_cpu_job(groups=None, stage=STAGE):
 ''', body(lines, record='adam_cpu'))
 
 
-def adam_gpu_job(groups=None, stage=STAGE, gate=None, repeat=True, pin=False, retries=0):
+def adam_gpu_job(groups=None, stage=STAGE, gate=None, repeat=True, pin=False, retries=0, overrides=False):
     """Both processes go through every problem and weight, process i taking part i/2 of each; process 1 then
     runs S5's Levenberg-Marquardt repeat (``repeat``; the seed-0 stage only). ``groups``, ``gate`` (the gate's
-    problem and weight, ``J.ADAM_GATE``) and ``pin``: the gravity stage's own."""
+    problem and weight, ``J.ADAM_GATE``) and ``pin``: the gravity stage's own. ``overrides``: only the runs an
+    advisor's ruling moved to the A100 (``J.override_runs``, from the frozen choices; stage p6o), and the
+    walltime for those."""
     groups, gate = groups or GROUPS, gate or J.ADAM_GATE
-    adam_max = len(groups) * len(J.LARGE)
+    adam_max = (sum(len(J.override_runs(b, w, 'cuda')) for b, w in groups) if overrides
+                else len(groups) * len(J.LARGE))
+    sel = ' --from-overrides' if overrides else ''
     per = -(-adam_max // 2)
     e = SOLO_GATE_S + retries * RETRY_S + process_s(per + int(repeat)) + len(groups) * WARMUP_S
     procs = ''
     for i in (0, 1):
         loop = ''.join(f'  until_end {pin_prefix(i, pin)}python {JOBS_PY} {REQ} adam-large --bench {b} --weight {w} '
-                       f'--device cuda --part {i}/2 {NET}\n' for b, w in groups)
+                       f'--device cuda --part {i}/2{sel} {NET}\n' for b, w in groups)
         if i == 1 and repeat:
             loop += f'  until_end {pin_prefix(i, pin)}python {JOBS_PY} {REQ} repeat --device cuda {NET}\n'
         procs += f'( export CUDA_VISIBLE_DEVICES={pin_cvd(i, pin)}\n{loop}) & pids+=($!)\n'
@@ -296,12 +300,19 @@ def adam_gpu_job(groups=None, stage=STAGE, gate=None, repeat=True, pin=False, re
         alone = '    echo "ADAM-GPU DONE (no run chosen for the A100)"\n'
     then = "; then S5's repeat of the Levenberg-Marquardt" if repeat else ''
     only = 'it runs only the repeat, alone' if repeat else 'it stops'
-    return ('adam-gpu', 'gpu-pair', walltime(e), e, adam_max + int(repeat), f'''# Package 6, item 6 (8.4), seed 0: Adam then L-BFGS at P = 2,500 and on the deep network, the
+    count = (f'list --stage adam-override --device cuda{bench_opt or " --bench " + " ".join(benches)}' if overrides
+             else f'list --stage adam-large --device cuda --out "$PKG"{bench_opt}')
+    head = (f'''# Package 6, item 6 (8.4), seed 0: Adam then L-BFGS at the large configurations an advisor's ruling moved
+# to the A100 after seed 0 had run on the rule's device (the frozen device choices' overrides; 8.4: "Seeds 0
+# to 2, on the device chosen for L-BFGS"), on a whole two-A100 node behind its own pairing gate, the runs
+# split over its two pinned processes. With no such run it stops. Upper bound ({adam_max} run(s)) {e / 3600:.2f} h.
+''' if overrides else f'''# Package 6, item 6 (8.4), seed 0: Adam then L-BFGS at P = 2,500 and on the deep network, the
 # configurations chosen for the A100 (see adam-cpu), two at a time on a whole two-A100 node behind its own
 # pairing gate{then}. After every network job (afterany). With no
 # configuration chosen for the A100 {only}. Upper bound (all {adam_max} here) {e / 3600:.2f} h.
-# Submit: through scripts/cluster/package6_item6/submit_{stage}.sh
-''', body(f'''n=$(python {JOBS_PY} list --stage adam-large --device cuda --out "$PKG"{bench_opt})
+''')
+    return ('adam-gpu', 'gpu-pair', walltime(e), e, adam_max + int(repeat), head + f'''# Submit: through scripts/cluster/package6_item6/submit_{stage}.sh
+''', body(f'''n=$(python {JOBS_PY} {count})
 echo "Adam then L-BFGS runs chosen for the A100: $n"
 if [[ "$n" == 0 ]]; then
 {alone}    exit 0

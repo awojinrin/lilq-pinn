@@ -88,7 +88,7 @@ def test_the_submission_header_states_the_su():
 
 def test_p6x_is_a_stage_of_the_cluster_scripts():
     assert 'p6x)  export PKG="$RESULTS/package6_lilq_sizes"' in (CLUSTER / 'env.sh').read_text()
-    assert '|p6g|p6q1|p6q2|p6x)$' in (CLUSTER / 'sbatch.sh').read_text()
+    assert '|p6g|p6q1|p6q2|p6x|p6o)$' in (CLUSTER / 'sbatch.sh').read_text()
     assert 'LILQ_WAVE" == p6x' in (CLUSTER / 'submit_lib.sh').read_text()
     assert _module('sr', CLUSTER / 'package2' / 'stage_report.py').STAGES['p6x'] == 'package6_lilq_sizes'
 

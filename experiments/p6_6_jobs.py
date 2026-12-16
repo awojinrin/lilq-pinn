@@ -240,6 +240,21 @@ def adam_large_runs(out_root, bench, weight, device):
             if choose(out_root, bench, P, deep, weight)['device'] == device]
 
 
+def override_runs(bench, weight, device, path=CHOICES_FILE):
+    """Adam then L-BFGS, seed 0, at the large configurations of ``bench`` and ``weight`` whose frozen choice an
+    advisor's ruling (``OVERRIDES``) moved to ``device`` from the rule's device, where seed 0's Adam then
+    L-BFGS ran (the seed-0 stage's ``adam_large_runs``). 8.4's table: Adam then L-BFGS at the large sizes runs
+    "Seeds 0 to 2, on the device chosen for L-BFGS"; the ruling named seeds 1 and 2 (stage p6o, the user's
+    decision of 16 December 2026). From ``CHOICES_FILE`` alone: the job needs no seed-0 results."""
+    rows = json.loads(Path(path).read_text())
+    out = []
+    for P, deep in LARGE:
+        row = rows.get(choice_key(bench, P, deep, weight))
+        if row and row.get('override') and row['device'] == device and row['rule_device'] != device:
+            out.append((P, deep, 'nil_n_adam', 0))
+    return out
+
+
 def unchosen(out_root, bench, weight):
     """The large configurations of ``bench`` at ``weight`` with no device chosen (a seed-0 L-BFGS run is
     missing: its network job failed or ran out of time). Prints one line for each, to ``stream``."""
@@ -585,6 +600,9 @@ def main(argv=None):
     a = sub.add_parser('adam-large', help='Adam then L-BFGS, seed 0, at the large sizes chosen for this device')
     _common(a)
     a.add_argument('--part', default='0/1')
+    a.add_argument('--from-overrides', action='store_true',
+                   help="only the configurations an advisor's ruling moved to this device (override_runs)")
+    a.add_argument('--choices', default=str(CHOICES_FILE), help='the frozen device choices (--from-overrides)')
     li = sub.add_parser('lil', help='the LiL trf and LiL-N runs of one problem (8.3)')
     _common(li, weight=False, device=False)
     li.add_argument('--sizes', type=int, nargs='+')
@@ -645,7 +663,7 @@ def main(argv=None):
         q.add_argument('--tag', default='')
         q.add_argument('--safeguard', type=float, default=p66.SAFEGUARD_S)
     ls_ = sub.add_parser('list', help="the seed-0 stage's run counts")
-    ls_.add_argument('--stage', default='seed0', choices=('seed0', 'adam-large', 'rest'))
+    ls_.add_argument('--stage', default='seed0', choices=('seed0', 'adam-large', 'adam-override', 'rest'))
     ls_.add_argument('--choices', default=str(CHOICES_FILE), help='rest: the frozen device choices')
     ls_.add_argument('--device', choices=('cpu', 'cuda'), help='adam-large: the runs chosen for this device')
     ls_.add_argument('--out', help='adam-large: the results root')
@@ -685,6 +703,9 @@ def main(argv=None):
                 for w in p66.WEIGHTS:
                     warn_unchosen(unchosen(a.out, b, w), b, w, sys.stderr)
             print(sum(len(adam_large_runs(a.out, b, w, a.device)) for b in a.bench for w in p66.WEIGHTS))
+            return
+        if a.stage == 'adam-override':         # prints the number of runs (override_runs; the A100 job stops at 0)
+            print(sum(len(override_runs(b, w, a.device, a.choices)) for b in a.bench for w in p66.WEIGHTS))
             return
         if a.stage == 'rest':                  # the remaining seeds' counts: fails unless every choice is frozen
             counts = {f'{b} w{w} {d}': len(rest_runs(b, w, d, a.choices))
@@ -777,12 +798,15 @@ def main(argv=None):
         if a.cmd == 'net':
             todo = (rest_runs(a.bench, a.weight, a.device, a.choices) if a.stage == 'rest'
                     else seed0_runs(a.bench, a.weight, a.device))
+        elif a.from_overrides:
+            todo = override_runs(a.bench, a.weight, a.device, a.choices)
         else:
             todo = adam_large_runs(a.out, a.bench, a.weight, a.device)
         todo = part_of(todo, a.part)
-        stage = '_rest' if a.cmd == 'net' and a.stage == 'rest' else ''
+        stage = ('_rest' if a.cmd == 'net' and a.stage == 'rest'
+                 else '_override' if a.cmd == 'adam-large' and a.from_overrides else '')
         label = f'{a.cmd}{stage}_{a.bench}_w{a.weight}_{a.device}_{a.part.replace("/", "of")}'
-        missing = unchosen(a.out, a.bench, a.weight) if a.cmd == 'adam-large' else []
+        missing = unchosen(a.out, a.bench, a.weight) if a.cmd == 'adam-large' and not a.from_overrides else []
         warn_unchosen(missing, a.bench, a.weight)
         if not todo:
             print(f'{label}: no runs for this device', flush=True)

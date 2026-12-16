@@ -9746,3 +9746,21 @@ is submitted only after that reply.
   exits.csv the reply was written from (1,302 rows): in L2 the count is exactly 8 (gravity: the deep network,
   seed 0, the network weight; Poisson-Boltzmann: 7 at the LiL weight); in the norm of X it is 11. The report
   uses L2 and says so.
+
+## 2026-12-16 -- seed 0 of Adam then L-BFGS on the device the advisor's ruling chose (stage p6o)
+
+- **Why:** 8.4's table runs Adam then L-BFGS at the large sizes as "Seeds 0 to 2, on the device chosen for
+  L-BFGS". The reply to the gravity rows (Section 1) moved gravity's P = 2,500 at the LiL weight to the A100
+  and named seeds 1 and 2; seed 0's Adam then L-BFGS had run on the CPU, the rule's device then. The user
+  decided (16 December 2026) to run seed 0 on the A100 as well, so that the configuration's three seeds are
+  on the chosen device without another round with the advisor. Seed 0's CPU run stays in exits.csv.
+- **The run list** (`p6_6_jobs.override_runs`): from the frozen choices alone, the large configurations
+  whose override moved the device away from the rule's: one run today (gravity, P = 2,500, the LiL weight,
+  seed 0, A100). `adam-large --from-overrides` and `list --stage adam-override` use it.
+- **The job** is stage p6g's A100 Adam job (whole two-A100 node, pinned processes, the solo check and the
+  pairing gate with up to three attempts, the gate's configuration as p6g's), with this run list and a
+  walltime for one run (1 h). Preflight: p6q's gravity inputs by sha256, the run count (stops at 0), the
+  OpenMP library, the tests, K1, S3. Report: the gate's pairing check, the tarball. 234 SU requested, at
+  most about 142 if the gate passes at its first attempt.
+- **Run folder:** `$SCRATCH/lilq-run` (every earlier stage there has finished; the results folder,
+  `package6_item6_override`, is new, so its own lock).

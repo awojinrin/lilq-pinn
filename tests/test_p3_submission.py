@@ -80,7 +80,7 @@ def test_runs_have_their_caps_and_inputs():
 def test_p3_is_a_stage_of_the_cluster_scripts():
     cluster = REPO / 'scripts' / 'cluster'
     assert 'p3)   export PKG="$RESULTS/package3"' in (cluster / 'env.sh').read_text()
-    assert '|p3|p4|p5|p5t|p5a|p5c|p5g|p5o|p5r|p5k|p5e|a3e|a3f|p6|p6s|p6r1|p6r2|p6a|p6h|p6g|p6q1|p6q2|p6x)$' in (cluster / 'sbatch.sh').read_text()
+    assert '|p3|p4|p5|p5t|p5a|p5c|p5g|p5o|p5r|p5k|p5e|a3e|a3f|p6|p6s|p6r1|p6r2|p6a|p6h|p6g|p6q1|p6q2|p6x|p6o)$' in (cluster / 'sbatch.sh').read_text()
     assert 'LILQ_WAVE" == p3' in (cluster / 'submit_lib.sh').read_text()
     assert _module('stage_report', cluster / 'package2' / 'stage_report.py').STAGES['p3'] == 'package3'
 

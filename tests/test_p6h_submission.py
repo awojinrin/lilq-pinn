@@ -105,7 +105,7 @@ def test_the_manifest_covers_the_12_delivered_runs():
 
 def test_p6h_is_a_stage_of_the_cluster_scripts():
     assert 'p6h)  export PKG="$RESULTS/package6_item6_onehidden"' in (CLUSTER / 'env.sh').read_text()
-    assert '|p6a|p6h|p6g|p6q1|p6q2|p6x)$' in (CLUSTER / 'sbatch.sh').read_text()
+    assert '|p6a|p6h|p6g|p6q1|p6q2|p6x|p6o)$' in (CLUSTER / 'sbatch.sh').read_text()
     assert 'LILQ_WAVE" == p6h' in (CLUSTER / 'submit_lib.sh').read_text()
     assert _module('sr', CLUSTER / 'package2' / 'stage_report.py').STAGES['p6h'] == 'package6_item6_onehidden'
 
